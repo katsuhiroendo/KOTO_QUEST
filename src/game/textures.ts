@@ -1345,4 +1345,46 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.arc(45, 45, 27, 0, Math.PI * 2);
     ctx.stroke();
   });
+
+  // Arcade-v2: Radial concentration speedlines for battle intensity (transparent center for readability)
+  createHiDpiTexture(scene, 'fx-speedlines', 960, 540, (ctx) => {
+    const cx = 480;
+    const cy = 330;
+    const rays = 54;
+    for (let i = 0; i < rays; i += 1) {
+      const a = (i / rays) * Math.PI * 2 + (i % 3) * 0.018;
+      const innerR = 230 + (i % 4) * 32;
+      const outerR = 640;
+      const spread = i % 5 === 0 ? 0.016 : 0.009;
+      const grad = ctx.createLinearGradient(
+        cx + Math.cos(a) * innerR,
+        cy + Math.sin(a) * innerR,
+        cx + Math.cos(a) * outerR,
+        cy + Math.sin(a) * outerR,
+      );
+      grad.addColorStop(0, 'rgba(56, 232, 255, 0)');
+      grad.addColorStop(0.45, i % 2 === 0 ? 'rgba(186, 244, 255, 0.28)' : 'rgba(253, 224, 71, 0.22)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0.52)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * innerR, cy + Math.sin(a) * innerR);
+      ctx.lineTo(cx + Math.cos(a - spread) * outerR, cy + Math.sin(a - spread) * outerR);
+      ctx.lineTo(cx + Math.cos(a + spread) * outerR, cy + Math.sin(a + spread) * outerR);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+
+  // Arcade-v2: Glowing Battle Aura beneath Koto during encounters & combos
+  createHiDpiTexture(scene, 'fx-player-aura', 128, 128, (ctx) => {
+    const g = ctx.createRadialGradient(64, 72, 8, 64, 64, 58);
+    g.addColorStop(0, 'rgba(255, 250, 210, 0.82)');
+    g.addColorStop(0.42, 'rgba(56, 232, 255, 0.52)');
+    g.addColorStop(0.76, 'rgba(245, 198, 84, 0.22)');
+    g.addColorStop(1, 'rgba(56, 232, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(64, 64, 58, 0, Math.PI * 2);
+    ctx.fill();
+  });
 }

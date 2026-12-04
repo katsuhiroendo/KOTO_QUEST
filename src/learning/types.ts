@@ -146,4 +146,5 @@ export interface UserSettings {
   readonly voiceVolume: number; // 0..1
   readonly reducedMotion: boolean;
   readonly playMode: PlayMode;
+  readonly showTouchControls?: boolean;
 }

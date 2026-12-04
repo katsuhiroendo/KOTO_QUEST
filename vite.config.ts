@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
-export default defineConfig({
-  base: './',
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? './' : '/',
   build: {
     target: 'es2022',
     sourcemap: false,
@@ -24,4 +24,4 @@ export default defineConfig({
     port: 4173,
     strictPort: true,
   },
-});
+}));

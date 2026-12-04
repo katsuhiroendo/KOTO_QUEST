@@ -1,6 +1,6 @@
 # テスト結果記録（TEST_RESULTS）
 
-最終更新: 2026-12-04
+最終更新: 2026-12-05
 
 > 原則: 未実施の試験は必ず「未実施」と記録し、成功として報告しない。
 
@@ -12,6 +12,7 @@
 | 2026-12-04 | `feat/phase0-phase1-prototype` (Phase 1 最終) | 合格 (0 errors) | 合格 (0 errors) | 合格 (3 files / 8 tests) | 合格 (177ms, gzip計約386KB) | 合格 (1/1 passed, 33.5s, console/page errors 0) | デスクトップ1280×800・モバイル360×740で全9画面スクリーンショット評価済み |
 | 2026-12-04 | `feat/phase0-phase1-prototype` (5項目品質強化版) | 合格 (0 errors) | 合格 (0 errors) | 合格 (3 files / 8 tests) | 合格 (194ms, gzip計約391KB) | 合格 (1/1 passed, 37.2s, console/page errors 0) | 2倍Hi-DPIアート・バネ提灯・言霊の巻物3種・コンボ上昇SE・単語リンク・習得レベルUP表示・SVGタイトル背景を追加し全画面再評価済み |
 | 2026-12-04 | `feat/phase0-phase1-prototype` (Art-v1 ビジュアル刷新版) | 合格 (0 errors) | 合格 (0 errors) | 合格 (3 files / 8 tests) | 合格 (193ms, gzip計約395KB + アート408KB) | 合格 (1/1 passed, 39.0s, 実測 **61 FPS**, console/page errors 0) | 案Cハイブリッド＋KQ-ART-001刷新：全10画面（`test-results/visual-review/art-v1/`）および360pxモバイル・冒険マップ・戦闘暗転/発光魔法陣・カメラ下端土壌連続化を目視確認済み |
+| 2026-12-05 | `feat/arcade-v2-visual-overhaul` (Arcade-v2 / KQ-ARCADE-002 v2.0) | 合格 (0 errors) | 合格 (0 errors) | 合格 (4 files / **13 tests**) | 合格 (223ms, gzip計約406KB + アート946KB) | 合格 (1/1 passed, 1.4m, ヘッドレスソフトWebGL **25〜27 FPS**, console/page/asset errors **0**) | 全20必須画面（`test-results/visual-review/arcade-v2/`）取得＋目視QA（背景パノラマ継ぎ目・COMBO x5明度・MEMORY BATTLE重複を修正再撮影）、5区画SPELL/特別魔法/カメラ復帰/再試行コンボ非加算/360px縦＆844×390横無重複/クリア画面スクロール0/低演出モード検証済み。1280×720プレイ動画（81秒・無音）生成済み |
 
 ## 2. 受入試験（`docs/spec/test-specification.md`）実施状況
 

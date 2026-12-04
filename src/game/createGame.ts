@@ -3,6 +3,7 @@ import {
   GRAVITY_Y,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
+  RENDER_SCALE,
   StageScene,
   type StageSceneInitData,
 } from './StageScene';
@@ -15,13 +16,20 @@ export function createPhaserGame(
   const stageScene = new StageScene();
   stageScene.setReadyCallback(() => onSceneReady(stageScene));
 
+  const renderWidth = LOGICAL_WIDTH * RENDER_SCALE;
+  const renderHeight = LOGICAL_HEIGHT * RENDER_SCALE;
+
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    width: LOGICAL_WIDTH,
-    height: LOGICAL_HEIGHT,
+    width: renderWidth,
+    height: renderHeight,
     backgroundColor: '#3ba4e8',
     antialias: true,
+    render: {
+      antialias: true,
+      antialiasGL: true,
+    },
     physics: {
       default: 'arcade',
       arcade: {
@@ -32,8 +40,8 @@ export function createPhaserGame(
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
-      width: LOGICAL_WIDTH,
-      height: LOGICAL_HEIGHT,
+      width: renderWidth,
+      height: renderHeight,
     },
     scene: [],
     audio: {

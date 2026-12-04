@@ -18,9 +18,15 @@
 | `public/assets/art/maps/world01-map.webp` | ワールドマップ | プロジェクト独自プロンプトによるオリジナル生成＋cwebp最適化 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-04 | 既存IP・文字・UIなし目視確認済み |
 | `public/assets/art/characters/player/player-idle.png` | 主人公スプライト | プロジェクト独自プロンプトによるオリジナル生成＋Pillow透過抽出 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-04 | 独自デザイン「KOTO TRAVELER」 |
 | `public/assets/art/characters/enemies/slime-grass.png` | 敵スプライト | プロジェクト独自プロンプトによるオリジナル生成＋Pillow透過抽出 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-04 | 独自デザイン草原スライム（文字分離） |
-| `public/assets/art/characters/enemies/memory-ghost.png` | 敵スプライト | プロジェクト独自プロンプトによるオリジナル生成＋輝度透過抽出 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-04 | 独自デザイン記憶のゴースト（文字分離） |
-| `src/game/textures.ts` | 2Dプロシージャル装飾・エフェクト | プロジェクト完全自作コード（Canvas 2D） | 可 | 可 | 不要 | 可 | 2026-12-04 | 外部流用なし |
-| `src/audio/audioManager.ts` | 合成BGM・効果音 | プロジェクト完全自作コード（Web Audio API） | 可 | 可 | 不要 | 可 | 2026-12-04 | 外部流用なし。将来Suno等追加時は本台帳へ追記 |
+| `public/assets/art/characters/enemies/memory-ghost.png` | 敵スプライト | プロジェクト独自プロンプトによるオリジナル生成＋透過抽出 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-05 | 独自デザイン記憶のゴースト（文字分離） |
+| `public/assets/art/backgrounds/world01/valley-panorama.webp` | 2D背景パノラマ | プロジェクト独自プロンプトによるオリジナル生成＋水平シームレス結合＋WebP最適化 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-05 | 既存IP・文字・ロゴなし目視確認済み |
+| `public/assets/art/props/{sakura-tree,shrine-cottage,stone-lantern,torii-gate}.webp` | 2D和風プロップ4点 | プロジェクト独自プロンプトによるオリジナル生成＋Pillow透過抽出 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-05 | 既存IP・文字・ロゴなし目視確認済み |
+| `public/assets/art/terrain/{ground-meadow,platform-shrine}.webp` | 2D手描き地形・足場 | プロジェクト独自プロンプトによるオリジナル生成＋Pillow最適化 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-05 | 既存IP・文字・ロゴなし目視確認済み |
+| `public/assets/art/characters/enemies/{shadow-wisp,lantern-spirit}.png` | 敵スプライト2点 | プロジェクト独自プロンプトによるオリジナル生成＋Pillow透過抽出 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-05 | 墨炎ウィスプ・提灯精霊（文字分離） |
+| `public/assets/art/characters/player/koto-portrait.png` | HUD顔ポートレート | `player-idle.png` からのトリミング | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-05 | HUD左上ポートレート用 |
+| `public/assets/audio/voice/*.mp3`（9ファイル計153KB） | 暫定日本語発音音声 | ローカル `AivisSpeech:まお（ノーマル）` 48kHz合成＋ffmpeg `-15 LUFS` 正規化 | 公開前にモデル商用規約・クレジット要確認 | 可 | モデル規約確認要 | 暫定収録 | 2026-12-05 | 第1面あ〜お＋4単語（正式版では監修済み音源へ差替可） |
+| `src/game/textures.ts` | 2Dプロシージャル装飾・エフェクト | プロジェクト完全自作コード（Canvas 2D） | 可 | 可 | 不要 | 可 | 2026-12-05 | 外部流用なし |
+| `src/audio/audioManager.ts` | 暫定合成BGM・効果音＆外部BGMローダー | プロジェクト完全自作コード（Web Audio API） | 可 | 可 | 不要 | 可 | 2026-12-05 | 外部流用なし。Suno生成BGM配置時は本台帳へ追記 |
 | Web Speech API (`ja-JP`) | 暫定日本語発音 | 端末OS/ブラウザ標準API | 端末依存 | — | 不要 | 音源未同梱 | 2026-12-04 | 正式版では監修済みネイティブ音源へ差替予定 |
 
 ※ 本番公開前に、AI生成アセットの商用・再配布条件およびゲーム名「KOTO QUEST / ことクエスト」の商標・名称重複を所有者確認のうえ確定すること。

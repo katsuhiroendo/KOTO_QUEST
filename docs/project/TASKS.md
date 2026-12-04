@@ -1,6 +1,6 @@
 # KOTO QUEST タスク一覧（TASKS）
 
-最終更新: 2026-12-04
+最終更新: 2026-12-05
 
 ## Phase 0: 設計レビュー・開発準備
 
@@ -36,6 +36,17 @@
 | A1-04 | Priority 2 & 3: 6層視差背景・前景シルエット・光条・戦闘暗転・発光魔法陣・加算合成演出 | 完了 | `StageScene.ts` / `textures.ts` |
 | A1-05 | Priority 4: 冒険オーバーワールドマップUI（1-1〜1-10ノード・街道・コールアウト） | 完了 | HTMLカード一覧を廃止し地図選択へ刷新 |
 | A1-06 | 全10画面スクリーンショット再取得・FPS実測・QA修正・チェック全通過・プッシュ | 完了 | `test-results/visual-review/art-v1/` |
+
+## Arcade-v2: 統合アーケードHUD・戦闘・背景刷新（KQ-ARCADE-002 v2.0）
+
+| ID | タスク | 状態 | 担当・備考 |
+|---|---|---|---|
+| A2-01 | 指示書保存（`docs/art/ARCADE_VISUAL_DESIGN_V2.md`）・作業ブランチ `feat/arcade-v2-visual-overhaul` 作成・ADR-007記録 | 完了 | Art-v1は `feat/phase0-phase1-prototype` に保全 |
+| A2-02 | 背景パノラマ・枝垂れ桜・神社小屋・石灯籠・鳥居・草根地面・石木浮遊足場・墨炎ウィスプ・提灯精霊・コト顔ポートレート生成＆透過最適化 | 完了 | 計10新規素材・シームレスパノラマ化済み（計946KB） |
+| A2-03 | Part A: 3ゾーン金属HUD・5分割HP＋残留バー・5区画SPELLゲージ・六角STAGE紋章・6桁SCORE＋加算ポップ・Hero側COMBO | 完了 | `src/ui/arcadeState.ts` 分離＋単体試験5件追加 |
+| A2-04 | Part B: 4領域戦闘レイアウト・1.18倍戦闘カメラ＆復帰・76px文字紋章・下部黒鉄コマンドデッキ・ヒットストップ＆SPELL READY特別魔法・MEMORY BATTLE | 完了 | 学習・得点・HP・保存の既存仕様を100%維持 |
+| A2-05 | Part C/D: ホーム背景主役化・ワールドマップ統一・PCタッチボタン非表示＆設定切替・48kHz日本語音声（AivisSpeech:まお）・Suno BGMローダー＆プロンプト・クリア画面スクロールゼロ化 | 完了 | `docs/audio/SUNO_BGM_PROMPTS.md` 整備済み |
+| A2-06 | `npm run check`・Playwright E2E・全20画面撮影・目視QA修正・1280×720プレイ動画・比較資料・ZIPパック・GitHubプッシュ | 完了 | ユーザー試遊・受入評価待ち（Phase 2は保留継続） |
 
 ## Phase 2〜5（計画済み・未着手）
 

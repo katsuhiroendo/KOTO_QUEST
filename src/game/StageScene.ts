@@ -4,10 +4,22 @@ import { generateGameTextures } from './textures';
 
 export const LOGICAL_WIDTH = 960;
 export const LOGICAL_HEIGHT = 540;
+export const RENDER_SCALE = 2;
 export const PLAYER_SPEED = 240; // docs/spec/game-design.md
 export const JUMP_VELOCITY = -650; // docs/spec/game-design.md
 export const GRAVITY_Y = 1800; // docs/spec/game-design.md
 export const ENCOUNTER_TRIGGER_DIST = 160; // docs/spec/game-design.md
+
+// 2x crisp power-of-two sprite scales (256px hero & enemies -> strong presence per KQ-ARCADE-002 Section 16)
+const HERO_ART_SCALE = 0.345;
+const SLIME_ART_SCALE = 0.295;
+const SPIRIT_ART_SCALE = 0.31;
+const GHOST_ART_SCALE = 0.32;
+const COMBAT_CAMERA_ZOOM_MULT = 1.18;
+
+// Maps logical screen coords (0..960, 0..540) to scrollFactor(0) coords at camera zoom = RENDER_SCALE
+const SCREEN_OFFSET_X = (LOGICAL_WIDTH * (RENDER_SCALE - 1)) / 2;
+const SCREEN_OFFSET_Y = (LOGICAL_HEIGHT * (RENDER_SCALE - 1)) / 2;
 
 export interface VirtualInputState {
   left: boolean;
@@ -76,17 +88,23 @@ export class StageScene extends Phaser.Scene {
   private player!: Phaser.Physics.Arcade.Sprite;
   private platforms!: Phaser.Physics.Arcade.StaticGroup;
 
-  private giantTreesLayer!: Phaser.GameObjects.TileSprite;
-  private midHillsLayer!: Phaser.GameObjects.TileSprite;
+  private valleyParallaxLayer: Phaser.GameObjects.TileSprite | null = null;
+  private giantTreesLayer: Phaser.GameObjects.TileSprite | null = null;
+  private midHillsLayer: Phaser.GameObjects.TileSprite | null = null;
   private godRaysLayer!: Phaser.GameObjects.Image;
   private fgSilhouetteLayer!: Phaser.GameObjects.TileSprite;
   private petalEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private lightMoteEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  private activeCombatEncounterId: string | null = null;
+  private combatCameraActive = false;
+  private worldWidth = 3840;
 
-  // Priority 3: Rotating Luminous Arcane Magic Target Rings & Combat Background Dimmer
+  // Priority 3 + Arcade-v2: Rotating Arcane Target Rings, Combat Dimmer, Speedlines & Player Aura
   private targetRingOuter: Phaser.GameObjects.Image | null = null;
   private targetRingInner: Phaser.GameObjects.Image | null = null;
   private combatDimmer: Phaser.GameObjects.Rectangle | null = null;
+  private speedlinesLayer: Phaser.GameObjects.Image | null = null;
+  private playerAura: Phaser.GameObjects.Image | null = null;
 
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keyA!: Phaser.Input.Keyboard.Key;
@@ -137,17 +155,25 @@ export class StageScene extends Phaser.Scene {
   }
 
   public preload(): void {
-    if (!this.textures.exists('art-world01-sky')) {
-      this.load.image('art-world01-sky', './assets/art/backgrounds/world01/sky.webp');
-    }
-    if (!this.textures.exists('art-player-hero')) {
-      this.load.image('art-player-hero', './assets/art/characters/player/player-idle.png');
-    }
-    if (!this.textures.exists('art-enemy-slime')) {
-      this.load.image('art-enemy-slime', './assets/art/characters/enemies/slime-grass.png');
-    }
-    if (!this.textures.exists('art-enemy-ghost')) {
-      this.load.image('art-enemy-ghost', './assets/art/characters/enemies/memory-ghost.png');
+    const assets: [string, string][] = [
+      ['art-world01-sky', './assets/art/backgrounds/world01/sky.webp'],
+      ['art-world01-valley', './assets/art/backgrounds/world01/valley-panorama.webp'],
+      ['art-prop-sakura', './assets/art/props/sakura-tree.webp'],
+      ['art-prop-cottage', './assets/art/props/shrine-cottage.webp'],
+      ['art-prop-lantern', './assets/art/props/stone-lantern.webp'],
+      ['art-prop-torii', './assets/art/props/torii-gate.webp'],
+      ['art-terrain-ground', './assets/art/terrain/ground-meadow.webp'],
+      ['art-terrain-platform', './assets/art/terrain/platform-shrine.webp'],
+      ['art-player-hero', './assets/art/characters/player/player-idle.png'],
+      ['art-enemy-slime', './assets/art/characters/enemies/slime-grass.png'],
+      ['art-enemy-shadow', './assets/art/characters/enemies/shadow-wisp.png'],
+      ['art-enemy-lantern', './assets/art/characters/enemies/lantern-spirit.png'],
+      ['art-enemy-ghost', './assets/art/characters/enemies/memory-ghost.png'],
+    ];
+    for (const [key, path] of assets) {
+      if (!this.textures.exists(key)) {
+        this.load.image(key, path);
+      }
     }
   }
 
@@ -157,94 +183,157 @@ export class StageScene extends Phaser.Scene {
     const stage = this.initData.stage;
     const worldW = stage.worldWidth ?? 3840;
     const worldH = stage.worldHeight ?? LOGICAL_HEIGHT;
+    this.worldWidth = worldW;
+    this.activeCombatEncounterId = null;
+    this.combatCameraActive = false;
 
     this.physics.world.setBounds(0, 0, worldW, worldH + 140);
     this.physics.world.gravity.y = GRAVITY_Y;
 
-    // 1. Multi-layer Japanese Pastel Parallax (Priority 2)
-    // Layer 0: Bespoke Pastel Peach-Pink Dawn Sky & Distant Misty Mountains (WebP)
+    // 1. Hand-Painted Japanese Arcade Fantasy Multi-Layer Parallax (KQ-ARCADE-002 Section 29)
+    // Layer 0: Dawn Sky Backdrop
     const skyKey = this.textures.exists('art-world01-sky') ? 'art-world01-sky' : 'bg-sky-fallback';
     this.add
-      .image(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2, skyKey)
+      .image(SCREEN_OFFSET_X + LOGICAL_WIDTH / 2, SCREEN_OFFSET_Y + LOGICAL_HEIGHT / 2, skyKey)
       .setDisplaySize(LOGICAL_WIDTH, LOGICAL_HEIGHT)
       .setScrollFactor(0)
       .setDepth(-40);
 
-    // Layer 1: Diagonal Golden Sunlit God-Rays (Reference 2 additive lighting)
+    // Layer 1: Bespoke Hand-Painted Seamless Japanese Mountain Valley, Pagoda & Weeping Sakura Panorama
+    if (this.textures.exists('art-world01-valley')) {
+      this.valleyParallaxLayer = this.add
+        .tileSprite(
+          SCREEN_OFFSET_X + LOGICAL_WIDTH / 2,
+          SCREEN_OFFSET_Y + LOGICAL_HEIGHT / 2,
+          LOGICAL_WIDTH,
+          LOGICAL_HEIGHT,
+          'art-world01-valley',
+        )
+        .setTileScale(0.75, 0.75)
+        .setScrollFactor(0)
+        .setDepth(-34);
+      this.giantTreesLayer = null;
+      this.midHillsLayer = null;
+    } else {
+      this.giantTreesLayer = this.add
+        .tileSprite(SCREEN_OFFSET_X + LOGICAL_WIDTH / 2, SCREEN_OFFSET_Y + 265, LOGICAL_WIDTH, 420, 'bg-giant-trees')
+        .setScrollFactor(0)
+        .setAlpha(0.54)
+        .setDepth(-26);
+      this.midHillsLayer = this.add
+        .tileSprite(SCREEN_OFFSET_X + LOGICAL_WIDTH / 2, SCREEN_OFFSET_Y + 385, LOGICAL_WIDTH, 220, 'bg-meadow-mid')
+        .setScrollFactor(0)
+        .setDepth(-20);
+    }
+
+    // Layer 2: Soft Diagonal Golden Sunlit God-Rays
     this.godRaysLayer = this.add
-      .image(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2, 'fx-godrays')
+      .image(SCREEN_OFFSET_X + LOGICAL_WIDTH / 2, SCREEN_OFFSET_Y + LOGICAL_HEIGHT / 2, 'fx-godrays')
       .setScrollFactor(0)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0.75)
-      .setDepth(-32);
+      .setAlpha(0.42)
+      .setDepth(-28);
 
-    // Layer 2: Muted Olive-Sepia Giant Forest Grove (single unified alpha -> zero overlapping seams!)
-    this.giantTreesLayer = this.add
-      .tileSprite(LOGICAL_WIDTH / 2, 265, LOGICAL_WIDTH, 420, 'bg-giant-trees')
-      .setScrollFactor(0)
-      .setAlpha(0.54)
-      .setDepth(-26);
-
-    // Layer 3: Soft Pastel Misty Meadow Mid-Hills
-    this.midHillsLayer = this.add
-      .tileSprite(LOGICAL_WIDTH / 2, 385, LOGICAL_WIDTH, 220, 'bg-meadow-mid')
-      .setScrollFactor(0)
-      .setDepth(-20);
-
-    // Shimmering river water under gaps (extended down to cover combat camera pan)
+    // Shimmering river water under gaps (flush with riverbank edge and extending below for zoomed combat camera)
     const waterGraphics = this.add.graphics().setDepth(-15);
-    waterGraphics.fillStyle(0x0284c7, 0.78);
-    waterGraphics.fillRect(0, 496, worldW, 56);
-    waterGraphics.fillStyle(0x03537d, 0.94);
-    waterGraphics.fillRect(0, 548, worldW, 130);
-    waterGraphics.fillStyle(0xfef3c7, 0.52);
+    waterGraphics.fillStyle(0x38bdf8, 0.88);
+    waterGraphics.fillRect(0, 470, worldW, 10);
+    waterGraphics.fillStyle(0x0284c7, 0.92);
+    waterGraphics.fillRect(0, 480, worldW, 72);
+    waterGraphics.fillStyle(0x0c3c60, 0.98);
+    waterGraphics.fillRect(0, 550, worldW, 180);
+    waterGraphics.fillStyle(0xfef3c7, 0.56);
     for (let x = 20; x < worldW; x += 84) {
-      waterGraphics.fillRoundedRect(x, 506, 44, 4, 2);
-      waterGraphics.fillRoundedRect(x + 28, 518, 30, 3, 2);
+      waterGraphics.fillRoundedRect(x, 486, 44, 4, 2);
+      waterGraphics.fillRoundedRect(x + 28, 504, 30, 3, 2);
+      waterGraphics.fillRoundedRect(x + 10, 524, 36, 3, 2);
     }
 
-    // 2. Living Japanese Village & Sakura Scenery Props (Reference 1 storytelling)
-    const hutPositions = [110, 2020];
+    // 2. Hand-Painted Japanese Shrine Village & Weeping Sakura Scenery (No blocky vector circles!)
+    const useArtCottage = this.textures.exists('art-prop-cottage');
+    const hutPositions = [115, 2030];
     for (const hx of hutPositions) {
-      this.add.image(hx, 392, 'prop-wooden-hut').setScale(0.5).setDepth(-11);
-    }
-    const fencePositions = [245, 1490, 2260, 3220];
-    for (const fx of fencePositions) {
-      this.add.image(fx, 434, 'prop-village-fence').setScale(0.5).setDepth(-9);
-    }
-    const polePositions = [800, 1895, 2945];
-    for (const px of polePositions) {
-      this.add.image(px, 396, 'prop-shrine-poles').setScale(0.5).setDepth(-13);
-    }
-    const treePositions = [220, 610, 1220, 2130, 2610, 3170, 3530];
-    for (const tx of treePositions) {
-      this.add.image(tx, 372, 'prop-sakura-tree').setScale(0.5).setDepth(-10).setAlpha(0.98);
-    }
-    const lanternPositions = [310, 1555, 1950, 3260, 3575];
-    for (const lx of lanternPositions) {
-      this.add.image(lx, 424, 'prop-lantern').setScale(0.5).setDepth(-8);
+      if (useArtCottage) {
+        this.add
+          .image(hx, 466, 'art-prop-cottage')
+          .setOrigin(0.5, 1)
+          .setScale(0.36)
+          .setDepth(-11);
+      } else {
+        this.add.image(hx, 392, 'prop-wooden-hut').setScale(0.5).setDepth(-11);
+      }
     }
 
-    // 3. Terrain & One-Way Floating Platforms
+    const useArtSakura = this.textures.exists('art-prop-sakura');
+    const treeDefs: readonly { x: number; scale: number; flip: boolean; alpha: number; depth: number }[] = [
+      { x: 255, scale: 0.44, flip: false, alpha: 0.96, depth: -10 },
+      { x: 645, scale: 0.48, flip: true, alpha: 0.94, depth: -12 },
+      { x: 1210, scale: 0.42, flip: false, alpha: 0.95, depth: -10 },
+      { x: 1710, scale: 0.46, flip: true, alpha: 0.92, depth: -12 },
+      { x: 2210, scale: 0.45, flip: false, alpha: 0.95, depth: -10 },
+      { x: 2660, scale: 0.49, flip: true, alpha: 0.93, depth: -12 },
+      { x: 3175, scale: 0.44, flip: false, alpha: 0.96, depth: -10 },
+      { x: 3540, scale: 0.5, flip: true, alpha: 0.96, depth: -10 },
+    ];
+    for (const td of treeDefs) {
+      if (useArtSakura) {
+        this.add
+          .image(td.x, 470, 'art-prop-sakura')
+          .setOrigin(0.5, 1)
+          .setScale(td.scale)
+          .setFlipX(td.flip)
+          .setAlpha(td.alpha)
+          .setDepth(td.depth);
+      } else {
+        this.add.image(td.x, 372, 'prop-sakura-tree').setScale(0.5).setDepth(-10).setAlpha(0.98);
+      }
+    }
+
+    const useArtLantern = this.textures.exists('art-prop-lantern');
+    const lanternPositions = [318, 1555, 1945, 3255, 3575];
+    for (const lx of lanternPositions) {
+      if (useArtLantern) {
+        this.add
+          .image(lx, 468, 'art-prop-lantern')
+          .setOrigin(0.5, 1)
+          .setScale(0.24)
+          .setDepth(-8);
+      } else {
+        this.add.image(lx, 424, 'prop-lantern').setScale(0.5).setDepth(-8);
+      }
+    }
+
+    // 3. Hand-Painted Mossy Meadow Ground & Carved Shrine Floating Platforms
     this.platforms = this.physics.add.staticGroup();
+    const useArtGround = this.textures.exists('art-terrain-ground');
+    const useArtPlatform = this.textures.exists('art-terrain-platform');
 
     for (const seg of stage.groundSegments ?? []) {
-      const tileCount = Math.ceil(seg.width / 128);
-      for (let i = 0; i < tileCount; i += 1) {
-        const remaining = seg.width - i * 128;
-        const drawW = Math.min(128, remaining);
-        const tx = seg.x + i * 128 + drawW / 2;
-        this.add
-          .image(tx, seg.y + 40, 'tile-ground')
-          .setDisplaySize(drawW, 80)
+      if (useArtGround) {
+        // Seamless painterly meadow strip (256x80 logical tiling) with lush grass overhanging seg.y
+        const groundStrip = this.add
+          .tileSprite(seg.x + seg.width / 2, seg.y + 42, seg.width, 96, 'art-terrain-ground')
+          .setTileScale(0.5, 0.6)
           .setDepth(-2);
+        groundStrip.setOrigin(0.5, 0.5);
+      } else {
+        const tileCount = Math.ceil(seg.width / 128);
+        for (let i = 0; i < tileCount; i += 1) {
+          const remaining = seg.width - i * 128;
+          const drawW = Math.min(128, remaining);
+          const tx = seg.x + i * 128 + drawW / 2;
+          this.add
+            .image(tx, seg.y + 40, 'tile-ground')
+            .setDisplaySize(drawW, 80)
+            .setDepth(-2);
+        }
       }
-      // Seamless deep-earth skirt below ground tiles for combat camera pan
+      // Deep earthy subterranean layers extending below logical bottom for zoomed combat camera
       this.add
-        .rectangle(seg.x + seg.width / 2, seg.y + 146, seg.width, 144, 0x26140f, 1)
+        .rectangle(seg.x + seg.width / 2, seg.y + 158, seg.width, 168, 0x221510, 1)
         .setDepth(-3);
       this.add
-        .rectangle(seg.x + seg.width / 2, seg.y + 188, seg.width, 72, 0x1a0d0a, 1)
+        .rectangle(seg.x + seg.width / 2, seg.y + 218, seg.width, 96, 0x140d0a, 1)
         .setDepth(-3);
       const collider = this.add
         .rectangle(seg.x + seg.width / 2, seg.y + 40, seg.width, 80, 0x000000, 0)
@@ -254,16 +343,34 @@ export class StageScene extends Phaser.Scene {
     }
 
     for (const plat of stage.platforms ?? []) {
-      const img = this.add
-        .image(plat.x + plat.width / 2, plat.y + 14, 'tile-platform')
-        .setDisplaySize(plat.width, 28)
-        .setDepth(-1);
-      this.physics.add.existing(img, true);
-      this.platforms.add(img);
-      const pBody = img.body as Phaser.Physics.Arcade.StaticBody;
-      pBody.checkCollision.down = false;
-      pBody.checkCollision.left = false;
-      pBody.checkCollision.right = false;
+      if (useArtPlatform) {
+        const visHeight = Math.max(46, Math.round(plat.width * 0.34));
+        this.add
+          .image(plat.x + plat.width / 2, plat.y - 4, 'art-terrain-platform')
+          .setOrigin(0.5, 0)
+          .setDisplaySize(plat.width + 14, visHeight)
+          .setDepth(-1);
+        const collider = this.add
+          .rectangle(plat.x + plat.width / 2, plat.y + 12, plat.width, 24, 0x000000, 0)
+          .setOrigin(0.5);
+        this.physics.add.existing(collider, true);
+        this.platforms.add(collider);
+        const pBody = collider.body as Phaser.Physics.Arcade.StaticBody;
+        pBody.checkCollision.down = false;
+        pBody.checkCollision.left = false;
+        pBody.checkCollision.right = false;
+      } else {
+        const img = this.add
+          .image(plat.x + plat.width / 2, plat.y + 14, 'tile-platform')
+          .setDisplaySize(plat.width, 28)
+          .setDepth(-1);
+        this.physics.add.existing(img, true);
+        this.platforms.add(img);
+        const pBody = img.body as Phaser.Physics.Arcade.StaticBody;
+        pBody.checkCollision.down = false;
+        pBody.checkCollision.left = false;
+        pBody.checkCollision.right = false;
+      }
     }
 
     // 4. Bouncy Festival Taiko Drum Pads
@@ -278,7 +385,7 @@ export class StageScene extends Phaser.Scene {
       });
     }
 
-    // 5. Checkpoints & Goal Shrine
+    // 5. Checkpoints & Hand-Painted Goal Torii Shrine
     for (const cp of stage.checkpoints ?? []) {
       const active = cp.x <= this.currentCheckpoint.x;
       const sprite = this.add
@@ -288,7 +395,15 @@ export class StageScene extends Phaser.Scene {
       this.checkpointFlags.push({ x: cp.x, y: cp.y, sprite, active });
     }
     if (stage.goal) {
-      this.add.image(stage.goal.x, stage.goal.y - 84, 'prop-goal-shrine').setScale(0.5).setDepth(-3);
+      if (this.textures.exists('art-prop-torii')) {
+        this.add
+          .image(stage.goal.x, stage.goal.y + 6, 'art-prop-torii')
+          .setOrigin(0.5, 1)
+          .setScale(0.46)
+          .setDepth(-3);
+      } else {
+        this.add.image(stage.goal.x, stage.goal.y - 84, 'prop-goal-shrine').setScale(0.5).setDepth(-3);
+      }
     }
 
     // 6. Player Character (Hand-Painted KOTO TRAVELER, decoupled physics hitbox per KQ-ART-001 3.2)
@@ -299,21 +414,20 @@ export class StageScene extends Phaser.Scene {
         this.initData.spawnY,
         useHandPaintedHero ? 'art-player-hero' : 'koto-idle',
       )
-      .setScale(useHandPaintedHero ? 0.42 : 0.5);
+      .setScale(useHandPaintedHero ? HERO_ART_SCALE : 0.5);
     this.player.setDepth(10);
     this.player.setCollideWorldBounds(true);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     if (useHandPaintedHero) {
-      // 192x192 feet-anchored sprite scaled 0.42 -> decoupled compact gameplay hitbox
-      body.setSize(68, 146);
-      body.setOffset(62, 34);
+      body.setSize(86, 186);
+      body.setOffset(85, 52);
     } else {
       body.setSize(52, 96);
       body.setOffset(30, 24);
     }
     this.physics.add.collider(this.player, this.platforms);
 
-    // 7. Encounters (8 Enemies + 2 Gimmick Gates)
+    // 7. Encounters (8 Hand-Painted Word Spirits + 2 Gimmick Gates)
     const encounters = stage.encounters ?? [];
     encounters.forEach((enc, index) => {
       const solved = this.initData.callbacks.isEncounterSolved(enc.id);
@@ -326,19 +440,26 @@ export class StageScene extends Phaser.Scene {
         if (enc.gimmickType === 'bridge') {
           textureKey = 'prop-bridge-pillar';
           yPos = 420;
+        } else if (this.textures.exists('art-prop-torii')) {
+          textureKey = 'art-prop-torii';
+          spriteScale = 0.36;
+          yPos = 392;
         } else {
           textureKey = solved ? 'prop-torii-open' : 'prop-torii-sealed';
           yPos = 382;
         }
       } else if (isGhost) {
         textureKey = this.textures.exists('art-enemy-ghost') ? 'art-enemy-ghost' : 'monster-ghost';
-        spriteScale = this.textures.exists('art-enemy-ghost') ? 0.48 : 0.5;
-      } else if (enc.spriteType === 'slime' && this.textures.exists('art-enemy-slime')) {
+        spriteScale = this.textures.exists('art-enemy-ghost') ? GHOST_ART_SCALE : 0.5;
+      } else if (enc.spriteType === 'ink' && this.textures.exists('art-enemy-shadow')) {
+        textureKey = 'art-enemy-shadow';
+        spriteScale = SPIRIT_ART_SCALE;
+      } else if (enc.spriteType === 'lantern' && this.textures.exists('art-enemy-lantern')) {
+        textureKey = 'art-enemy-lantern';
+        spriteScale = SPIRIT_ART_SCALE;
+      } else if ((enc.spriteType === 'slime' || enc.spriteType === 'sakura') && this.textures.exists('art-enemy-slime')) {
         textureKey = 'art-enemy-slime';
-        spriteScale = 0.42;
-      } else if (enc.spriteType === 'sakura' && this.textures.exists('art-enemy-slime')) {
-        textureKey = 'art-enemy-slime';
-        spriteScale = 0.42;
+        spriteScale = SLIME_ART_SCALE;
       } else {
         textureKey = `monster-${enc.spriteType ?? 'slime'}`;
       }
@@ -347,8 +468,11 @@ export class StageScene extends Phaser.Scene {
       if (enc.kind === 'enemy' && enc.spriteType === 'sakura' && textureKey === 'art-enemy-slime') {
         sprite.setTint(0xfbcfe8);
       }
+      if (enc.kind === 'gate' && enc.gimmickType === 'torii' && textureKey === 'art-prop-torii' && !solved) {
+        sprite.setTint(0xd8b4fe);
+      }
       if (isGhost) {
-        sprite.setAlpha(0.94);
+        sprite.setAlpha(0.92);
       }
       if (solved && enc.kind === 'enemy') {
         sprite.setVisible(false);
@@ -419,16 +543,48 @@ export class StageScene extends Phaser.Scene {
 
     // 9. Priority 2: Foreground Silhouette Grass Layer (scrolls faster than camera for 2.5D depth!)
     this.fgSilhouetteLayer = this.add
-      .tileSprite(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - 36, LOGICAL_WIDTH, 130, 'fg-silhouette-grass')
+      .tileSprite(
+        SCREEN_OFFSET_X + LOGICAL_WIDTH / 2,
+        SCREEN_OFFSET_Y + LOGICAL_HEIGHT - 36,
+        LOGICAL_WIDTH,
+        130,
+        'fg-silhouette-grass',
+      )
       .setScrollFactor(0)
       .setDepth(35)
       .setAlpha(0.88);
 
-    // 10. Priority 3: Combat Dimming Veil (Section 3.3 & 9.2) & Rotating Arcane Target Rings
+    // 10. Priority 3 + Arcade-v2: Combat Dimming Veil, Radial Speedlines, Player Aura & Target Rings
     this.combatDimmer = this.add
-      .rectangle(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2, LOGICAL_WIDTH + 60, LOGICAL_HEIGHT + 60, 0x1f2430, 0)
+      .rectangle(
+        SCREEN_OFFSET_X + LOGICAL_WIDTH / 2,
+        SCREEN_OFFSET_Y + LOGICAL_HEIGHT / 2,
+        LOGICAL_WIDTH + 60,
+        LOGICAL_HEIGHT + 60,
+        0x111728,
+        0,
+      )
       .setScrollFactor(0)
       .setDepth(4);
+
+    this.speedlinesLayer = this.add
+      .image(
+        SCREEN_OFFSET_X + LOGICAL_WIDTH / 2,
+        SCREEN_OFFSET_Y + LOGICAL_HEIGHT / 2,
+        'fx-speedlines',
+      )
+      .setDisplaySize(LOGICAL_WIDTH, LOGICAL_HEIGHT)
+      .setScrollFactor(0)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0)
+      .setDepth(5);
+
+    this.playerAura = this.add
+      .image(this.player.x, this.player.y + 4, 'fx-player-aura')
+      .setScale(0.42)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0)
+      .setDepth(9);
 
     this.targetRingOuter = this.add
       .image(0, 0, 'fx-magic-ring-outer')
@@ -448,8 +604,9 @@ export class StageScene extends Phaser.Scene {
       this.createAmbientParticles();
     }
 
-    // 12. Camera Follow (extra lower bound allows gentle upward framing during bottom Combat Deck!)
-    this.cameras.main.setBounds(0, 0, worldW, LOGICAL_HEIGHT + 92);
+    // 12. Camera Follow (1920x1080 Hi-DPI canvas zoomed 2x onto 960x540 logical world!)
+    this.cameras.main.setZoom(RENDER_SCALE);
+    this.cameras.main.setBounds(0, 0, worldW, LOGICAL_HEIGHT);
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12, -90, 170);
 
     // 13. Keyboard Inputs
@@ -491,7 +648,7 @@ export class StageScene extends Phaser.Scene {
   private createAmbientParticles(): void {
     this.destroyAmbientParticles();
     this.petalEmitter = this.add
-      .particles(0, 0, 'fx-petal', {
+      .particles(SCREEN_OFFSET_X, SCREEN_OFFSET_Y, 'fx-petal', {
         x: { min: 0, max: LOGICAL_WIDTH + 200 },
         y: -15,
         lifespan: 6800,
@@ -508,7 +665,7 @@ export class StageScene extends Phaser.Scene {
 
     // Subtle floating luminous light motes (Reference 2 atmosphere!)
     this.lightMoteEmitter = this.add
-      .particles(0, 0, 'fx-sparkle', {
+      .particles(SCREEN_OFFSET_X, SCREEN_OFFSET_Y, 'fx-sparkle', {
         x: { min: 40, max: LOGICAL_WIDTH - 40 },
         y: { min: 140, max: LOGICAL_HEIGHT - 60 },
         lifespan: 4200,
@@ -572,51 +729,154 @@ export class StageScene extends Phaser.Scene {
     };
   }
 
+  public isCombatCameraActive(): boolean {
+    return this.combatCameraActive;
+  }
+
+  public getCameraZoom(): number {
+    return this.cameras?.main?.zoom ?? RENDER_SCALE;
+  }
+
   public showTargetRingsForEncounter(encounterId: string): void {
     const visual = this.encounterVisuals.get(encounterId);
     if (!visual || !this.targetRingOuter || !this.targetRingInner) return;
 
+    this.activeCombatEncounterId = encounterId;
+    this.combatCameraActive = true;
+
+    // Face-off orientation: Koto faces target enemy
+    this.player.setFlipX(visual.sprite.x < this.player.x);
+
+    // KQ-ARCADE-002 Section 15 & 17: Dim non-target enemies and suppress duplicate exploration badge on active target
+    for (const [id, other] of this.encounterVisuals.entries()) {
+      if (id === encounterId) {
+        other.sprite.setAlpha(other.isGhost ? 0.96 : 1);
+        other.sprite.setDepth(11);
+        other.badgeBg.setVisible(false);
+        other.badgeText.setVisible(false);
+      } else if (!other.solved) {
+        other.sprite.setAlpha(0.32);
+        other.badgeBg.setAlpha(0.25);
+        other.badgeText.setAlpha(0.25);
+      }
+    }
+
     const tx = visual.sprite.x;
     const ty = visual.sprite.y;
-    this.targetRingOuter.setPosition(tx, ty).setVisible(true).setAlpha(0.95).setScale(0.2);
-    this.targetRingInner.setPosition(tx, ty).setVisible(true).setAlpha(0.9).setScale(0.2);
+    this.targetRingOuter
+      .setPosition(tx, ty)
+      .setVisible(true)
+      .setAlpha(0.95)
+      .setScale(0.2)
+      .setTint(visual.isGhost ? 0x69dfff : 0xffffff);
+    this.targetRingInner
+      .setPosition(tx, ty)
+      .setVisible(true)
+      .setAlpha(0.92)
+      .setScale(0.2)
+      .setTint(visual.isGhost ? 0xa5f3fc : 0xffe3a3);
 
     this.tweens.add({
       targets: [this.targetRingOuter, this.targetRingInner],
-      scale: visual.def.kind === 'gate' ? 0.78 : 0.62,
-      duration: this.reducedMotion ? 80 : 240,
+      scale: visual.def.kind === 'gate' ? 0.84 : 0.68,
+      duration: this.reducedMotion ? 60 : 220,
       ease: 'Back.easeOut',
     });
 
-    // Subtle atmospheric combat dimming + gentle camera focus zoom (Design Guide 3.3 & 9.2)
+    // Arcade-v2 Battle Atmosphere: dramatic dimming + subtle radial speedlines + Koto aura
     if (this.combatDimmer) {
       this.tweens.add({
         targets: this.combatDimmer,
-        fillAlpha: 0.34,
-        duration: this.reducedMotion ? 60 : 220,
+        fillAlpha: 0.44,
+        duration: this.reducedMotion ? 50 : 180,
       });
     }
-    if (!this.reducedMotion) {
-      this.cameras.main.zoomTo(1.04, 240, 'Sine.easeOut');
+    if (this.speedlinesLayer && !this.reducedMotion) {
+      this.tweens.add({
+        targets: this.speedlinesLayer,
+        alpha: 0.28,
+        duration: 200,
+      });
     }
-    this.cameras.main.setFollowOffset(-90, 75);
+    if (this.playerAura) {
+      this.playerAura.setPosition(this.player.x, this.player.y + 4);
+      this.tweens.add({
+        targets: this.playerAura,
+        alpha: 0.82,
+        scale: 0.6,
+        duration: this.reducedMotion ? 50 : 200,
+      });
+    }
+
+    // KQ-ARCADE-002 Section 15: Combat Camera Framing (both Koto & enemy prominent in middle band ABOVE bottom Command Deck!)
+    if (this.cameras?.main) {
+      const cam = this.cameras.main;
+      const targetZoom = this.reducedMotion ? RENDER_SCALE : RENDER_SCALE * COMBAT_CAMERA_ZOOM_MULT;
+      const visW = LOGICAL_WIDTH / (targetZoom / RENDER_SCALE);
+      const midX = (this.player.x + visual.sprite.x) / 2;
+      const midY = (this.player.y + visual.sprite.y) / 2;
+      const clampedX = Math.max(visW / 2, Math.min(this.worldWidth - visW / 2, midX));
+      // Offset camera downward so midY sits at ~47% screen height (cleanly above bottom 21% deck & below top HUD + seal!)
+      const targetCamY = Math.max(255, Math.min(448, midY + 18));
+
+      cam.setBounds(0, 0, this.worldWidth, LOGICAL_HEIGHT + 165);
+      cam.stopFollow();
+      if (this.reducedMotion) {
+        cam.centerOn(clampedX, targetCamY);
+      } else {
+        cam.zoomTo(targetZoom, 210, 'Sine.easeOut');
+        cam.pan(clampedX, targetCamY, 210, 'Sine.easeOut');
+      }
+    }
   }
 
   public hideTargetRings(): void {
+    this.activeCombatEncounterId = null;
+    this.combatCameraActive = false;
     this.targetRingOuter?.setVisible(false);
     this.targetRingInner?.setVisible(false);
+
+    // Restore non-target enemy alphas & unsolved exploration badges
+    for (const other of this.encounterVisuals.values()) {
+      other.sprite.setDepth(6);
+      if (!other.solved) {
+        other.sprite.setAlpha(other.isGhost ? 0.92 : 1);
+        other.badgeBg.setVisible(true).setAlpha(1);
+        other.badgeText.setVisible(true).setAlpha(1);
+      }
+    }
+
     if (this.combatDimmer) {
       this.tweens.add({
         targets: this.combatDimmer,
         fillAlpha: 0,
-        duration: this.reducedMotion ? 60 : 220,
+        duration: this.reducedMotion ? 50 : 200,
+      });
+    }
+    if (this.speedlinesLayer) {
+      this.tweens.add({
+        targets: this.speedlinesLayer,
+        alpha: 0,
+        duration: this.reducedMotion ? 50 : 160,
+      });
+    }
+    if (this.playerAura) {
+      this.tweens.add({
+        targets: this.playerAura,
+        alpha: 0,
+        scale: 0.42,
+        duration: this.reducedMotion ? 50 : 200,
       });
     }
     if (this.cameras?.main) {
-      this.cameras.main.setFollowOffset(-90, 170);
-      if (!this.reducedMotion) {
-        this.cameras.main.zoomTo(1, 240, 'Sine.easeOut');
+      const cam = this.cameras.main;
+      cam.setBounds(0, 0, this.worldWidth, LOGICAL_HEIGHT);
+      if (this.reducedMotion) {
+        cam.setZoom(RENDER_SCALE);
+      } else {
+        cam.zoomTo(RENDER_SCALE, 220, 'Sine.easeOut');
       }
+      cam.startFollow(this.player, true, 0.12, 0.12, -90, 170);
     }
   }
 
@@ -628,7 +888,7 @@ export class StageScene extends Phaser.Scene {
       const useArtGhost = this.textures.exists('art-enemy-ghost');
       visual.sprite.clearTint();
       visual.sprite.setTexture(useArtGhost ? 'art-enemy-ghost' : 'monster-ghost');
-      visual.sprite.setScale(useArtGhost ? 0.48 : 0.5);
+      visual.sprite.setScale(useArtGhost ? GHOST_ART_SCALE : 0.5);
       visual.sprite.setAlpha(0.94);
       visual.ghostAura?.setAlpha(0.6);
     }
@@ -703,6 +963,7 @@ export class StageScene extends Phaser.Scene {
     romaji: string;
     points: number;
     comboBonus: number;
+    specialMagic?: boolean;
     onComplete: () => void;
   }): void {
     const visual = this.encounterVisuals.get(params.encounterId);
@@ -712,43 +973,71 @@ export class StageScene extends Phaser.Scene {
       return;
     }
 
+    const isSpecial = Boolean(params.specialMagic);
     visual.solved = true;
     if (this.textures.exists('art-player-hero')) {
-      this.player.setAngle(this.player.flipX ? 8 : -8);
       this.tweens.add({
         targets: this.player,
-        scaleY: 0.46,
-        scaleX: 0.39,
+        scaleY: HERO_ART_SCALE * (isSpecial ? 1.12 : 1.07),
+        scaleX: HERO_ART_SCALE * (isSpecial ? 0.93 : 0.96),
         yoyo: true,
-        duration: 180,
+        duration: isSpecial ? 220 : 180,
       });
     } else {
       this.player.setTexture('koto-cast');
     }
 
-    const startX = this.player.x + (this.player.flipX ? -22 : 22);
-    const startY = this.player.y - 12;
+    const startX = this.player.x + (this.player.flipX ? -24 : 24);
+    const startY = this.player.y - 14;
     const targetX = visual.sprite.x;
     const targetY = visual.sprite.y;
 
-    // 1. Additive luminous cast charge bloom at Koto's calligraphy brush tip
+    // 1. Additive luminous cast charge bloom at Koto's calligraphy staff tip
     const castFlare = this.add
       .image(startX, startY - 6, 'fx-bloom-burst')
-      .setScale(0.2)
+      .setScale(isSpecial ? 0.35 : 0.2)
+      .setTint(isSpecial ? 0xffe3a3 : 0x69dfff)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(22);
     this.tweens.add({
       targets: castFlare,
-      scale: 0.65,
+      scale: isSpecial ? 1.15 : 0.65,
       alpha: 0,
-      duration: 240,
+      duration: isSpecial ? 320 : 240,
       onComplete: () => castFlare.destroy(),
     });
+
+    // 1b. SPELL READY Special Magic Beam (KQ-ARCADE-002 Section 24)
+    if (isSpecial && !this.reducedMotion) {
+      if (this.targetRingOuter && this.targetRingInner) {
+        this.tweens.add({
+          targets: [this.targetRingOuter, this.targetRingInner],
+          scale: 1.05,
+          duration: 180,
+          ease: 'Back.easeOut',
+        });
+      }
+      const beam = this.add.graphics().setDepth(21);
+      beam.lineStyle(18, 0x69dfff, 0.35);
+      beam.lineBetween(startX, startY, targetX, targetY);
+      beam.lineStyle(8, 0xffe3a3, 0.9);
+      beam.lineBetween(startX, startY, targetX, targetY);
+      beam.lineStyle(3, 0xffffff, 1);
+      beam.lineBetween(startX, startY, targetX, targetY);
+      this.tweens.add({
+        targets: beam,
+        alpha: 0,
+        duration: 360,
+        ease: 'Quad.easeOut',
+        onComplete: () => beam.destroy(),
+      });
+    }
 
     // 2. Luminous additive Calligraphy Magic Orb + sparkling trail
     const orb = this.add
       .image(startX, startY, 'fx-magic-orb')
-      .setScale(0.6)
+      .setScale(isSpecial ? 0.92 : 0.6)
+      .setTint(isSpecial ? 0xffe3a3 : 0xffffff)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(22);
 
@@ -796,118 +1085,178 @@ export class StageScene extends Phaser.Scene {
           this.hideTargetRings();
         }
 
-        // 4. Blazing additive bloom flash + calligraphy slash arc + double shockwave + sparkle burst
-        const bloom = this.add
-          .image(targetX, targetY, 'fx-bloom-burst')
-          .setScale(0.35)
-          .setBlendMode(Phaser.BlendModes.ADD)
-          .setDepth(29);
-        this.tweens.add({
-          targets: bloom,
-          scale: params.comboBonus > 0 ? 1.55 : 1.2,
-          alpha: 0,
-          duration: 380,
-          ease: 'Cubic.easeOut',
-          onComplete: () => bloom.destroy(),
-        });
+        // 4. Arcade-v2 Special-Move Impact: 65ms Hit-Stop White Flash -> Dual Cross-Slash + Double Shockwave + Knockback!
+        const executeImpact = (): void => {
+          visual.sprite.clearTint();
+          visual.sprite.setTintMode(Phaser.TintModes.MULTIPLY);
 
-        if (!this.reducedMotion) {
-          const slash = this.add
-            .image(targetX, targetY, 'fx-slash-arc')
-            .setScale(0.5)
-            .setRotation(-0.4)
+          const bloom = this.add
+            .image(targetX, targetY, 'fx-bloom-burst')
+            .setScale(0.45)
             .setBlendMode(Phaser.BlendModes.ADD)
             .setDepth(29);
           this.tweens.add({
-            targets: slash,
-            scale: 1.15,
-            rotation: 0.7,
+            targets: bloom,
+            scale: params.comboBonus > 0 ? 1.85 : 1.42,
             alpha: 0,
-            duration: 300,
-            ease: 'Quad.easeOut',
-            onComplete: () => slash.destroy(),
+            duration: 380,
+            ease: 'Cubic.easeOut',
+            onComplete: () => bloom.destroy(),
           });
-        }
 
-        this.spawnShockwave(targetX, targetY);
-        this.spawnSparkleBurst(targetX, targetY, params.comboBonus > 0 ? 24 : 18);
-        if (!this.reducedMotion) {
-          this.cameras.main.shake(120, params.comboBonus > 0 ? 0.0055 : 0.0032);
-        }
+          if (!this.reducedMotion) {
+            const slash1 = this.add
+              .image(targetX, targetY, 'fx-slash-arc')
+              .setScale(0.6)
+              .setRotation(-0.62)
+              .setBlendMode(Phaser.BlendModes.ADD)
+              .setDepth(30);
+            this.tweens.add({
+              targets: slash1,
+              scale: 1.45,
+              rotation: 0.52,
+              alpha: 0,
+              duration: 290,
+              ease: 'Quad.easeOut',
+              onComplete: () => slash1.destroy(),
+            });
 
-        if (params.comboBonus > 0) {
-          this.spawnSparkleBurst(this.player.x, this.player.y - 16, 14);
-        }
+            const slash2 = this.add
+              .image(targetX, targetY, 'fx-slash-arc')
+              .setScale(0.55)
+              .setTint(0x38e8ff)
+              .setRotation(1.15)
+              .setBlendMode(Phaser.BlendModes.ADD)
+              .setDepth(30);
+            this.tweens.add({
+              targets: slash2,
+              scale: 1.38,
+              rotation: 2.25,
+              alpha: 0,
+              duration: 320,
+              ease: 'Quad.easeOut',
+              onComplete: () => slash2.destroy(),
+            });
+          }
 
-        // Floating reward callout
-        const bonusTxt = params.comboBonus > 0 ? `\n✦ COMBO +${params.comboBonus}!` : '';
-        const popup = this.add
-          .text(
-            targetX,
-            targetY - 46,
-            `${params.surface} = ${params.romaji}\n+${params.points}${bonusTxt}`,
-            {
-              fontFamily: '"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif',
-              fontSize: '22px',
-              fontStyle: 'bold',
-              align: 'center',
-              color: params.comboBonus > 0 ? '#fde047' : '#ffffff',
-              stroke: '#172033',
-              strokeThickness: 6,
-            },
-          )
-          .setOrigin(0.5)
-          .setDepth(32);
-
-        this.tweens.add({
-          targets: popup,
-          y: targetY - 112,
-          alpha: 0,
-          duration: 1150,
-          ease: 'Cubic.easeOut',
-          onComplete: () => popup.destroy(),
-        });
-
-        visual.badgeBg.setVisible(false);
-        visual.badgeText.setVisible(false);
-        visual.ghostAura?.setVisible(false);
-
-        if (visual.def.kind === 'gate') {
-          if (visual.def.gimmickType === 'bridge') {
-            this.spawnBridgeForVisual(visual);
-            if (visual.bridgeObj) {
-              visual.bridgeObj.setAlpha(0);
+          this.spawnShockwave(targetX, targetY);
+          if (!this.reducedMotion) {
+            this.time.delayedCall(75, () => this.spawnShockwave(targetX, targetY));
+            if (isSpecial) {
+              this.time.delayedCall(145, () => this.spawnShockwave(targetX, targetY));
+              const slash3 = this.add
+                .image(targetX, targetY, 'fx-slash-arc')
+                .setScale(0.75)
+                .setTint(0xffe3a3)
+                .setRotation(0.12)
+                .setBlendMode(Phaser.BlendModes.ADD)
+                .setDepth(31);
               this.tweens.add({
-                targets: visual.bridgeObj,
-                alpha: 1,
-                duration: 380,
+                targets: slash3,
+                scale: 1.85,
+                rotation: -0.9,
+                alpha: 0,
+                duration: 360,
+                ease: 'Quad.easeOut',
+                onComplete: () => slash3.destroy(),
               });
             }
-          } else {
-            visual.sprite.setTexture('prop-torii-open');
-            if (visual.blocker) {
-              visual.blocker.destroy();
-            }
           }
-          this.time.delayedCall(250, () => {
-            this.resetPlayerPose();
-            params.onComplete();
-          });
-        } else {
+          this.spawnSparkleBurst(targetX, targetY, isSpecial ? 34 : params.comboBonus > 0 ? 28 : 22);
+          if (!this.reducedMotion) {
+            this.cameras.main.shake(150, isSpecial ? 0.008 : params.comboBonus > 0 ? 0.0065 : 0.0045);
+          }
+
+          if (params.comboBonus > 0) {
+            this.spawnSparkleBurst(this.player.x, this.player.y - 16, 16);
+          }
+
+          const bonusTxt = params.comboBonus > 0 ? `\n✦ CHAIN +${params.comboBonus}!` : '';
+          const popup = this.add
+            .text(
+              targetX,
+              targetY - 48,
+              `${params.surface} = ${params.romaji}\n+${params.points}${bonusTxt}`,
+              {
+                fontFamily: '"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif',
+                fontSize: '24px',
+                fontStyle: 'bold',
+                align: 'center',
+                color: params.comboBonus > 0 ? '#fde047' : '#ffffff',
+                stroke: '#0c1220',
+                strokeThickness: 7,
+              },
+            )
+            .setOrigin(0.5)
+            .setDepth(32);
+
           this.tweens.add({
-            targets: visual.sprite,
+            targets: popup,
+            y: targetY - 122,
             alpha: 0,
-            scale: 0.9,
-            y: visual.sprite.y - 38,
-            angle: this.reducedMotion ? 0 : 28,
-            duration: this.reducedMotion ? 120 : 320,
-            ease: 'Back.easeIn',
-            onComplete: () => {
-              visual.sprite.setVisible(false);
+            duration: 1100,
+            ease: 'Cubic.easeOut',
+            onComplete: () => popup.destroy(),
+          });
+
+          visual.badgeBg.setVisible(false);
+          visual.badgeText.setVisible(false);
+          visual.ghostAura?.setVisible(false);
+
+          if (visual.def.kind === 'gate') {
+            if (visual.def.gimmickType === 'bridge') {
+              this.spawnBridgeForVisual(visual);
+              if (visual.bridgeObj) {
+                visual.bridgeObj.setAlpha(0);
+                this.tweens.add({
+                  targets: visual.bridgeObj,
+                  alpha: 1,
+                  duration: 380,
+                });
+              }
+            } else {
+              if (this.textures.exists('art-prop-torii')) {
+                visual.sprite.clearTint();
+              } else {
+                visual.sprite.setTexture('prop-torii-open');
+              }
+              if (visual.blocker) {
+                visual.blocker.destroy();
+              }
+            }
+            this.time.delayedCall(250, () => {
               this.resetPlayerPose();
               params.onComplete();
-            },
+            });
+          } else {
+            this.tweens.add({
+              targets: visual.sprite,
+              alpha: 0,
+              scale: visual.sprite.scale * 1.15,
+              x: visual.sprite.x + (this.reducedMotion ? 16 : 110),
+              y: visual.sprite.y - (this.reducedMotion ? 24 : 68),
+              angle: this.reducedMotion ? 0 : 280,
+              duration: this.reducedMotion ? 120 : 340,
+              ease: 'Cubic.easeOut',
+              onComplete: () => {
+                visual.sprite.setVisible(false);
+                this.resetPlayerPose();
+                params.onComplete();
+              },
+            });
+          }
+        };
+
+        if (!this.reducedMotion && visual.def.kind === 'enemy') {
+          visual.sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+          this.cameras.main.zoomTo(RENDER_SCALE * (COMBAT_CAMERA_ZOOM_MULT + 0.04), 50, 'Quad.easeOut');
+          this.time.delayedCall(55, () => {
+            if (this.sys.isActive()) {
+              executeImpact();
+            }
           });
+        } else {
+          executeImpact();
         }
       },
     });
@@ -915,13 +1264,13 @@ export class StageScene extends Phaser.Scene {
 
   public playWrongAnimation(encounterId: string): void {
     if (this.textures.exists('art-player-hero')) {
-      this.player.setTint(0xf2b2aa);
-      this.player.setAngle(this.player.flipX ? -10 : 10);
+      this.player.setTint(0xf87171);
     } else {
       this.player.setTexture('koto-hurt');
     }
     if (!this.reducedMotion) {
-      this.cameras.main.shake(150, 0.004);
+      this.cameras.main.shake(175, 0.0055);
+      this.cameras.main.flash(140, 215, 45, 45, false);
     }
     const visual = this.encounterVisuals.get(encounterId);
     if (visual && !this.reducedMotion) {
@@ -945,7 +1294,7 @@ export class StageScene extends Phaser.Scene {
     this.player.setAngle(0);
     if (this.textures.exists('art-player-hero')) {
       this.player.setTexture('art-player-hero');
-      this.player.setScale(0.42);
+      this.player.setScale(HERO_ART_SCALE);
     } else {
       this.player.setTexture('koto-idle');
       this.player.setScale(0.5);
@@ -981,14 +1330,35 @@ export class StageScene extends Phaser.Scene {
 
   public update(time: number, delta: number): void {
     // Multi-layer Parallax + Foreground 2.5D depth (1.28x!)
-    const camX = this.cameras.main.scrollX;
-    this.giantTreesLayer.tilePositionX = camX * 0.34;
-    this.midHillsLayer.tilePositionX = camX * 0.56;
+    const camX = this.cameras.main.worldView.x;
+    if (this.valleyParallaxLayer) {
+      this.valleyParallaxLayer.tilePositionX = camX * 0.22;
+    }
+    if (this.giantTreesLayer) {
+      this.giantTreesLayer.tilePositionX = camX * 0.34;
+    }
+    if (this.midHillsLayer) {
+      this.midHillsLayer.tilePositionX = camX * 0.56;
+    }
     this.fgSilhouetteLayer.tilePositionX = camX * 1.28;
 
-    // Gentle sunlit god-ray shimmer
+    // Gentle sunlit god-ray shimmer + Arcade battle aura & speedline pulse
     if (!this.reducedMotion) {
-      this.godRaysLayer.setAlpha(0.65 + Math.sin(time * 0.0012) * 0.14);
+      this.godRaysLayer.setAlpha(0.36 + Math.sin(time * 0.0012) * 0.09);
+      if (this.playerAura && this.playerAura.alpha > 0.02) {
+        this.playerAura.setPosition(this.player.x, this.player.y + 4);
+        this.playerAura.setScale(0.56 + Math.sin(time * 0.008) * 0.05);
+      }
+      if (this.speedlinesLayer && this.speedlinesLayer.alpha > 0.02) {
+        this.speedlinesLayer.setScale(1 + Math.sin(time * 0.012) * 0.018);
+      }
+      if (this.activeCombatEncounterId) {
+        const activeVisual = this.encounterVisuals.get(this.activeCombatEncounterId);
+        if (activeVisual && activeVisual.isGhost && activeVisual.ghostAura) {
+          activeVisual.ghostAura.setPosition(activeVisual.sprite.x, activeVisual.sprite.y);
+          activeVisual.ghostAura.setAlpha(0.55 + Math.sin(time * 0.007) * 0.22);
+        }
+      }
     }
 
     // Counter-rotating luminous Arcane Magic Target Rings during encounter!
@@ -1118,19 +1488,19 @@ export class StageScene extends Phaser.Scene {
       }
     }
 
-    // Player animation frames / procedural squash-and-stretch motion
+    // Player animation frames / crisp motion (zero idle blur & zero negative-angle clipping)
     if (this.textures.exists('art-player-hero')) {
+      this.player.setAngle(0);
       if (!onFloor) {
-        this.player.setScale(0.39, 0.45);
-        this.player.setAngle(this.player.flipX ? -6 : 6);
+        this.player.setScale(HERO_ART_SCALE * 0.95, HERO_ART_SCALE * 1.06);
       } else if (Math.abs(body.velocity.x) > 10) {
-        const stride = Math.sin(time * 0.018);
-        this.player.setScale(0.42 + Math.abs(stride) * 0.015, 0.42 - Math.abs(stride) * 0.02);
-        this.player.setAngle(stride * 4.5);
+        const stride = Math.abs(Math.sin(time * 0.016));
+        this.player.setScale(
+          HERO_ART_SCALE * (1 + stride * 0.025),
+          HERO_ART_SCALE * (1 - stride * 0.03),
+        );
       } else {
-        const breath = Math.sin(time * 0.004) * 0.012;
-        this.player.setScale(0.42 - breath * 0.5, 0.42 + breath);
-        this.player.setAngle(0);
+        this.player.setScale(HERO_ART_SCALE, HERO_ART_SCALE);
       }
     } else if (!onFloor) {
       this.player.setTexture('koto-jump');

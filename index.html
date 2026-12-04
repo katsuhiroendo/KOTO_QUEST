@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
-      content="KOTO QUEST — 失われた文字の世界。冒険の続きを楽しむために日本語を覚える2Dアクション学習ゲーム。"
+      content="KOTO QUEST — 失われた文字の世界。冒険の続きを楽しむために日本語を覚える2Dアーケードアクション学習ゲーム。"
     />
     <title>KOTO QUEST — ことクエスト</title>
   </head>
   <body>
     <div id="app" class="app-shell">
-      <!-- Minimal Floating Utility Corner (No Web-App Header Bar!) -->
+      <!-- Minimal Floating Utility Corner (Synced with Arcade HUD) -->
       <header class="floating-util" id="floating-util" aria-label="Quick utilities">
         <button
           type="button"
@@ -56,11 +56,12 @@
           </div>
         </section>
 
-        <!-- HOME Screen (Full-Bleed Illustrated Key Visual — Zero Web Card Box!) -->
+        <!-- HOME Screen (KQ-ARCADE-002 Section 31: Full-Bleed Art Hero + Metallic Floating Logo, NO Opaque Center Box!) -->
         <section id="view-home" class="screen-panel home-screen" hidden>
           <div class="home-hero-bg" aria-hidden="true">
             <img src="./assets/art/backgrounds/world01/title-hero.webp" alt="" class="home-hero-img" />
             <div class="home-vignette"></div>
+            <div class="home-arcade-rays"></div>
             <div class="home-petals">
               <span></span><span></span><span></span><span></span><span></span><span></span>
             </div>
@@ -68,8 +69,10 @@
 
           <div class="home-overlay">
             <div class="home-emblem">
-              <div class="home-crest-seal" aria-hidden="true">言</div>
-              <p class="home-world-tag">WORLD 1 · HIRAGANA MEADOW</p>
+              <div class="home-arcade-topline">
+                <span class="home-crest-seal" aria-hidden="true">言</span>
+                <span class="home-world-tag">JAPANESE ARCADE FANTASY · STAGE 1</span>
+              </div>
               <h1 class="home-title">
                 <span class="home-title__en">KOTO QUEST</span>
                 <span class="home-title__ja" data-i18n="app.subtitle">失われた文字の世界</span>
@@ -120,10 +123,9 @@
           </div>
         </section>
 
-        <!-- WORLD_SELECT Screen (Priority 4: Illustrated Adventure Overworld Map!) -->
+        <!-- WORLD_SELECT Screen (Illustrated Adventure Overworld Map) -->
         <section id="view-world-select" class="screen-panel world-map-screen" hidden>
           <div class="world-map-frame">
-            <!-- Top Floating World Header Bar -->
             <div class="world-map-topbar">
               <div class="world-map-heading">
                 <button type="button" class="lacquer-btn" id="btn-world-back" data-i18n="nav.back">
@@ -135,7 +137,6 @@
                 </div>
               </div>
 
-              <!-- Compact Play Mode Pill Selector -->
               <fieldset class="mode-pills" aria-label="Play Mode">
                 <legend class="visually-hidden" data-i18n="mode.label">あそび方モード</legend>
                 <label class="mode-pill">
@@ -153,27 +154,19 @@
               </fieldset>
             </div>
 
-            <!-- Interactive Illustrated Island Map Stage -->
             <div class="overworld-canvas" id="overworld-canvas">
               <img
                 src="./assets/art/maps/world01-map.webp"
                 alt="Hiragana Meadow Adventure Map"
                 class="overworld-img"
               />
-
-              <!-- Hanging Vertical Scroll Ribbon (Reference 3 homage) -->
               <div class="map-vertical-scroll" aria-hidden="true" lang="ja">
                 ひらがなの草原
               </div>
-
-              <!-- Winding Dashed Gold Adventure Trail SVG -->
               <svg class="overworld-paths" id="overworld-paths" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-
-              <!-- Interactive Stage Nodes (1-1 .. 1-10) -->
               <div class="overworld-nodes" id="stage-map-nodes" role="list"></div>
             </div>
 
-            <!-- Floating Washi × Gold Selected Stage Callout Bubble -->
             <div class="map-callout" id="map-callout">
               <div class="map-callout__info">
                 <div class="map-callout__head">
@@ -198,50 +191,107 @@
           </div>
         </section>
 
-        <!-- GAMEPLAY Viewport (Priority 1: Full-Bleed Immersive Stage + Floating Fantasy HUD & Washi Deck!) -->
+        <!-- GAMEPLAY Viewport (KQ-ARCADE-002: Japanese Arcade Fantasy 3-Zone HUD + 4-Zone Battle Layout!) -->
         <section id="view-game" class="game-immersive" hidden>
-          <!-- Maximized 16:9 Game World Container -->
+          <!-- Maximized 16:9 Hi-DPI 1920x1080 Game World Container -->
           <div class="canvas-stage" id="phaser-container" aria-label="KOTO QUEST 2D Game World"></div>
 
-          <!-- Top-Left Diegetic Fantasy HUD Plate -->
-          <div class="hud-plate hud-plate--left" id="hud-left">
-            <button
-              type="button"
-              class="hud-crest-btn"
-              id="btn-brand-home"
-              aria-label="Pause or Return Home"
-            >
-              <span aria-hidden="true">言</span>
-            </button>
-            <div class="hud-vitals">
-              <div class="hud-hp-row" id="hud-hp" aria-label="HP">
-                <span class="hud-hearts" id="hud-hearts" aria-hidden="true"></span>
-                <span class="hud-hp-num" id="hud-hp-text">5/5</span>
+          <!-- PART A: Top 3-Zone Arcade Battle HUD -->
+          <div class="arcade-hud-bar" id="arcade-hud">
+            <!-- LEFT: Fighter Portrait, KOTO TRAVELER, 5-Segment HP Bar & 5-Segment SPELL Gauge -->
+            <div class="arcade-fighter-plate" id="hud-left">
+              <button
+                type="button"
+                class="hud-crest-btn"
+                id="btn-brand-home"
+                aria-label="Pause or Return Home"
+              >
+                <img
+                  src="./assets/art/characters/player/koto-portrait.png"
+                  alt=""
+                  class="hud-portrait-img"
+                  aria-hidden="true"
+                />
+              </button>
+
+              <div class="arcade-fighter-gauges">
+                <div class="arcade-fighter-head">
+                  <span class="arcade-fighter-name">KOTO TRAVELER</span>
+                  <div class="arcade-hp-readout" id="hud-hp" aria-label="HP">
+                    <span class="hud-hearts visually-hidden" id="hud-hearts" aria-hidden="true"></span>
+                    <span class="hud-hp-num" id="hud-hp-text">5/5</span>
+                  </div>
+                </div>
+
+                <!-- 5-Segment Chamfered Arcade HP Gauge with trailing damage ghost bar -->
+                <div class="arcade-hp-track" id="hud-hp-track" aria-hidden="true">
+                  <div class="arcade-hp-trail" id="hud-hp-bar-trail" style="width: 100%"></div>
+                  <div class="arcade-hp-fill" id="hud-hp-bar-fill" style="width: 100%"></div>
+                  <div class="arcade-hp-segments">
+                    <span></span><span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+
+                <!-- 5-Segment SPELL Gauge (KQ-ARCADE-002 Section 9) -->
+                <div class="arcade-spell-row">
+                  <span class="arcade-spell-label" id="hud-spell-label">SPELL</span>
+                  <div class="arcade-spell-cells" id="hud-spell-cells" aria-label="Spell gauge">
+                    <span class="spell-cell" data-seg="1"></span>
+                    <span class="spell-cell" data-seg="2"></span>
+                    <span class="spell-cell" data-seg="3"></span>
+                    <span class="spell-cell" data-seg="4"></span>
+                    <span class="spell-cell" data-seg="5"></span>
+                  </div>
+                  <span class="arcade-spell-ready-pill" id="hud-spell-ready-pill" hidden>SPELL READY</span>
+                </div>
               </div>
-              <div class="hud-sub-row">
-                <span class="hud-stage-label" id="hud-stage-name"></span>
-                <span class="hud-seal-pill" id="hud-progress"></span>
-                <span class="hud-scroll-pill" id="hud-scrolls"></span>
+            </div>
+
+            <!-- CENTER: Hexagonal / Chamfered Metallic Stage Emblem -->
+            <div class="arcade-center-plate" id="hud-center">
+              <div class="arcade-stage-kicker">STAGE</div>
+              <div class="arcade-round-code" id="hud-round-code">1-1</div>
+              <div class="arcade-round-banner" id="hud-round-banner" hidden>READ &amp; STRIKE</div>
+              <div class="hud-stage-label" id="hud-stage-name">はじまりの草原</div>
+            </div>
+
+            <!-- RIGHT: Arcade Score Counter (+ Delta Pop), Seals Gauge & Scrolls -->
+            <div class="arcade-score-plate" id="hud-right">
+              <div class="arcade-score-top">
+                <span class="arcade-score-tag">SCORE</span>
+                <div class="hud-star-score">
+                  <span class="hud-score-delta" id="hud-score-delta" hidden>+100</span>
+                  <strong id="hud-score-value">000000</strong>
+                </div>
+              </div>
+              <div class="arcade-goal-row">
+                <span class="hud-seal-pill" id="hud-progress">封印解除 0/10</span>
+                <span class="hud-scroll-pill" id="hud-scrolls">巻物 0/3</span>
+              </div>
+              <div class="arcade-seal-track" aria-hidden="true">
+                <div class="arcade-seal-fill" id="hud-seal-bar-fill" style="width: 0%"></div>
               </div>
             </div>
           </div>
 
-          <!-- Top-Right Luminous Star Score & Combo Plate (Reference 2 inspired) -->
-          <div class="hud-plate hud-plate--right" id="hud-right">
-            <div class="hud-star-score">
-              <span class="hud-star-icon" aria-hidden="true">✦</span>
-              <strong id="hud-score-value">0</strong>
-            </div>
-            <div class="hud-combo-badge" id="hud-combo-wrap" hidden>
-              <strong id="hud-combo-value">0x</strong>
-              <span data-i18n="hud.combo">コンボ</span>
+          <!-- Floating Arcade COMBO Counter (KQ-ARCADE-002 Section 10: Hero side open sky, never obscures target/buttons) -->
+          <div class="hud-combo-badge" id="hud-combo-wrap" data-tier="small" hidden>
+            <span class="hud-combo-kicker">COMBO</span>
+            <strong class="hud-combo-num" id="hud-combo-value">x2</strong>
+          </div>
+
+          <!-- PART B Zone D: Temporary Arcade Announcement Overlay (1 primary notice at a time) -->
+          <div class="arcade-callout" id="arcade-callout" aria-hidden="true" hidden>
+            <div class="arcade-callout__inner">
+              <div class="arcade-callout__main" id="arcade-callout-main">ROUND START</div>
+              <div class="arcade-callout__sub" id="arcade-callout-sub">STAGE 1-1 · HIRAGANA MEADOW</div>
             </div>
           </div>
 
-          <!-- Bottom Floating Exploration Overlay (Minimal Key Pill + Floating Touch Controls) -->
+          <!-- Exploration Controls (Touch controls auto-hidden on PC unless enabled in Settings!) -->
           <div class="explore-overlay" id="controls-bar">
-            <p class="desktop-key-pill" data-i18n="hud.controls.desktop">
-              移動: ← → / A D　ジャンプ: Space / ↑ / W　解答: 1〜4　発音: R　一時停止: Esc
+            <p class="desktop-key-pill" id="desktop-key-pill" data-i18n="hud.controls.desktop">
+              移動: ← → / A D　ジャンプ: Space / ↑ / W　解答: ← → + Space（または 1〜4）　発音: R　一時停止: Esc
             </p>
             <div class="touch-controls" id="touch-controls">
               <div class="touch-dpad">
@@ -263,30 +313,40 @@
             </div>
           </div>
 
-          <!-- Bottom Floating Washi × Gold Combat Command Deck (Priority 1 & Design Guide Section 8!) -->
-          <div class="washi-combat-dock" id="combat-panel" hidden>
-            <div class="washi-combat-card">
-              <div class="combat-header">
-                <div class="combat-target">
-                  <div class="combat-char-medallion" id="combat-char" lang="ja">あ</div>
-                  <div class="combat-meta">
-                    <span class="combat-ghost-tag" id="combat-ghost-tag" hidden>✦ MEMORY GHOST</span>
-                    <p class="combat-prompt" id="combat-prompt"></p>
-                    <p class="combat-hint-text" id="combat-hint-text" hidden></p>
+          <!-- PART B: 4-Zone Battle Overlay (Upper-Center Character Seal Medallion + Bottom Battle Command Deck!) -->
+          <div class="battle-overlay" id="combat-panel" hidden>
+            <!-- Zone B-Top: Commanding Learning Character Emblem (64-80px crisp Japanese glyph, zero duplication) -->
+            <div class="battle-target-emblem" id="battle-target-emblem">
+              <div class="combat-char-medallion" id="combat-char" lang="ja">あ</div>
+              <div class="battle-target-info">
+                <div class="combat-badge-row">
+                  <span class="combat-battle-badge" id="combat-battle-badge">⚡ WORD BATTLE</span>
+                  <span class="combat-ghost-tag" id="combat-ghost-tag" hidden>✦ MEMORY BATTLE</span>
+                  <span class="combat-timer" id="combat-timer" hidden></span>
+                </div>
+                <p class="combat-prompt" id="combat-prompt"></p>
+                <p class="combat-hint-text" id="combat-hint-text" hidden></p>
+              </div>
+            </div>
+
+            <!-- Zone C: Bottom Obsidian-Steel Battle Command Deck (88-92% width, 4x1 PC / 2x2 Mobile) -->
+            <div class="arcade-battle-console" id="battle-command-deck">
+              <div class="combat-deck-topbar">
+                <div class="combat-feedback" id="combat-feedback" role="status" aria-live="polite" hidden></div>
+                <div class="combat-deck-meta">
+                  <p class="combat-key-hint" data-i18n="combat.keyHint">
+                    ← → / A D で選択　·　Space / Enter で技発動　·　R で発音　·　H でヒント
+                  </p>
+                  <div class="combat-tools">
+                    <button type="button" class="btn btn--arcade-util" id="btn-combat-listen" data-i18n="combat.listen">
+                      発音をきく
+                    </button>
+                    <button type="button" class="btn btn--arcade-hint" id="btn-combat-hint" data-i18n="combat.hint">
+                      ヒント
+                    </button>
                   </div>
                 </div>
-                <div class="combat-tools">
-                  <span class="combat-timer" id="combat-timer" hidden></span>
-                  <button type="button" class="btn btn--silk" id="btn-combat-listen" data-i18n="combat.listen">
-                    発音をきく
-                  </button>
-                  <button type="button" class="btn btn--silk-gold" id="btn-combat-hint" data-i18n="combat.hint">
-                    ヒント
-                  </button>
-                </div>
               </div>
-
-              <div class="combat-feedback" id="combat-feedback" role="status" aria-live="polite" hidden></div>
 
               <div class="choice-grid" id="choice-grid"></div>
             </div>
@@ -294,7 +354,7 @@
         </section>
       </main>
 
-      <!-- Native <dialog> Modals (Modern Web Guidance compliant, Washi × Gold Fantasy Skin) -->
+      <!-- Native <dialog> Modals (Modern Web Guidance compliant, Dark-Lacquer × Gold Arcade Skin) -->
 
       <dialog id="dialog-pause" class="game-dialog" aria-labelledby="pause-title">
         <div class="dialog-body">
@@ -355,6 +415,12 @@
                 演出（揺れ・点滅・紙吹雪）を控えめにする
               </label>
             </div>
+            <div class="setting-row setting-row--check">
+              <input id="check-touch-controls" type="checkbox" />
+              <label for="check-touch-controls" data-i18n="settings.showTouchControls">
+                PC画面でもタッチ操作ボタンを表示する
+              </label>
+            </div>
             <p class="small-note" data-i18n="settings.audioNote"></p>
           </div>
           <div class="dialog-actions">
@@ -382,6 +448,7 @@
 
       <dialog id="dialog-result" class="game-dialog" aria-labelledby="result-title">
         <div class="dialog-body result-body">
+          <div class="result-arcade-ribbon">STAGE CLEAR</div>
           <h1 id="result-title" data-i18n="result.title">ステージクリア！</h1>
           <div class="medal-banner" id="result-medal"></div>
           <dl class="result-stats">
@@ -429,6 +496,7 @@
 
       <dialog id="dialog-gameover" class="game-dialog" aria-labelledby="gameover-title">
         <div class="dialog-body">
+          <div class="result-arcade-ribbon result-arcade-ribbon--danger">KNOCKOUT</div>
           <h1 id="gameover-title" data-i18n="gameover.title">たいりょくが尽きました</h1>
           <p class="muted-text" data-i18n="gameover.desc"></p>
           <div class="dialog-actions">

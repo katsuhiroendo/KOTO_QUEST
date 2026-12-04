@@ -7,23 +7,54 @@ export class AudioManager {
   private bgmPlaying = false;
   private bgmStep = 0;
   private bgmDucked = false;
+  private bgmBufferSource: AudioBufferSourceNode | null = null;
+  private bgmBufferLoaded: AudioBuffer | null | undefined = undefined;
+  private readonly bgmFileUrl = './assets/audio/bgm/world01-meadow.mp3';
 
   private bgmVolume = 0.45;
   private sfxVolume = 0.75;
   private voiceVolume = 0.95;
 
-  // Pleasant Japanese pentatonic meadow melody (C5, D5, E5, G5, A5, C6)
+  private readonly voiceBufferCache = new Map<string, AudioBuffer | null>();
+  private readonly voiceFetchInflight = new Map<string, Promise<AudioBuffer | null>>();
+  private activeVoiceSource: AudioBufferSourceNode | null = null;
+  private activeHtmlAudio: HTMLAudioElement | null = null;
+  private duckRestoreTimer: number | null = null;
+
+  private readonly voiceAssetBySurface: Readonly<Record<string, string>> = {
+    あ: './assets/audio/voice/hiragana-a.mp3?v=2',
+    い: './assets/audio/voice/hiragana-i.mp3?v=2',
+    う: './assets/audio/voice/hiragana-u.mp3?v=2',
+    え: './assets/audio/voice/hiragana-e.mp3?v=2',
+    お: './assets/audio/voice/hiragana-o.mp3?v=2',
+    あい: './assets/audio/voice/word-ai.mp3?v=2',
+    いえ: './assets/audio/voice/word-ie.mp3?v=2',
+    うえ: './assets/audio/voice/word-ue.mp3?v=2',
+    あおい: './assets/audio/voice/word-aoi.mp3?v=2',
+  };
+
+  // Lush Japanese pastoral pentatonic melody (D major / Yo-scale feel: D5, E5, F#5, A5, B5, D6)
   private readonly melodyHz: readonly number[] = [
-    523.25, 659.25, 783.99, 659.25,
-    880.0, 783.99, 659.25, 587.33,
-    523.25, 587.33, 659.25, 783.99,
-    659.25, 587.33, 523.25, 0,
+    587.33, 659.25, 739.99, 880.0,
+    987.77, 880.0, 739.99, 659.25,
+    587.33, 739.99, 880.0, 1174.66,
+    987.77, 880.0, 739.99, 0,
+    659.25, 739.99, 880.0, 739.99,
+    659.25, 587.33, 493.88, 587.33,
+    739.99, 880.0, 987.77, 880.0,
+    739.99, 659.25, 587.33, 0,
+  ];
+  private readonly kotoArpHz: readonly number[] = [
+    293.66, 440.0, 587.33, 440.0,
+    329.63, 493.88, 659.25, 493.88,
+    369.99, 554.37, 739.99, 554.37,
+    293.66, 440.0, 587.33, 440.0,
   ];
   private readonly bassHz: readonly number[] = [
-    261.63, 0, 196.0, 0,
-    220.0, 0, 196.0, 0,
-    174.61, 0, 196.0, 0,
-    261.63, 0, 196.0, 0,
+    146.83, 0, 0, 0,
+    196.0, 0, 0, 0,
+    220.0, 0, 0, 0,
+    146.83, 0, 220.0, 0,
   ];
 
   // Musical pentatonic pitch ratios for escalating combo satisfaction
@@ -55,14 +86,47 @@ export class AudioManager {
 
   private updateBgmGain(): void {
     if (!this.ctx || !this.bgmGain) return;
-    const duckFactor = this.bgmDucked ? 0.22 : 1.0;
-    const target = this.bgmVolume * 0.14 * duckFactor;
-    this.bgmGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.06);
+    // KQ-ARCADE-002 Section 34: duck BGM to ~30% (25-40% target) during Japanese voice playback
+    const duckFactor = this.bgmDucked ? 0.3 : 1.0;
+    const baseGain = this.bgmBufferSource ? 0.65 : 0.2;
+    const target = this.bgmVolume * baseGain * duckFactor;
+    const timeConstant = this.bgmDucked ? 0.05 : 0.1;
+    this.bgmGain.gain.setTargetAtTime(target, this.ctx.currentTime, timeConstant);
   }
 
   private setBgmDucked(ducked: boolean): void {
     this.bgmDucked = ducked;
     this.updateBgmGain();
+  }
+
+  private async tryStartRecordedBgm(): Promise<boolean> {
+    if (!this.ctx || !this.bgmGain) return false;
+    if (this.bgmBufferLoaded === null) return false;
+
+    try {
+      if (this.bgmBufferLoaded === undefined) {
+        const res = await fetch(this.bgmFileUrl);
+        if (!res.ok) {
+          this.bgmBufferLoaded = null;
+          return false;
+        }
+        const buf = await res.arrayBuffer();
+        this.bgmBufferLoaded = await this.ctx.decodeAudioData(buf.slice(0));
+      }
+      if (!this.bgmPlaying || !this.bgmBufferLoaded || !this.ctx || !this.bgmGain) return false;
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.bgmBufferLoaded;
+      src.loop = true;
+      src.connect(this.bgmGain);
+      this.bgmBufferSource = src;
+      this.updateBgmGain();
+      src.start();
+      return true;
+    } catch {
+      this.bgmBufferLoaded = null;
+      return false;
+    }
   }
 
   public startBgm(): void {
@@ -71,52 +135,96 @@ export class AudioManager {
     this.bgmPlaying = true;
     this.bgmStep = 0;
 
+    // Prefer studio / Suno BGM file (public/assets/audio/bgm/world01-meadow.mp3) when present
+    void this.tryStartRecordedBgm().then((startedFile) => {
+      if (!startedFile && this.bgmPlaying && this.bgmTimer === null) {
+        this.startFallbackSynthBgm();
+      }
+    });
+  }
+
+  private startFallbackSynthBgm(): void {
     const tick = (): void => {
       if (!this.bgmPlaying || !this.ctx || !this.bgmGain || this.bgmVolume <= 0.001) return;
       if (this.ctx.state !== 'running') return;
 
       const now = this.ctx.currentTime;
-      const idx = this.bgmStep % this.melodyHz.length;
-      const mHz = this.melodyHz[idx] ?? 0;
-      const bHz = this.bassHz[idx] ?? 0;
+      const mHz = this.melodyHz[this.bgmStep % this.melodyHz.length] ?? 0;
+      const kHz = this.kotoArpHz[this.bgmStep % this.kotoArpHz.length] ?? 0;
+      const bHz = this.bassHz[this.bgmStep % this.bassHz.length] ?? 0;
 
+      // 1. Airy Japanese flute melody (soft low-passed sine + gentle harmonic)
       if (mHz > 0) {
         const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
         const env = this.ctx.createGain();
-        osc.type = 'triangle';
+        osc.type = 'sine';
         osc.frequency.setValueAtTime(mHz, now);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2200, now);
         env.gain.setValueAtTime(0.001, now);
-        env.gain.exponentialRampToValueAtTime(0.58, now + 0.025);
-        env.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-        osc.connect(env);
+        env.gain.linearRampToValueAtTime(0.36, now + 0.055);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+        osc.connect(filter);
+        filter.connect(env);
         env.connect(this.bgmGain);
         osc.start(now);
-        osc.stop(now + 0.38);
+        osc.stop(now + 0.46);
       }
 
+      // 2. Plucked koto harp arpeggio
+      if (kHz > 0) {
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const env = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(kHz, now);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1900, now);
+        filter.frequency.exponentialRampToValueAtTime(520, now + 0.28);
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(0.28, now + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(filter);
+        filter.connect(env);
+        env.connect(this.bgmGain);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      }
+
+      // 3. Warm sustained acoustic bass pad
       if (bHz > 0) {
         const osc = this.ctx.createOscillator();
         const env = this.ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(bHz, now);
         env.gain.setValueAtTime(0.001, now);
-        env.gain.exponentialRampToValueAtTime(0.42, now + 0.04);
-        env.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+        env.gain.linearRampToValueAtTime(0.34, now + 0.09);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
         osc.connect(env);
         env.connect(this.bgmGain);
         osc.start(now);
-        osc.stop(now + 0.55);
+        osc.stop(now + 1.4);
       }
 
       this.bgmStep += 1;
     };
 
     tick();
-    this.bgmTimer = window.setInterval(tick, 410);
+    this.bgmTimer = window.setInterval(tick, 385);
   }
 
   public stopBgm(): void {
     this.bgmPlaying = false;
+    if (this.bgmBufferSource) {
+      try {
+        this.bgmBufferSource.stop();
+      } catch {
+        // Ignore already-stopped source
+      }
+      this.bgmBufferSource.disconnect();
+      this.bgmBufferSource = null;
+    }
     if (this.bgmTimer !== null) {
       window.clearInterval(this.bgmTimer);
       this.bgmTimer = null;
@@ -157,6 +265,42 @@ export class AudioManager {
 
   public playJump(): void {
     this.playTone({ freq: 280, endFreq: 610, duration: 0.13, type: 'sine', gain: 0.22 });
+  }
+
+  public playCursorMove(): void {
+    this.playTone({ freq: 720, endFreq: 880, duration: 0.045, type: 'triangle', gain: 0.14 });
+  }
+
+  public playMenuSelect(): void {
+    this.playTone({ freq: 587.33, endFreq: 880, duration: 0.075, type: 'triangle', gain: 0.18 });
+  }
+
+  public playCommandConfirm(): void {
+    this.playTone({ freq: 659.25, endFreq: 987.77, duration: 0.07, type: 'triangle', gain: 0.18 });
+  }
+
+  public playRoundStart(): void {
+    const notes = [440, 587.33, 880];
+    notes.forEach((hz, i) => {
+      this.playTone({ freq: hz, duration: 0.16, type: 'triangle', gain: 0.2, delay: i * 0.065 });
+    });
+  }
+
+  public playSpellReady(): void {
+    const notes = [783.99, 1046.5, 1318.51, 1567.98];
+    notes.forEach((hz, i) => {
+      this.playTone({ freq: hz, duration: 0.2, type: 'sine', gain: 0.22, delay: i * 0.05 });
+    });
+  }
+
+  public playSpecialMagic(): void {
+    this.playTone({ freq: 523.25, endFreq: 1567.98, duration: 0.3, type: 'sine', gain: 0.28 });
+    this.playTone({ freq: 783.99, endFreq: 2093.0, duration: 0.32, type: 'triangle', gain: 0.22, delay: 0.05 });
+    this.playTone({ freq: 1318.51, duration: 0.38, type: 'sine', gain: 0.24, delay: 0.18 });
+  }
+
+  public playHpDamage(): void {
+    this.playTone({ freq: 160, endFreq: 88, duration: 0.18, type: 'sawtooth', gain: 0.14 });
   }
 
   public playBounce(): void {
@@ -253,32 +397,203 @@ export class AudioManager {
     });
   }
 
-  public speakJapanese(text: string): void {
+  public speakJapanese(text: string, audioPath?: string | null): void {
     if (this.voiceVolume <= 0.001) return;
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (typeof window === 'undefined') return;
+
+    this.stopCurrentVoice();
+
+    const resolvedUrl = this.resolveVoiceUrl(text, audioPath);
+    if (resolvedUrl) {
+      void this.playRecordedVoice(resolvedUrl, text);
+      return;
+    }
+
+    this.speakWithSpeechSynthesis(text);
+  }
+
+  private resolveVoiceUrl(text: string, audioPath?: string | null): string | null {
+    const mapped = this.voiceAssetBySurface[text];
+    if (mapped) return mapped;
+    if (audioPath && audioPath.trim().length > 0) {
+      return audioPath.startsWith('./') || audioPath.startsWith('/') ? audioPath : `./${audioPath}`;
+    }
+    return null;
+  }
+
+  private stopCurrentVoice(): void {
+    if (this.duckRestoreTimer !== null) {
+      window.clearTimeout(this.duckRestoreTimer);
+      this.duckRestoreTimer = null;
+    }
+    if (this.activeVoiceSource) {
+      try {
+        this.activeVoiceSource.onended = null;
+        this.activeVoiceSource.stop();
+      } catch {
+        // Ignore already-stopped source
+      }
+      this.activeVoiceSource = null;
+    }
+    if (this.activeHtmlAudio) {
+      try {
+        this.activeHtmlAudio.pause();
+        this.activeHtmlAudio.currentTime = 0;
+      } catch {
+        // Ignore pause errors
+      }
+      this.activeHtmlAudio = null;
+    }
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore speech cancel errors
+      }
+    }
+  }
+
+  private async loadVoiceBuffer(url: string): Promise<AudioBuffer | null> {
+    if (this.voiceBufferCache.has(url)) {
+      return this.voiceBufferCache.get(url) ?? null;
+    }
+    const existing = this.voiceFetchInflight.get(url);
+    if (existing) return existing;
+
+    const promise = (async (): Promise<AudioBuffer | null> => {
+      try {
+        this.unlock();
+        if (!this.ctx) return null;
+        const res = await fetch(url);
+        if (!res.ok) {
+          this.voiceBufferCache.set(url, null);
+          return null;
+        }
+        const arrayBuf = await res.arrayBuffer();
+        const decoded = await this.ctx.decodeAudioData(arrayBuf.slice(0));
+        this.voiceBufferCache.set(url, decoded);
+        return decoded;
+      } catch {
+        this.voiceBufferCache.set(url, null);
+        return null;
+      } finally {
+        this.voiceFetchInflight.delete(url);
+      }
+    })();
+
+    this.voiceFetchInflight.set(url, promise);
+    return promise;
+  }
+
+  private async playRecordedVoice(url: string, fallbackText: string): Promise<void> {
+    try {
+      this.unlock();
+      if (this.ctx && this.ctx.state === 'running') {
+        const buffer = await this.loadVoiceBuffer(url);
+        if (buffer && this.ctx) {
+          const src = this.ctx.createBufferSource();
+          const gain = this.ctx.createGain();
+          src.buffer = buffer;
+          gain.gain.setValueAtTime(this.voiceVolume, this.ctx.currentTime);
+          src.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          this.activeVoiceSource = src;
+          this.setBgmDucked(true);
+          const restoreMs = Math.max(400, Math.ceil(buffer.duration * 1000) + 180);
+          this.duckRestoreTimer = window.setTimeout(() => this.setBgmDucked(false), restoreMs);
+          src.onended = () => {
+            if (this.activeVoiceSource === src) {
+              this.activeVoiceSource = null;
+            }
+            if (this.duckRestoreTimer !== null) {
+              window.clearTimeout(this.duckRestoreTimer);
+              this.duckRestoreTimer = null;
+            }
+            this.setBgmDucked(false);
+          };
+          src.start();
+          return;
+        }
+      }
+
+      // Secondary high-quality path: native HTMLAudioElement playback
+      const audioEl = new Audio(url);
+      audioEl.volume = this.voiceVolume;
+      this.activeHtmlAudio = audioEl;
+      this.setBgmDucked(true);
+      this.duckRestoreTimer = window.setTimeout(() => this.setBgmDucked(false), 2200);
+      audioEl.onended = () => {
+        if (this.activeHtmlAudio === audioEl) {
+          this.activeHtmlAudio = null;
+        }
+        if (this.duckRestoreTimer !== null) {
+          window.clearTimeout(this.duckRestoreTimer);
+          this.duckRestoreTimer = null;
+        }
+        this.setBgmDucked(false);
+      };
+      audioEl.onerror = () => {
+        this.setBgmDucked(false);
+        this.speakWithSpeechSynthesis(fallbackText);
+      };
+      await audioEl.play();
+    } catch {
+      this.setBgmDucked(false);
+      this.speakWithSpeechSynthesis(fallbackText);
+    }
+  }
+
+  private pickBestJapaneseVoice(voices: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+    const jaVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
+    if (jaVoices.length === 0) return undefined;
+
+    const scoreVoice = (v: SpeechSynthesisVoice): number => {
+      const name = v.name.toLowerCase();
+      if (name.includes('google')) return 100;
+      if (name.includes('neural') || name.includes('natural')) return 95;
+      if (name.includes('premium') || name.includes('enhanced') || name.includes('siri')) return 90;
+      if (name.includes('o-ren') || name.includes('hattori') || name.includes('otoya')) return 70;
+      if (name.includes('kyoko')) return 40;
+      if (name.includes('eddy') || name.includes('flo') || name.includes('grand') || name.includes('reed') || name.includes('rocko') || name.includes('sandy') || name.includes('shelley')) {
+        return 10;
+      }
+      return 50;
+    };
+
+    return [...jaVoices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0];
+  }
+
+  private speakWithSpeechSynthesis(text: string): void {
+    if (!('speechSynthesis' in window)) return;
 
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'ja-JP';
-      utterance.rate = 0.88;
-      utterance.pitch = 1.05;
+      utterance.rate = 0.96;
+      utterance.pitch = 1.0;
       utterance.volume = this.voiceVolume;
 
-      const voices = window.speechSynthesis.getVoices();
-      const jaVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ja'));
-      if (jaVoice) {
-        utterance.voice = jaVoice;
+      const bestVoice = this.pickBestJapaneseVoice(window.speechSynthesis.getVoices());
+      if (bestVoice) {
+        utterance.voice = bestVoice;
       }
 
       this.setBgmDucked(true);
-      const restoreTimer = window.setTimeout(() => this.setBgmDucked(false), 1800);
+      this.duckRestoreTimer = window.setTimeout(() => this.setBgmDucked(false), 1800);
       utterance.onend = () => {
-        window.clearTimeout(restoreTimer);
+        if (this.duckRestoreTimer !== null) {
+          window.clearTimeout(this.duckRestoreTimer);
+          this.duckRestoreTimer = null;
+        }
         this.setBgmDucked(false);
       };
       utterance.onerror = () => {
-        window.clearTimeout(restoreTimer);
+        if (this.duckRestoreTimer !== null) {
+          window.clearTimeout(this.duckRestoreTimer);
+          this.duckRestoreTimer = null;
+        }
         this.setBgmDucked(false);
       };
 

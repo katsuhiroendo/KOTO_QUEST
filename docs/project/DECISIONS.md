@@ -38,3 +38,22 @@
   3. **戦闘演出強化**: 遭遇時の回転する発光魔法陣ターゲットリング、加算合成（`BlendModes.ADD`）の魔法光線・斬撃・発光ブルーム、半透明発光する記憶のゴーストを導入。
   4. **ワールド選択刷新**: HTMLカード一覧を廃止し、イラスト冒険マップ上に道と星ノード（1-1〜1-10）・矢印・吹き出しを配置したインタラクティブマップUIへ刷新。
 - **影響範囲**: `public/assets/art/`, `src/game/textures.ts`, `src/game/StageScene.ts`, `index.html`, `src/styles/main.css`, `src/app/GameController.ts`, `docs/asset-license/README.md`。
+
+## ADR-006: Arcade-v2 ビジュアル・HUD・演出刷新（和風ファンタジー × 90年代アーケード格闘ゲームHUD）
+- **日付**: 2026-12-04
+- **背景**: Art-v1 試遊評価において「画面デザインがやさしすぎて学習アプリ感・ダサさが残る。90年代アーケード対戦格闘ゲームのような太く熱くかっこいい画面へ引き上げたい」との要望を受領。
+- **判断**: 既存作品（Street Fighter 等）のロゴ・キャラ・固有UIは一切模倣せず、KOTO QUEST 独自の和風ファンタジー世界観へアーケード対戦のエッセンスを再構成する。
+  1. **上部3ゾーン・アーケードHUD**: 左上（KOTO 紋章・HPバー＋ダメージ遅延ゲージ・FOCUS/SPELL副ゲージ・COMBO表示）、中央上（`STAGE 1-1 / READ & STRIKE` ラウンドプレート）、右上（大数字スコア・封印ゲージ・巻物・ユーティリティ）。
+  2. **対戦コマンド型バトルUI**: 白い問題フォーム枠を廃止し、漆黒×金×シアン発光のバトルコマンドコンソール＋中央大文字エンブレム＋厚み・発光・押下感のある4つのバトルコマンドボタンへ刷新（`← → + Space`・`1〜4`・マウス/タップ・360pxモバイル維持）。
+  3. **必殺技級の正解演出＆アーケード通知**: 戦闘中の集中線・プレイヤーオーラ・ヒットストップ（65ms）・交差発光斬撃・敵ノックバック吹き飛び演出と、`ROUND START` / `WORD BATTLE` / `PERFECT READ` / `COMBO x3` / `SPELL READY` / `BOSS WARNING` / `STAGE CLEAR` / `MISS` の短時間バトル通知を導入。
+  4. **ホーム画面のアーケード強化**: 太い立体金属調ロゴと存在感あるスタートボタンでアクションゲームの入口として刷新。
+- **影響範囲**: `index.html`, `src/styles/main.css`, `src/game/textures.ts`, `src/game/StageScene.ts`, `src/app/GameController.ts`, `tests/e2e/stage1.spec.ts`。
+
+## ADR-007: KQ-ARCADE-002 (Version 2.0) 統合アーケード刷新・背景手描き化・5区画SPELL・4領域戦闘レイアウト
+- **日付**: 2026-12-05
+- **決定**: `docs/art/ARCADE_VISUAL_DESIGN_V2.md`（KQ-ARCADE-002 Version 2.0）に基づき、コンセプト「**JAPANESE ARCADE FANTASY**」で以下を統合実装する。
+  1. **背景・地形・敵の手描き統一（Part C）**: ベクター円樹・矩形小屋・単調地面・単色足場・紫丸敵を廃止し、独自手描きシームレス山岳パノラマ、枝垂れ桜、神社小屋、石灯籠、朱鳥居、草根地面、石木浮遊足場、墨炎ウィスプ、提灯精霊、コト顔ポートレート（計10新規素材・約484KB）を統合。ホーム画面の不透明中央カードも撤去し背景主役化。
+  2. **3ゾーン金属HUD & 5区画SPELLゲージ（Part A）**: `src/ui/arcadeState.ts` に純粋な視覚状態ロジック（HP色帯 61%/31%/1%/0%、ヒントなし初回正解5回で `SPELL READY` → 次回特別魔法演出＋リセット、`attemptId` 冪等ガード、単一主要通知選択、PCタッチ操作自動非表示）を分離。既存 `StageSession` の学習・得点・HP・復習仕様は一切変更しない。
+  3. **4領域戦闘レイアウト & 1.18倍戦闘カメラ（Part B）**: 遭遇時に1.18倍戦闘ズーム＆中段対峙フレーミング・非対象敵減光・重複頭上文字非表示へ移行し、画面上部中央に76px学習文字紋章、画面下部に斜角黒鉄バトルコマンドデッキを配置。終了時に探索カメラへ確実復帰。
+  4. **高品位日本語音声＆Suno BGM差し替え対応（Part D）**: 48kHz正規化日本語音声（`AivisSpeech:まお ノーマル`暫定収録・9ファイル）とBGMダッキング（約30%）、`public/assets/audio/bgm/world01-meadow.mp3` 自動読込ローダー、および `docs/audio/SUNO_BGM_PROMPTS.md` を整備。
+- **影響範囲**: `docs/art/ARCADE_VISUAL_DESIGN_V2.md`, `docs/art/ARCADE_V2_COMPARISON_AND_REVIEW.md`, `src/ui/arcadeState.ts`, `src/game/StageScene.ts`, `src/app/GameController.ts`, `src/audio/audioManager.ts`, `src/styles/main.css`, `index.html`, `public/assets/art/*`, `public/assets/audio/voice/*`, `tests/unit/arcadeState.test.ts`, `tests/e2e/stage1.spec.ts`。

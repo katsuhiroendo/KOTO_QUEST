@@ -11,6 +11,9 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    ...(process.env['RECORD_VIDEO'] === '1'
+      ? { video: { mode: 'on', size: { width: 1280, height: 720 } } }
+      : {}),
   },
   projects: [
     {

@@ -20,6 +20,16 @@ import type {
   UserSettings,
 } from '../learning/types';
 import { DEFAULT_SETTINGS, KotoStorage } from '../storage/storage';
+import {
+  advanceSpellGauge,
+  createInitialSpellGaugeState,
+  getComboTier,
+  getHpTier,
+  selectAnswerAnnouncement,
+  shouldShowTouchControls,
+  type ArcadeCalloutTone,
+  type SpellGaugeState,
+} from '../ui/arcadeState';
 import { I18nService, type UiLanguage } from '../ui/i18n';
 
 export interface DebugSnapshot {
@@ -28,6 +38,11 @@ export interface DebugSnapshot {
   readonly hp: number;
   readonly score: number;
   readonly combo: number;
+  readonly visualCombo: number;
+  readonly spellSegments: number;
+  readonly spellReady: boolean;
+  readonly combatCameraActive: boolean;
+  readonly cameraZoom: number;
   readonly solvedCount: number;
   readonly totalEncounters: number;
   readonly playerX: number;
@@ -67,9 +82,18 @@ export class GameController {
 
   private attemptSerial = 0;
   private answerBusy = false;
+  private selectedChoiceIndex = 0;
+  private encounterEnteredAtMs = 0;
   private challengeTimerId: number | null = null;
   private challengeRemainingMs = 0;
   private toastTimerId: number | null = null;
+  private calloutTimerId: number | null = null;
+  private scoreDeltaTimerId: number | null = null;
+  private keyHintFadeTimerId: number | null = null;
+  private spellGauge: SpellGaugeState = createInitialSpellGaugeState();
+  private visualCombo = 0;
+  private lastDisplayedScore = 0;
+  private lastDisplayedHp = INITIAL_HP;
   private masteryBoxBeforeStage = new Map<string, number>();
 
   // DOM References
@@ -81,15 +105,30 @@ export class GameController {
   private readonly viewGame = getEl<HTMLElement>('view-game');
   private readonly phaserContainer = getEl<HTMLElement>('phaser-container');
 
-  // Floating Fantasy HUD References
+  // KQ-ARCADE-002 3-Zone Battle HUD References
+  private readonly hudLeft = getEl<HTMLElement>('hud-left');
   private readonly hudHearts = getEl<HTMLElement>('hud-hearts');
   private readonly hudHpText = getEl<HTMLElement>('hud-hp-text');
+  private readonly hudHpTrack = getEl<HTMLElement>('hud-hp-track');
+  private readonly hudHpBarFill = getEl<HTMLElement>('hud-hp-bar-fill');
+  private readonly hudHpBarTrail = getEl<HTMLElement>('hud-hp-bar-trail');
+  private readonly hudSpellCells = getEl<HTMLElement>('hud-spell-cells');
+  private readonly hudSpellReadyPill = getEl<HTMLElement>('hud-spell-ready-pill');
+  private readonly hudRoundCode = getEl<HTMLElement>('hud-round-code');
+  private readonly hudRoundBanner = getEl<HTMLElement>('hud-round-banner');
   private readonly hudStageName = getEl<HTMLElement>('hud-stage-name');
   private readonly hudProgress = getEl<HTMLElement>('hud-progress');
+  private readonly hudSealBarFill = getEl<HTMLElement>('hud-seal-bar-fill');
   private readonly hudScrolls = getEl<HTMLElement>('hud-scrolls');
   private readonly hudScoreValue = getEl<HTMLElement>('hud-score-value');
+  private readonly hudScoreDelta = getEl<HTMLElement>('hud-score-delta');
   private readonly hudComboWrap = getEl<HTMLElement>('hud-combo-wrap');
   private readonly hudComboValue = getEl<HTMLElement>('hud-combo-value');
+  private readonly desktopKeyPill = getEl<HTMLElement>('desktop-key-pill');
+  private readonly combatBattleBadge = getEl<HTMLElement>('combat-battle-badge');
+  private readonly arcadeCallout = getEl<HTMLElement>('arcade-callout');
+  private readonly arcadeCalloutMain = getEl<HTMLElement>('arcade-callout-main');
+  private readonly arcadeCalloutSub = getEl<HTMLElement>('arcade-callout-sub');
 
   private readonly btnPause = getEl<HTMLButtonElement>('btn-pause');
   private readonly btnContinue = getEl<HTMLButtonElement>('btn-home-continue');
@@ -160,6 +199,11 @@ export class GameController {
         hp: this.session?.getHp() ?? INITIAL_HP,
         score: this.session?.getScore() ?? 0,
         combo: this.session?.getCombo() ?? 0,
+        visualCombo: this.visualCombo,
+        spellSegments: this.spellGauge.segments,
+        spellReady: this.spellGauge.ready,
+        combatCameraActive: this.activeStageScene?.isCombatCameraActive() ?? false,
+        cameraZoom: this.activeStageScene?.getCameraZoom() ?? 2,
         solvedCount: this.session?.getSolvedCount() ?? 0,
         totalEncounters: this.session?.getTotalEncounters() ?? 0,
         playerX: this.activeStageScene?.getPlayerPosition().x ?? 0,
@@ -197,6 +241,7 @@ export class GameController {
     // Home buttons
     getEl<HTMLButtonElement>('btn-home-start').addEventListener('click', () => {
       this.audio.unlock();
+      this.audio.playMenuSelect();
       const stage1 = this.getStageById('stage-1-1');
       if (stage1) {
         this.startStage(stage1, false);
@@ -205,6 +250,7 @@ export class GameController {
 
     this.btnContinue.addEventListener('click', () => {
       this.audio.unlock();
+      this.audio.playMenuSelect();
       if (this.checkpoint) {
         const st = this.getStageById(this.checkpoint.stageId);
         if (st) {
@@ -215,11 +261,13 @@ export class GameController {
 
     getEl<HTMLButtonElement>('btn-home-stages').addEventListener('click', () => {
       this.audio.unlock();
+      this.audio.playMenuSelect();
       this.showWorldSelect();
     });
 
     getEl<HTMLButtonElement>('btn-home-codex').addEventListener('click', () => {
       this.audio.unlock();
+      this.audio.playMenuSelect();
       this.openCodex();
     });
 
@@ -318,6 +366,13 @@ export class GameController {
       const checked = (e.target as HTMLInputElement).checked;
       this.updateSettings({ reducedMotion: checked });
     });
+    getEl<HTMLInputElement>('check-touch-controls').addEventListener('change', (e) => {
+      const checked = (e.target as HTMLInputElement).checked;
+      this.updateSettings({ showTouchControls: checked });
+    });
+    window.addEventListener('resize', () => {
+      this.syncTouchUiVisibility();
+    });
     getEl<HTMLButtonElement>('btn-settings-close').addEventListener('click', () => {
       this.dialogSettings.close();
     });
@@ -371,7 +426,7 @@ export class GameController {
       this.dialogGameOver.returnValue = '';
     });
 
-    // Keyboard shortcuts (1-4 choices, H hint, R replay audio, Esc pause)
+    // Keyboard shortcuts (ArrowLeft/Right + Space/Enter, 1-4 choices, H hint, R replay audio, Esc pause)
     window.addEventListener('keydown', (e) => {
       if (this.anyDialogOpen()) return;
 
@@ -382,18 +437,46 @@ export class GameController {
       }
 
       if (this.state === 'ENCOUNTER' && !this.answerBusy) {
+        const lower = e.key.toLowerCase();
+        const elapsedSinceEnter = performance.now() - this.encounterEnteredAtMs;
+
+        if (e.key === 'ArrowLeft' || lower === 'a') {
+          e.preventDefault();
+          if (e.repeat && elapsedSinceEnter < 240) return;
+          this.moveChoiceSelection(-1);
+          return;
+        }
+        if (e.key === 'ArrowRight' || lower === 'd') {
+          e.preventDefault();
+          if (e.repeat && elapsedSinceEnter < 240) return;
+          this.moveChoiceSelection(1);
+          return;
+        }
+        if (e.key === ' ' || e.code === 'Space' || e.key === 'Enter') {
+          e.preventDefault();
+          if (e.repeat || elapsedSinceEnter < 180) return;
+          const q = this.session?.getActiveQuestion();
+          const choice = q?.choices[this.selectedChoiceIndex];
+          if (q && choice) {
+            void this.submitChoice(q.questionId, choice.id, false);
+          }
+          return;
+        }
+
         const idx = ['1', '2', '3', '4'].indexOf(e.key);
         if (idx !== -1) {
           e.preventDefault();
+          this.selectedChoiceIndex = idx;
+          this.updateChoiceSelectionUi();
           const q = this.session?.getActiveQuestion();
           const choice = q?.choices[idx];
           if (q && choice) {
             void this.submitChoice(q.questionId, choice.id, false);
           }
-        } else if (e.key.toLowerCase() === 'h') {
+        } else if (lower === 'h') {
           e.preventDefault();
           this.useHint();
-        } else if (e.key.toLowerCase() === 'r') {
+        } else if (lower === 'r') {
           e.preventDefault();
           const q = this.session?.getActiveQuestion();
           if (q) {
@@ -472,11 +555,29 @@ export class GameController {
     getEl<HTMLInputElement>('range-voice').value = String(voicePct);
     getEl<HTMLOutputElement>('val-voice').textContent = `${voicePct}%`;
     getEl<HTMLInputElement>('check-reduced-motion').checked = this.settings.reducedMotion;
+    getEl<HTMLInputElement>('check-touch-controls').checked = Boolean(this.settings.showTouchControls);
+    this.syncTouchUiVisibility();
 
     const radio = document.querySelector<HTMLInputElement>(
       `input[name="play-mode"][value="${this.settings.playMode}"]`,
     );
     if (radio) radio.checked = true;
+  }
+
+  private syncTouchUiVisibility(): void {
+    const isCoarsePointer =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(pointer: coarse)').matches
+        : false;
+    const hasTouchPoints = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
+    const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const show = shouldShowTouchControls({
+      isCoarsePointer,
+      hasTouchPoints,
+      viewportWidth,
+      forceShowInSettings: Boolean(this.settings.showTouchControls),
+    });
+    document.body.dataset['touchUi'] = String(show);
   }
 
   private translatePage(): void {
@@ -731,7 +832,12 @@ export class GameController {
       const mean = document.createElement('span');
       mean.className = 'codex-item__meta';
       mean.textContent = this.i18n.t(word.meaningKey);
-      li.append(strong, mean);
+      const wordSpeakBtn = document.createElement('button');
+      wordSpeakBtn.type = 'button';
+      wordSpeakBtn.className = 'btn btn--ghost btn--small';
+      wordSpeakBtn.textContent = `🔊 ${this.i18n.t('combat.listen')}`;
+      wordSpeakBtn.addEventListener('click', () => this.audio.speakJapanese(word.surface));
+      li.append(strong, mean, wordSpeakBtn);
       wordsList.appendChild(li);
     }
 
@@ -764,11 +870,26 @@ export class GameController {
 
     this.state = 'PLAYING';
     this.answerBusy = false;
+    this.spellGauge = createInitialSpellGaugeState();
+    this.visualCombo = 0;
+    this.lastDisplayedScore = this.session.getScore();
+    this.lastDisplayedHp = this.session.getHp();
     this.hideAllViews();
     this.viewGame.hidden = false;
     this.btnPause.hidden = false;
     this.controlsBar.hidden = false;
     this.combatPanel.hidden = true;
+    this.syncTouchUiVisibility();
+
+    // Auto-fade desktop key hint after 4.5s so painted Japanese meadow stays unobstructed (KQ-ARCADE-002 Section 4 #12)
+    this.desktopKeyPill.classList.remove('desktop-key-pill--faded');
+    if (this.keyHintFadeTimerId !== null) {
+      window.clearTimeout(this.keyHintFadeTimerId);
+    }
+    this.keyHintFadeTimerId = window.setTimeout(() => {
+      this.desktopKeyPill.classList.add('desktop-key-pill--faded');
+      this.keyHintFadeTimerId = null;
+    }, 4500);
 
     this.updateHud();
     this.audio.startBgm();
@@ -838,12 +959,63 @@ export class GameController {
         scene.setMovementFrozen(true);
         scene.refreshEncounterBadge(restoredQ.encounterId, restoredQ.surface, restoredQ.isGhost);
         this.enterEncounterUi(restoredQ);
+      } else {
+        this.audio.playRoundStart();
+        this.showArcadeCallout(
+          'ROUND START',
+          this.settings.language === 'ja'
+            ? `STAGE 1-${stage.stageNumber} · ひらがなの草原`
+            : `STAGE 1-${stage.stageNumber} · HIRAGANA MEADOW`,
+          'round',
+          820,
+        );
       }
     });
   }
 
+  private showArcadeCallout(
+    main: string,
+    sub: string,
+    tone: ArcadeCalloutTone,
+    durationMs = 760,
+  ): void {
+    if (this.calloutTimerId !== null) {
+      window.clearTimeout(this.calloutTimerId);
+      this.calloutTimerId = null;
+    }
+    this.arcadeCalloutMain.textContent = main;
+    this.arcadeCalloutSub.textContent = sub;
+    this.arcadeCallout.dataset['tone'] = tone;
+    this.arcadeCallout.classList.remove('arcade-callout--animate');
+    this.arcadeCallout.hidden = false;
+    void this.arcadeCallout.offsetWidth;
+    this.arcadeCallout.classList.add('arcade-callout--animate');
+
+    this.calloutTimerId = window.setTimeout(() => {
+      this.arcadeCallout.hidden = true;
+      this.calloutTimerId = null;
+    }, durationMs);
+  }
+
+  private hideArcadeCallout(): void {
+    if (this.calloutTimerId !== null) {
+      window.clearTimeout(this.calloutTimerId);
+      this.calloutTimerId = null;
+    }
+    this.arcadeCallout.hidden = true;
+  }
+
   private teardownGame(): void {
     this.stopChallengeTimer();
+    this.hideArcadeCallout();
+    if (this.scoreDeltaTimerId !== null) {
+      window.clearTimeout(this.scoreDeltaTimerId);
+      this.scoreDeltaTimerId = null;
+    }
+    if (this.keyHintFadeTimerId !== null) {
+      window.clearTimeout(this.keyHintFadeTimerId);
+      this.keyHintFadeTimerId = null;
+    }
     if (this.phaserGame) {
       this.phaserGame.destroy(true);
       this.phaserGame = null;
@@ -860,14 +1032,77 @@ export class GameController {
       ? '∞'
       : '♥'.repeat(hp) + '♡'.repeat(Math.max(0, INITIAL_HP - hp));
     this.hudHpText.textContent = isPractice ? this.i18n.t('mode.practice') : `${hp}/${INITIAL_HP}`;
-    this.hudStageName.textContent = this.i18n.t(this.session.stage.nameKey);
-    this.hudProgress.textContent = `${this.i18n.t('hud.progress')} ${this.session.getSolvedCount()}/${this.session.getTotalEncounters()}`;
-    this.hudScrolls.textContent = `${this.i18n.t('hud.scrolls')} ${this.session.getScrollsCollected()}/${this.session.getTotalScrolls()}`;
-    this.hudScoreValue.textContent = String(this.session.getScore());
 
-    const combo = this.session.getCombo();
-    this.hudComboWrap.hidden = combo < 2;
-    this.hudComboValue.textContent = `${combo}x`;
+    const hpPct = isPractice ? 100 : Math.max(0, Math.min(100, (hp / INITIAL_HP) * 100));
+    const hpTier = getHpTier(hp, INITIAL_HP, isPractice);
+    this.hudHpBarFill.style.width = `${hpPct}%`;
+    this.hudHpBarTrail.style.width = `${hpPct}%`;
+    this.hudHpBarFill.dataset['hpState'] = hpTier;
+    this.hudLeft.dataset['hpState'] = hpTier;
+
+    if (!isPractice && hp < this.lastDisplayedHp) {
+      this.hudHpTrack.classList.remove('arcade-hp-track--hit');
+      void this.hudHpTrack.offsetWidth;
+      this.hudHpTrack.classList.add('arcade-hp-track--hit');
+    }
+    this.lastDisplayedHp = hp;
+
+    // 5-Segment SPELL Gauge (KQ-ARCADE-002 Section 9)
+    const cells = this.hudSpellCells.querySelectorAll<HTMLElement>('.spell-cell');
+    cells.forEach((cell, idx) => {
+      const filled = idx < this.spellGauge.segments;
+      cell.dataset['filled'] = String(filled);
+      cell.dataset['ready'] = String(this.spellGauge.ready);
+    });
+    this.hudSpellCells.dataset['segments'] = String(this.spellGauge.segments);
+    this.hudSpellCells.dataset['ready'] = String(this.spellGauge.ready);
+    this.hudSpellReadyPill.hidden = !this.spellGauge.ready;
+
+    // Center Stage Emblem (Hexagonal / Chamfered)
+    this.hudRoundCode.textContent = `1-${this.session.stage.stageNumber}`;
+    if (this.state === 'ENCOUNTER' || this.state === 'FEEDBACK') {
+      const remaining = this.session.getRemainingMandatoryCount();
+      this.hudRoundBanner.textContent = remaining === 1 ? 'FINAL WORD' : 'WORD BATTLE';
+      this.hudRoundBanner.dataset['mode'] = remaining === 1 ? 'final' : 'battle';
+    } else {
+      this.hudRoundBanner.textContent = 'READ & STRIKE';
+      this.hudRoundBanner.dataset['mode'] = 'explore';
+    }
+
+    const solved = this.session.getSolvedCount();
+    const total = Math.max(1, this.session.getTotalEncounters());
+    const fullStageName = this.i18n.t(this.session.stage.nameKey);
+    this.hudStageName.textContent = fullStageName.replace(/^1-\d+\s*/, '');
+    this.hudProgress.textContent = `${this.i18n.t('hud.progress')} ${solved}/${total}`;
+    this.hudSealBarFill.style.width = `${Math.min(100, Math.round((solved / total) * 100))}%`;
+    this.hudScrolls.textContent = `${this.i18n.t('hud.scrolls')} ${this.session.getScrollsCollected()}/${this.session.getTotalScrolls()}`;
+
+    // Right-aligned 6-digit Arcade Score + floating delta pop (KQ-ARCADE-002 Section 11)
+    const score = this.session.getScore();
+    this.hudScoreValue.textContent = String(score).padStart(6, '0');
+    this.hudScoreValue.dataset['score'] = String(score);
+    if (score > this.lastDisplayedScore) {
+      const diff = score - this.lastDisplayedScore;
+      this.hudScoreDelta.textContent = `+${diff}`;
+      this.hudScoreDelta.hidden = false;
+      this.hudScoreValue.classList.remove('hud-score--pulse');
+      void this.hudScoreValue.offsetWidth;
+      this.hudScoreValue.classList.add('hud-score--pulse');
+      if (this.scoreDeltaTimerId !== null) {
+        window.clearTimeout(this.scoreDeltaTimerId);
+      }
+      this.scoreDeltaTimerId = window.setTimeout(() => {
+        this.hudScoreDelta.hidden = true;
+        this.scoreDeltaTimerId = null;
+      }, 720);
+    }
+    this.lastDisplayedScore = score;
+
+    // Floating Hero-Side COMBO Display (KQ-ARCADE-002 Section 10: consecutive hint-free first-attempt corrects)
+    const comboTier = getComboTier(this.visualCombo);
+    this.hudComboWrap.hidden = comboTier === 'none';
+    this.hudComboWrap.dataset['tier'] = comboTier;
+    this.hudComboValue.textContent = `x${this.visualCombo}`;
   }
 
   private handleEncounterTriggered(encounter: EncounterPlacement, index: number): void {
@@ -881,14 +1116,46 @@ export class GameController {
   private enterEncounterUi(question: Question): void {
     this.state = 'ENCOUNTER';
     this.answerBusy = false;
+    this.selectedChoiceIndex = 0;
+    this.encounterEnteredAtMs = performance.now();
     this.controlsBar.hidden = true;
     this.combatPanel.hidden = false;
 
     this.combatChar.textContent = question.surface;
     this.combatGhostTag.hidden = !question.isGhost;
+    this.combatBattleBadge.hidden = question.isGhost;
+    const remaining = this.session?.getRemainingMandatoryCount() ?? 0;
+    const isBoss = this.session?.stage.isBossStage === true;
+    this.combatBattleBadge.textContent =
+      remaining === 1 ? '🔥 FINAL WORD' : isBoss ? '⚠ BOSS BATTLE' : '⚡ WORD BATTLE';
     this.combatPrompt.textContent = this.i18n.t(question.promptKey);
     this.combatFeedback.hidden = true;
     this.combatFeedback.className = 'combat-feedback';
+
+    this.updateHud();
+    const ja = this.settings.language === 'ja';
+    if (question.isGhost) {
+      this.showArcadeCallout(
+        'MEMORY BATTLE',
+        ja ? '記憶の精霊に再挑戦！' : 'Memory Spirit Rematch!',
+        'memory',
+        520,
+      );
+    } else if (remaining === 1) {
+      this.showArcadeCallout(
+        'FINAL WORD',
+        ja ? '最後の封印を打ち破れ！' : 'Break the Final Seal!',
+        'boss',
+        580,
+      );
+    } else if ((this.session?.getSolvedCount() ?? 0) === 0) {
+      this.showArcadeCallout(
+        'WORD BATTLE',
+        ja ? '読みを見極めて技を放て！' : 'Read the Character & Strike!',
+        'battle',
+        460,
+      );
+    }
 
     const hintActive = this.session?.isHintUsed() ?? false;
     this.combatHintText.hidden = !hintActive;
@@ -923,11 +1190,42 @@ export class GameController {
       labelSpan.textContent = choice.label;
 
       btn.append(keyBadge, labelSpan);
+      btn.addEventListener('mouseenter', () => {
+        if (this.state === 'ENCOUNTER' && !this.answerBusy) {
+          this.selectedChoiceIndex = idx;
+          this.updateChoiceSelectionUi();
+        }
+      });
       btn.addEventListener('click', () => {
+        this.selectedChoiceIndex = idx;
+        this.updateChoiceSelectionUi();
         void this.submitChoice(question.questionId, choice.id, false);
       });
 
       this.choiceGrid.appendChild(btn);
+    });
+    this.updateChoiceSelectionUi();
+  }
+
+  private moveChoiceSelection(delta: number): void {
+    const q = this.session?.getActiveQuestion();
+    const count = q?.choices.length ?? 0;
+    if (count === 0) return;
+    this.selectedChoiceIndex = (this.selectedChoiceIndex + delta + count) % count;
+    this.updateChoiceSelectionUi();
+    this.audio.playCursorMove();
+  }
+
+  private updateChoiceSelectionUi(): void {
+    const buttons = this.choiceGrid.querySelectorAll<HTMLButtonElement>('.choice-btn');
+    buttons.forEach((btn, idx) => {
+      const selected = idx === this.selectedChoiceIndex;
+      btn.classList.toggle('choice-btn--selected', selected);
+      if (selected) {
+        btn.setAttribute('aria-current', 'true');
+      } else {
+        btn.removeAttribute('aria-current');
+      }
     });
   }
 
@@ -1016,6 +1314,21 @@ export class GameController {
     this.answerBusy = true;
     this.stopChallengeTimer();
     this.state = 'FEEDBACK';
+    this.audio.playCommandConfirm();
+
+    // Advance pure visual 5-segment SPELL gauge & first-try visual combo (never alters StageSession rules)
+    const spellStep = advanceSpellGauge(this.spellGauge, {
+      attemptId,
+      isCorrect: result.isCorrect,
+      isFirstAttempt: result.isFirstAttempt,
+      hintUsed: result.hintUsed,
+    });
+    this.spellGauge = spellStep.nextState;
+    if (result.isCorrect && result.isFirstAttempt && !result.hintUsed) {
+      this.visualCombo += 1;
+    } else if (!result.isCorrect) {
+      this.visualCombo = 0;
+    }
 
     if (result.attemptRecord) {
       const localDate = getLocalDateString(now);
@@ -1058,6 +1371,21 @@ export class GameController {
       }
     });
 
+    const announcement = selectAnswerAnnouncement({
+      lang: this.settings.language,
+      isCorrect: result.isCorrect,
+      timedOut: result.timedOut,
+      isGhost: question.isGhost,
+      isFirstAttempt: result.isFirstAttempt,
+      hintUsed: result.hintUsed,
+      comboAfter: this.visualCombo,
+      comboBonus: result.comboBonus,
+      castSpecialMagic: spellStep.castSpecialMagic,
+      surface: result.surface,
+      romaji: result.correctRomaji,
+      pointsAwarded: result.pointsAwarded,
+    });
+
     if (result.isCorrect) {
       const encounter = this.session.stage.encounters?.find((e) => e.id === question.encounterId);
       const isGate = encounter?.kind === 'gate';
@@ -1084,8 +1412,22 @@ export class GameController {
         : '';
 
       this.showCombatFeedback(`${baseMsg}${wordSuffix}`, true);
+      this.showArcadeCallout(
+        announcement.main,
+        announcement.sub,
+        announcement.tone,
+        announcement.durationMs,
+      );
+
       this.audio.playCorrect(result.comboAfter);
-      this.audio.playMagic();
+      if (spellStep.castSpecialMagic) {
+        this.audio.playSpecialMagic();
+      } else {
+        this.audio.playMagic();
+      }
+      if (spellStep.justBecameReady) {
+        window.setTimeout(() => this.audio.playSpellReady(), 220);
+      }
       this.audio.speakJapanese(result.surface);
 
       if (isGate) {
@@ -1100,6 +1442,7 @@ export class GameController {
         romaji: result.correctRomaji,
         points: result.pointsAwarded,
         comboBonus: result.comboBonus,
+        specialMagic: spellStep.castSpecialMagic,
         onComplete: () => {
           if (isGate && encounter?.gimmickType) {
             this.showToast(this.i18n.t(`combat.gateOpened.${encounter.gimmickType}`));
@@ -1110,6 +1453,7 @@ export class GameController {
             this.controlsBar.hidden = false;
             this.state = 'PLAYING';
             this.answerBusy = false;
+            this.updateHud();
             if (document.activeElement instanceof HTMLElement) {
               document.activeElement.blur();
             }
@@ -1122,7 +1466,14 @@ export class GameController {
         ? this.i18n.t('combat.timeout', { romaji: result.correctRomaji })
         : this.i18n.t('combat.wrong', { romaji: result.correctRomaji });
       this.showCombatFeedback(msg, false);
+      this.showArcadeCallout(
+        announcement.main,
+        announcement.sub,
+        announcement.tone,
+        announcement.durationMs,
+      );
       this.audio.playWrong();
+      this.audio.playHpDamage();
       this.audio.speakJapanese(result.surface);
       this.activeStageScene?.playWrongAnimation(question.encounterId);
 
@@ -1171,6 +1522,12 @@ export class GameController {
     this.activeStageScene?.playGoalCelebration();
     this.audio.stopBgm();
     this.audio.playStageClear();
+    this.showArcadeCallout(
+      'STAGE CLEAR!',
+      this.settings.language === 'ja' ? 'すべての封印を解放した！' : 'All Character Seals Restored!',
+      'clear',
+      1100,
+    );
 
     const summary = this.session.buildClearSummary();
     const nowUtcIso = new Date().toISOString();
