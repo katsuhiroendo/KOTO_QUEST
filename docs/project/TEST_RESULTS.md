@@ -1,0 +1,29 @@
+# テスト結果記録（TEST_RESULTS）
+
+最終更新: 2026-12-04
+
+> 原則: 未実施の試験は必ず「未実施」と記録し、成功として報告しない。
+
+## 1. 自動チェック履歴
+
+| 日時 | ブランチ | lint | typecheck | unit (Vitest) | build | E2E (Playwright) | 備考 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-04 | `feat/phase0-phase1-prototype` (Phase 1 初回) | 合格 (0 errors) | 合格 (0 errors) | 合格 (3 files / 8 tests) | 合格 (gzip計約386KB) | 失敗 (再開時FEEDBACK停止検出) | Phaser起動同期・hidden CSS・足場・エンカウント配置を修正 |
+| 2026-12-04 | `feat/phase0-phase1-prototype` (Phase 1 最終) | 合格 (0 errors) | 合格 (0 errors) | 合格 (3 files / 8 tests) | 合格 (177ms, gzip計約386KB) | 合格 (1/1 passed, 33.5s, console/page errors 0) | デスクトップ1280×800・モバイル360×740で全9画面スクリーンショット評価済み |
+
+## 2. 受入試験（`docs/spec/test-specification.md`）実施状況
+
+| ID | 合格条件 | 状態 | 確認方法・結果メモ |
+|---|---|---|---|
+| T01 | 10面に基本46字が漏れなく出現 | 未実施（第1面5字のみ検証済み） | 第1面あ〜お5字の全出現・連続重複回避を Vitest (`learningEngine.test.ts`) で確認。残り41字は Phase 2〜3。 |
+| T02 | 各問正答1＋重複なし誤答3、別表記衝突なし | 部分検証済み（第1面分合格） | `contentValidator.test.ts`・`learningEngine.test.ts` で第1面データおよび衝突異常系を合格。46字全体は Phase 2 で再検証。 |
+| T03 | 正答で敵撃破・得点・音声、誤答でHP減少・再試行 | 検証済み（Phase 1範囲） | Vitest および Playwright E2E（第1面通し）で正答撃破・得点・誤答HP減少・再試行を確認。監修済み音声ファイル再生は Phase 2〜4。 |
+| T04 | 解答連打で二重計上なし | 検証済み | `attemptId` 重複排除・500ms入力ロックを Vitest + Playwright E2E（連続クリックでHP1減のみ）で確認。 |
+| T05 | ゴースト再出題・繰越・box境界/復習日が仕様通り | 検証済み（単体） | `learningEngine.test.ts` で3問後ゴースト出現・Box 0〜5・2日以上条件・ヒント非加算を確認。複数面跨ぎ繰越は Phase 3 で E2E 検証。 |
+| T06 | HP0・再挑戦・練習・挑戦モードが仕様通り | 部分検証済み（単体合格） | `learningEngine.test.ts` で練習モードHP不変・ヒント50点・挑戦タイムアウト・HP0ゲームオーバーを確認。挑戦/ゲームオーバーの実画面E2Eは Phase 3〜4。 |
+| T07 | 必須問題とボス条件で次面解放、メダル判定正確 | 部分検証済み | 第1面の全10必須エンカウント解決→ゴールクリア→90%金メダル表示を Vitest + E2E で確認。ボス戦・次面解放は Phase 3。 |
+| T08 | リロードで履歴・チェックポイント・選択肢復元 | 検証済み（Phase 1範囲） | `storage.test.ts`（fake-indexeddb）＋ Playwright E2E（エンカウント中リロード→「つづきから」で同一問題・HP4を復元）で確認。 |
+| T09 | 保存失敗/教材失敗/複数タブ/不正インポートでデータ保護 | 未実施 | 教材読込失敗時の再読み込みUIは実装済み。複数タブ排他・JSONインポート検証は Phase 3 で実装・検証予定。 |
+| T10 | PC/タッチ/キーボード操作、幅360px、アクセシビリティ | 部分検証済み（デスクトップChrome/360px幅） | Playwright でキーボード操作・360px幅横スクロール0・2列4択・`<dialog>` を確認。スクリーンリーダー実機・タッチ実機は Phase 4。 |
+| T11 | 音声・停止・背景移行・性能目標を実機確認 | 未実施（実機未検証） | デスクトップChromiumで一時停止・コンソールエラー0・gzip約386KBを確認。iOS Safari / Android 実機検証は Phase 4。 |
+| T12 | ビルド/静的公開/再現手順/権利・教材確認完了 | 未実施 | 本番ビルドは合格。Cloudflare Pages プレビュー・商標/教材監修は Phase 5。 |
