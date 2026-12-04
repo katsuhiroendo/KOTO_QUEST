@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="KOTO QUEST — 失われた文字の世界。冒険の続きを楽しむために日本語を覚える2Dアクション学習ゲーム。"
+    />
+    <title>KOTO QUEST — ことクエスト</title>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Top HUD Bar (56px when playing, compact nav on menus) -->
+      <header class="top-bar" id="top-bar">
+        <div class="top-bar__left">
+          <button
+            type="button"
+            class="brand-btn"
+            id="btn-brand-home"
+            aria-label="KOTO QUEST Home"
+          >
+            <span class="brand-crest" aria-hidden="true">言</span>
+            <span class="brand-name">KOTO QUEST</span>
+          </button>
+
+          <div class="hud-stats" id="hud-stats" hidden>
+            <div class="hud-chip hud-hp" id="hud-hp" aria-label="HP">
+              <span class="hud-hearts" id="hud-hearts" aria-hidden="true"></span>
+              <span class="hud-hp-num" id="hud-hp-text">5/5</span>
+            </div>
+            <div class="hud-chip hud-stage" id="hud-stage-name"></div>
+            <div class="hud-chip hud-progress" id="hud-progress"></div>
+            <div class="hud-chip hud-score">
+              <span data-i18n="hud.score">スコア</span>
+              <strong id="hud-score-value">0</strong>
+            </div>
+            <div class="hud-chip hud-combo" id="hud-combo-wrap" hidden>
+              <strong id="hud-combo-value">0</strong>
+              <span data-i18n="hud.combo">コンボ</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-bar__right">
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-lang-toggle"
+            aria-label="Switch language JA/EN"
+          >
+            JA / EN
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-open-settings"
+            data-i18n="nav.settings"
+          >
+            設定
+          </button>
+          <button
+            type="button"
+            class="icon-btn icon-btn--accent"
+            id="btn-pause"
+            hidden
+            data-i18n="nav.pause"
+          >
+            一時停止
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Stage Area -->
+      <main id="main-content" class="main-area">
+        <!-- Live Region for Screen Readers & Status Toasts -->
+        <div id="sr-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+        <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
+
+        <!-- Loading / Error Banner -->
+        <section id="view-error" class="screen-panel" hidden>
+          <div class="parchment-card parchment-card--narrow">
+            <h1 data-i18n="error.loadTitle">教材データの読み込みに失敗しました</h1>
+            <p id="error-message" class="muted-text"></p>
+            <div class="button-row">
+              <button type="button" class="btn btn--primary" id="btn-reload" data-i18n="error.reload">
+                再読み込み
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- HOME Screen -->
+        <section id="view-home" class="screen-panel home-screen" hidden>
+          <div class="home-backdrop" aria-hidden="true">
+            <div class="home-sun"></div>
+            <div class="home-mountain"></div>
+            <div class="home-hills"></div>
+          </div>
+
+          <div class="parchment-card home-card">
+            <div class="home-badge">WORLD 1 · MVP PROTOTYPE</div>
+            <h1 class="home-title">
+              <span class="home-title__en">KOTO QUEST</span>
+              <span class="home-title__ja" data-i18n="app.subtitle">失われた文字の世界</span>
+            </h1>
+            <p class="home-tagline" data-i18n="app.tagline">
+              冒険の続きを楽しむために、日本語を覚えよう。
+            </p>
+
+            <div class="home-preview-chars" aria-label="あ い う え お" lang="ja">
+              <span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>
+            </div>
+
+            <div class="home-actions">
+              <button type="button" class="btn btn--primary btn--lg" id="btn-home-start" data-i18n="nav.start">
+                冒険をはじめる
+              </button>
+              <button
+                type="button"
+                class="btn btn--gold btn--lg"
+                id="btn-home-continue"
+                hidden
+                data-i18n="nav.continue"
+              >
+                つづきから
+              </button>
+              <div class="home-sub-actions">
+                <button type="button" class="btn btn--secondary" id="btn-home-stages" data-i18n="nav.stages">
+                  ステージ選択
+                </button>
+                <button type="button" class="btn btn--secondary" id="btn-home-codex" data-i18n="nav.codex">
+                  文字図鑑
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WORLD_SELECT Screen -->
+        <section id="view-world-select" class="screen-panel" hidden>
+          <div class="parchment-card world-card">
+            <div class="world-header">
+              <div>
+                <h1 class="world-title" data-i18n="world.1.name">ワールド1：ひらがなの草原</h1>
+                <p class="muted-text" data-i18n="world.1.subtitle">基本ひらがな46文字の旅</p>
+              </div>
+              <button type="button" class="btn btn--ghost" id="btn-world-back" data-i18n="nav.back">
+                もどる
+              </button>
+            </div>
+
+            <fieldset class="mode-selector">
+              <legend data-i18n="mode.label">あそび方モード</legend>
+              <div class="mode-grid" id="mode-grid">
+                <label class="mode-option">
+                  <input type="radio" name="play-mode" value="standard" checked />
+                  <span class="mode-option__title" data-i18n="mode.standard">標準</span>
+                  <span class="mode-option__desc" data-i18n="mode.standard.desc">HP5・解答中は移動停止</span>
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="play-mode" value="practice" />
+                  <span class="mode-option__title" data-i18n="mode.practice">練習</span>
+                  <span class="mode-option__desc" data-i18n="mode.practice.desc">HPが減らない安心モード</span>
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="play-mode" value="challenge" />
+                  <span class="mode-option__title" data-i18n="mode.challenge">挑戦</span>
+                  <span class="mode-option__desc" data-i18n="mode.challenge.desc">8秒制限のスピード勝負</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <ul class="stage-grid" id="stage-grid" role="list"></ul>
+          </div>
+        </section>
+
+        <!-- GAMEPLAY Viewport + Bottom Interaction Deck -->
+        <section id="view-game" class="game-layout" hidden>
+          <div class="canvas-stage" id="phaser-container" aria-label="KOTO QUEST 2D Game World"></div>
+
+          <!-- Bottom Deck: either movement controls OR combat quiz panel -->
+          <div class="bottom-deck" id="bottom-deck">
+            <!-- Exploration Controls -->
+            <div class="controls-bar" id="controls-bar">
+              <p class="desktop-hint" data-i18n="hud.controls.desktop">
+                移動: ← → / A D　ジャンプ: Space / ↑ / W　解答: 1〜4 またはクリック　一時停止: Esc
+              </p>
+              <div class="touch-controls" id="touch-controls">
+                <div class="touch-dpad">
+                  <button
+                    type="button"
+                    class="touch-btn"
+                    id="btn-touch-left"
+                    aria-label="Move Left"
+                  >
+                    ◀
+                  </button>
+                  <button
+                    type="button"
+                    class="touch-btn"
+                    id="btn-touch-right"
+                    aria-label="Move Right"
+                  >
+                    ▶
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="touch-btn touch-btn--jump"
+                  id="btn-touch-jump"
+                  aria-label="Jump"
+                >
+                  ▲ <span data-i18n="hud.controls.jump">ジャンプ</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Combat / Gate Quiz Panel -->
+            <div class="combat-panel" id="combat-panel" hidden>
+              <div class="combat-header">
+                <div class="combat-target">
+                  <div class="combat-char-box" id="combat-char" lang="ja">あ</div>
+                  <div class="combat-meta">
+                    <span class="combat-ghost-tag" id="combat-ghost-tag" hidden>GHOST</span>
+                    <p class="combat-prompt" id="combat-prompt"></p>
+                    <p class="combat-hint-text" id="combat-hint-text" hidden></p>
+                  </div>
+                </div>
+                <div class="combat-tools">
+                  <span class="combat-timer" id="combat-timer" hidden></span>
+                  <button type="button" class="btn btn--small btn--ghost" id="btn-combat-listen" data-i18n="combat.listen">
+                    発音をきく
+                  </button>
+                  <button type="button" class="btn btn--small btn--secondary" id="btn-combat-hint" data-i18n="combat.hint">
+                    ヒント
+                  </button>
+                </div>
+              </div>
+
+              <div class="combat-feedback" id="combat-feedback" role="status" aria-live="polite" hidden></div>
+
+              <div class="choice-grid" id="choice-grid"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Native <dialog> Modals (per Modern Web Guidance: no redundant role="dialog" / aria-modal) -->
+
+      <!-- PAUSED Dialog -->
+      <dialog id="dialog-pause" class="game-dialog" aria-labelledby="pause-title">
+        <div class="dialog-body">
+          <h1 id="pause-title" data-i18n="pause.title">一時停止</h1>
+          <p class="muted-text" data-i18n="pause.desc">冒険はいったんお休み中。いつでも再開できます。</p>
+          <div class="dialog-actions">
+            <button type="button" class="btn btn--primary" id="btn-pause-resume" autofocus data-i18n="nav.resume">
+              再開する
+            </button>
+            <button type="button" class="btn btn--secondary" id="btn-pause-settings" data-i18n="nav.settings">
+              設定
+            </button>
+            <button type="button" class="btn btn--ghost" id="btn-pause-retry" data-i18n="nav.retry">
+              もう一度挑戦
+            </button>
+            <button type="button" class="btn btn--ghost" id="btn-pause-home" data-i18n="nav.home">
+              ホームへ
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- SETTINGS Dialog -->
+      <dialog id="dialog-settings" class="game-dialog" aria-labelledby="settings-title">
+        <div class="dialog-body">
+          <h1 id="settings-title" data-i18n="settings.title">設定</h1>
+          <div class="settings-form">
+            <div class="setting-row">
+              <label for="select-lang" data-i18n="settings.language">表示言語</label>
+              <select id="select-lang" class="select-input">
+                <option value="ja">日本語</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="range-bgm">
+                <span data-i18n="settings.bgm">BGM 音量</span>
+                <output id="val-bgm">45%</output>
+              </label>
+              <input id="range-bgm" type="range" min="0" max="100" value="45" />
+            </div>
+            <div class="setting-row">
+              <label for="range-sfx">
+                <span data-i18n="settings.sfx">効果音 音量</span>
+                <output id="val-sfx">75%</output>
+              </label>
+              <input id="range-sfx" type="range" min="0" max="100" value="75" />
+            </div>
+            <div class="setting-row">
+              <label for="range-voice">
+                <span data-i18n="settings.voice">日本語音声 音量</span>
+                <output id="val-voice">95%</output>
+              </label>
+              <input id="range-voice" type="range" min="0" max="100" value="95" />
+            </div>
+            <div class="setting-row setting-row--check">
+              <input id="check-reduced-motion" type="checkbox" />
+              <label for="check-reduced-motion" data-i18n="settings.reducedMotion">
+                演出（揺れ・点滅・紙吹雪）を控えめにする
+              </label>
+            </div>
+            <p class="small-note" data-i18n="settings.audioNote"></p>
+          </div>
+          <div class="dialog-actions">
+            <button type="button" class="btn btn--primary" id="btn-settings-close" autofocus data-i18n="nav.close">
+              とじる
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- CODEX Dialog -->
+      <dialog id="dialog-codex" class="game-dialog game-dialog--wide" aria-labelledby="codex-title">
+        <div class="dialog-body">
+          <div class="dialog-header-row">
+            <h1 id="codex-title" data-i18n="codex.title">文字図鑑（第1面：あ〜お）</h1>
+            <button type="button" class="btn btn--ghost btn--small" id="btn-codex-close" autofocus data-i18n="nav.close">
+              とじる
+            </button>
+          </div>
+          <p class="muted-text" data-i18n="codex.desc"></p>
+          <ul id="codex-list" class="codex-grid" role="list"></ul>
+          <h2 class="codex-subtitle" data-i18n="codex.wordsTitle">あ〜おで作れる言葉</h2>
+          <ul id="codex-words" class="codex-word-list" role="list"></ul>
+        </div>
+      </dialog>
+
+      <!-- RESULT Dialog -->
+      <dialog id="dialog-result" class="game-dialog" aria-labelledby="result-title">
+        <div class="dialog-body result-body">
+          <h1 id="result-title" data-i18n="result.title">ステージクリア！</h1>
+          <div class="medal-banner" id="result-medal"></div>
+          <dl class="result-stats">
+            <div>
+              <dt data-i18n="result.score">最終スコア</dt>
+              <dd id="result-score">0</dd>
+            </div>
+            <div>
+              <dt data-i18n="result.accuracy">初回正答率</dt>
+              <dd id="result-accuracy">100%</dd>
+            </div>
+            <div>
+              <dt data-i18n="result.maxCombo">最大コンボ</dt>
+              <dd id="result-max-combo">0</dd>
+            </div>
+          </dl>
+          <div class="result-practiced">
+            <p class="muted-text" data-i18n="result.practiced">今回の学習文字</p>
+            <div class="result-chars" id="result-chars" lang="ja"></div>
+          </div>
+          <div class="dialog-actions">
+            <button type="button" class="btn btn--primary" id="btn-result-retry" autofocus data-i18n="nav.retry">
+              もう一度挑戦
+            </button>
+            <button type="button" class="btn btn--secondary" id="btn-result-stages" data-i18n="nav.stages">
+              ステージ選択
+            </button>
+            <button type="button" class="btn btn--ghost" id="btn-result-home" data-i18n="nav.home">
+              ホームへ
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- GAME OVER Dialog -->
+      <dialog id="dialog-gameover" class="game-dialog" aria-labelledby="gameover-title">
+        <div class="dialog-body">
+          <h1 id="gameover-title" data-i18n="gameover.title">たいりょくが尽きました</h1>
+          <p class="muted-text" data-i18n="gameover.desc"></p>
+          <div class="dialog-actions">
+            <button type="button" class="btn btn--primary" id="btn-gameover-retry" autofocus data-i18n="nav.retry">
+              もう一度挑戦
+            </button>
+            <button type="button" class="btn btn--ghost" id="btn-gameover-home" data-i18n="nav.home">
+              ホームへ
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

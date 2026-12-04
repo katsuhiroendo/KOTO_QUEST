@@ -1,0 +1,191 @@
+import type { LearningItem, StageConfig } from '../content/types';
+import { getAcceptedAnswers } from '../content/validator';
+import { isItemMastered } from './mastery';
+import { createRng, shuffleWithRng } from './prng';
+import type { Choice, LearningProgress, Question } from './types';
+
+/**
+ * Generates an ordered list of itemIds for a stage's encounter slots.
+ * Rules (docs/spec/learning-content.md):
+ * 1. Every new item appears at least once.
+ * 2. Remaining slots prioritize: overdue -> wrongCount desc -> unmastered -> oldest lastSeenAt.
+ * 3. Avoid consecutive identical itemIds whenever pool size > 1.
+ * 4. Deterministic via seeded PRNG.
+ */
+export function buildEncounterItemQueue(
+  stage: StageConfig,
+  itemMap: ReadonlyMap<string, LearningItem>,
+  progress: LearningProgress,
+  seed: number,
+  nowUtcIso: string,
+): string[] {
+  const slotCount = stage.encounters?.length ?? 0;
+  if (slotCount === 0) return [];
+
+  const rng = createRng(seed);
+  const newItems = stage.newItemIds.filter((id) => itemMap.has(id));
+  const poolSet = new Set<string>(newItems);
+
+  // Include learned/pending ghost items that belong to <= current stage
+  for (const [id, item] of itemMap.entries()) {
+    if (item.stage <= stage.stageNumber) {
+      poolSet.add(id);
+    }
+  }
+  const candidatePool = Array.from(poolSet);
+  if (candidatePool.length === 0) {
+    return [];
+  }
+
+  const nowMs = Date.parse(nowUtcIso);
+
+  const scoreItemPriority = (itemId: string): [number, number, number, number] => {
+    const m = progress.masteryByItem[itemId];
+    const isPendingGhost = progress.pendingGhostItemIds.includes(itemId) ? 1 : 0;
+    const isOverdue = m && Date.parse(m.dueAtUtc) <= nowMs ? 1 : 0;
+    const overdueRank = isPendingGhost || isOverdue ? 1 : 0;
+    const wrongCount = m?.wrongCount ?? 0;
+    const unmasteredRank = isItemMastered(m) ? 0 : 1;
+    const lastSeenMs = m ? Date.parse(m.lastSeenAtUtc) : 0;
+    return [overdueRank, wrongCount, unmasteredRank, -lastSeenMs];
+  };
+
+  // Start with shuffled mandatory new items
+  const required = shuffleWithRng(newItems, rng);
+  const queue: string[] = [];
+
+  for (const id of required) {
+    if (queue.length < slotCount) {
+      queue.push(id);
+    }
+  }
+
+  // Fill remaining slots using priority ordering + seeded tie breaking
+  const shuffledPool = shuffleWithRng(candidatePool, rng);
+  const prioritizedPool = [...shuffledPool].sort((a, b) => {
+    const pa = scoreItemPriority(a);
+    const pb = scoreItemPriority(b);
+    for (let i = 0; i < pa.length; i += 1) {
+      if (pa[i]! !== pb[i]!) {
+        return pb[i]! - pa[i]!;
+      }
+    }
+    return 0;
+  });
+
+  let cursor = 0;
+  while (queue.length < slotCount) {
+    const last = queue[queue.length - 1];
+    let picked: string | undefined;
+
+    for (let attempt = 0; attempt < prioritizedPool.length; attempt += 1) {
+      const candidate = prioritizedPool[(cursor + attempt) % prioritizedPool.length]!;
+      if (candidate !== last || prioritizedPool.length === 1) {
+        picked = candidate;
+        cursor = (cursor + attempt + 1) % prioritizedPool.length;
+        break;
+      }
+    }
+
+    queue.push(picked ?? prioritizedPool[0]!);
+  }
+
+  // Final pass to guarantee no consecutive duplicates when pool > 1
+  for (let i = 1; i < queue.length; i += 1) {
+    if (queue[i] === queue[i - 1] && candidatePool.length > 1) {
+      const swapIdx = queue.findIndex(
+        (val, idx) =>
+          idx > i &&
+          val !== queue[i - 1] &&
+          (idx + 1 >= queue.length || queue[i] !== queue[idx + 1]),
+      );
+      if (swapIdx !== -1) {
+        const tmp = queue[i]!;
+        queue[i] = queue[swapIdx]!;
+        queue[swapIdx] = tmp;
+      } else {
+        const alt = candidatePool.find((c) => c !== queue[i - 1] && c !== queue[i + 1]);
+        if (alt) {
+          queue[i] = alt;
+        }
+      }
+    }
+  }
+
+  return queue;
+}
+
+/**
+ * Generates a single 4-choice Question (1 correct + 3 distinct non-colliding distractors).
+ */
+export function createQuestion(params: {
+  encounterId: string;
+  itemId: string;
+  itemMap: ReadonlyMap<string, LearningItem>;
+  seed: number;
+  isGhost: boolean;
+  promptKeyOverride?: string;
+}): Question {
+  const { encounterId, itemId, itemMap, seed, isGhost, promptKeyOverride } = params;
+  const item = itemMap.get(itemId);
+  if (!item) {
+    throw new Error(`Unknown learning itemId: ${itemId}`);
+  }
+
+  const rng = createRng(seed);
+  const accepted = getAcceptedAnswers(item);
+  const usedLabels = new Set<string>([item.romaji.normalize('NFC').trim().toLowerCase()]);
+  const distractorChoices: Choice[] = [];
+
+  for (const dId of item.distractorIds) {
+    if (distractorChoices.length >= 3) break;
+    const distractor = itemMap.get(dId);
+    if (!distractor) continue;
+
+    const dAnswers = getAcceptedAnswers(distractor);
+    let collides = false;
+    for (const ans of dAnswers) {
+      if (accepted.has(ans)) {
+        collides = true;
+        break;
+      }
+    }
+    const labelNorm = distractor.romaji.normalize('NFC').trim().toLowerCase();
+    if (collides || usedLabels.has(labelNorm)) continue;
+
+    usedLabels.add(labelNorm);
+    distractorChoices.push({
+      id: `choice-${encounterId}-${distractor.id}`,
+      label: distractor.romaji,
+      itemId: distractor.id,
+      isCorrect: false,
+    });
+  }
+
+  if (distractorChoices.length < 3) {
+    throw new Error(`Insufficient valid distractors for item ${item.id}`);
+  }
+
+  const correctChoice: Choice = {
+    id: `choice-${encounterId}-${item.id}`,
+    label: item.romaji,
+    itemId: item.id,
+    isCorrect: true,
+  };
+
+  const choices = shuffleWithRng([correctChoice, ...distractorChoices], rng);
+
+  return {
+    questionId: `q-${encounterId}-${item.id}-${seed}`,
+    encounterId,
+    itemId: item.id,
+    surface: item.surface,
+    romaji: item.romaji,
+    promptKey: promptKeyOverride ?? (isGhost ? 'prompt.ghost' : item.promptKey),
+    meaningKey: item.meaningKey,
+    hintKey: item.hintKey,
+    audio: item.audio,
+    isGhost,
+    choices,
+  };
+}

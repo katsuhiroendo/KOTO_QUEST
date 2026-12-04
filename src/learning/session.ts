@@ -1,0 +1,430 @@
+import type { EncounterPlacement, LearningItem, PlayMode, StageConfig } from '../content/types';
+import { buildEncounterItemQueue, createQuestion } from './questionFactory';
+import type {
+  AttemptRecord,
+  EvaluationResult,
+  GhostQueueEntry,
+  LearningProgress,
+  MedalTier,
+  Question,
+  SavedCheckpoint,
+  StageClearSummary,
+} from './types';
+
+export const INITIAL_HP = 5;
+export const POINTS_CORRECT = 100;
+export const POINTS_CORRECT_WITH_HINT = 50;
+export const COMBO_STEP = 3;
+export const COMBO_BONUS = 50;
+export const COLLECTIBLE_POINTS = 20;
+export const INPUT_LOCK_MS = 500;
+export const MAX_GHOSTS_PER_STAGE = 4;
+export const GHOST_MIN_GAP = 3;
+export const CHALLENGE_TIME_LIMIT_SEC = 8;
+
+export function calculateMedal(accuracyPercent: number): MedalTier {
+  if (accuracyPercent >= 80) return 'gold';
+  if (accuracyPercent >= 60) return 'silver';
+  return 'bronze';
+}
+
+export class StageSession {
+  public readonly stage: StageConfig;
+  public readonly playMode: PlayMode;
+  public readonly seed: number;
+
+  private readonly itemMap: ReadonlyMap<string, LearningItem>;
+  private readonly encounterItemQueue: string[];
+  private readonly solvedEncounterIds = new Set<string>();
+  private readonly collectedIds = new Set<string>();
+  private readonly processedAttemptIds = new Set<string>();
+  private readonly practicedItemIds = new Set<string>();
+  private reviewQueue: GhostQueueEntry[] = [];
+  private ghostsInjectedCount = 0;
+
+  private hp: number = INITIAL_HP;
+  private score = 0;
+  private combo = 0;
+  private maxCombo = 0;
+  private firstAttemptTotal = 0;
+  private firstAttemptCorrectNoHint = 0;
+
+  private activeQuestion: Question | null = null;
+  private activeAttemptCount = 0;
+  private activeHintUsed = false;
+  private attemptLockedUntilMs = 0;
+
+  constructor(params: {
+    stage: StageConfig;
+    itemMap: ReadonlyMap<string, LearningItem>;
+    progress: LearningProgress;
+    playMode: PlayMode;
+    seed: number;
+    nowUtcIso: string;
+    checkpoint?: SavedCheckpoint;
+  }) {
+    this.stage = params.stage;
+    this.itemMap = params.itemMap;
+    this.playMode = params.checkpoint?.playMode ?? params.playMode;
+    this.seed = params.checkpoint?.seed ?? params.seed;
+
+    if (params.checkpoint && params.checkpoint.stageId === params.stage.id) {
+      this.encounterItemQueue = [...params.checkpoint.encounterItemQueue];
+      for (const id of params.checkpoint.solvedEncounterIds) this.solvedEncounterIds.add(id);
+      for (const id of params.checkpoint.collectedIds) this.collectedIds.add(id);
+      for (const id of params.checkpoint.practicedItemIds) this.practicedItemIds.add(id);
+      this.reviewQueue = [...params.checkpoint.reviewQueue];
+      this.ghostsInjectedCount = params.checkpoint.ghostsInjectedCount;
+      this.hp = params.checkpoint.hp;
+      this.score = params.checkpoint.score;
+      this.combo = params.checkpoint.combo;
+      this.maxCombo = params.checkpoint.maxCombo;
+      this.firstAttemptTotal = params.checkpoint.firstAttemptTotal;
+      this.firstAttemptCorrectNoHint = params.checkpoint.firstAttemptCorrectNoHint;
+      this.activeQuestion = params.checkpoint.activeQuestion;
+      this.activeAttemptCount = params.checkpoint.activeAttemptCount;
+      this.activeHintUsed = params.checkpoint.activeHintUsed;
+    } else {
+      this.encounterItemQueue = buildEncounterItemQueue(
+        params.stage,
+        params.itemMap,
+        params.progress,
+        this.seed,
+        params.nowUtcIso,
+      );
+    }
+  }
+
+  public getHp(): number {
+    return this.hp;
+  }
+
+  public getScore(): number {
+    return this.score;
+  }
+
+  public getCombo(): number {
+    return this.combo;
+  }
+
+  public getMaxCombo(): number {
+    return this.maxCombo;
+  }
+
+  public getActiveQuestion(): Question | null {
+    return this.activeQuestion;
+  }
+
+  public isHintUsed(): boolean {
+    return this.activeHintUsed;
+  }
+
+  public isEncounterSolved(encounterId: string): boolean {
+    return this.solvedEncounterIds.has(encounterId);
+  }
+
+  public getSolvedCount(): number {
+    return this.solvedEncounterIds.size;
+  }
+
+  public getTotalEncounters(): number {
+    return this.stage.encounters?.length ?? 0;
+  }
+
+  public getRemainingMandatoryCount(): number {
+    const encounters = this.stage.encounters ?? [];
+    return encounters.filter((e) => e.mandatory && !this.solvedEncounterIds.has(e.id)).length;
+  }
+
+  public isCollected(collectibleId: string): boolean {
+    return this.collectedIds.has(collectibleId);
+  }
+
+  public collectItem(collectibleId: string): boolean {
+    if (this.collectedIds.has(collectibleId)) return false;
+    this.collectedIds.add(collectibleId);
+    this.score += COLLECTIBLE_POINTS;
+    return true;
+  }
+
+  public getEncounterAssignedItemId(encounterIndex: number): string {
+    return this.encounterItemQueue[encounterIndex] ?? this.stage.newItemIds[0] ?? 'hiragana-a';
+  }
+
+  /**
+   * Starts an encounter and produces its Question (or returns restored activeQuestion).
+   */
+  public startEncounter(encounter: EncounterPlacement, encounterIndex: number): Question {
+    if (this.activeQuestion && this.activeQuestion.encounterId === encounter.id) {
+      return this.activeQuestion;
+    }
+
+    let itemId = this.getEncounterAssignedItemId(encounterIndex);
+    let isGhost = false;
+
+    // Memory Ghost injection: eligible on normal enemy encounters after new items are covered
+    const newItemCount = this.stage.newItemIds.length;
+    const isSurplusSlot = encounterIndex >= newItemCount && encounter.kind === 'enemy';
+    if (isSurplusSlot && this.ghostsInjectedCount < MAX_GHOSTS_PER_STAGE) {
+      const ghostIdx = this.reviewQueue.findIndex((g) => encounterIndex >= g.earliestSlotIndex);
+      if (ghostIdx !== -1) {
+        const ghostEntry = this.reviewQueue[ghostIdx]!;
+        this.reviewQueue.splice(ghostIdx, 1);
+        itemId = ghostEntry.itemId;
+        isGhost = true;
+        this.ghostsInjectedCount += 1;
+      }
+    }
+
+    let promptKeyOverride: string | undefined;
+    if (encounter.kind === 'gate') {
+      promptKeyOverride =
+        encounter.gimmickType === 'bridge' ? 'prompt.gate.bridge' : 'prompt.gate.torii';
+    }
+
+    const questionSeed = (this.seed + (encounterIndex + 1) * 7919) >>> 0;
+    const question = createQuestion({
+      encounterId: encounter.id,
+      itemId,
+      itemMap: this.itemMap,
+      seed: questionSeed,
+      isGhost,
+      ...(promptKeyOverride !== undefined ? { promptKeyOverride } : {}),
+    });
+
+    this.activeQuestion = question;
+    this.activeAttemptCount = 0;
+    this.activeHintUsed = false;
+    this.attemptLockedUntilMs = 0;
+    return question;
+  }
+
+  public activateHint(): boolean {
+    if (!this.activeQuestion) return false;
+    if (this.activeHintUsed) return false;
+    this.activeHintUsed = true;
+    return true;
+  }
+
+  /**
+   * Evaluates a submitted answer or timeout with strict attemptId deduplication & 500ms input lock.
+   */
+  public evaluateAnswer(params: {
+    questionId: string;
+    choiceId: string | null;
+    attemptId: string;
+    nowMs: number;
+    nowUtcIso: string;
+    timedOut?: boolean;
+  }): EvaluationResult {
+    const q = this.activeQuestion;
+    if (!q || q.questionId !== params.questionId) {
+      return {
+        duplicate: true,
+        locked: false,
+        isCorrect: false,
+        timedOut: false,
+        isFirstAttempt: false,
+        hintUsed: false,
+        itemId: '',
+        surface: '',
+        correctRomaji: '',
+        pointsAwarded: 0,
+        comboBonus: 0,
+        hpAfter: this.hp,
+        scoreAfter: this.score,
+        comboAfter: this.combo,
+        shouldRetry: false,
+        isGameOver: this.hp <= 0,
+        attemptRecord: null,
+      };
+    }
+
+    if (this.processedAttemptIds.has(params.attemptId)) {
+      return {
+        duplicate: true,
+        locked: false,
+        isCorrect: false,
+        timedOut: false,
+        isFirstAttempt: false,
+        hintUsed: this.activeHintUsed,
+        itemId: q.itemId,
+        surface: q.surface,
+        correctRomaji: q.romaji,
+        pointsAwarded: 0,
+        comboBonus: 0,
+        hpAfter: this.hp,
+        scoreAfter: this.score,
+        comboAfter: this.combo,
+        shouldRetry: false,
+        isGameOver: this.hp <= 0,
+        attemptRecord: null,
+      };
+    }
+
+    if (params.nowMs < this.attemptLockedUntilMs) {
+      return {
+        duplicate: false,
+        locked: true,
+        isCorrect: false,
+        timedOut: false,
+        isFirstAttempt: false,
+        hintUsed: this.activeHintUsed,
+        itemId: q.itemId,
+        surface: q.surface,
+        correctRomaji: q.romaji,
+        pointsAwarded: 0,
+        comboBonus: 0,
+        hpAfter: this.hp,
+        scoreAfter: this.score,
+        comboAfter: this.combo,
+        shouldRetry: false,
+        isGameOver: this.hp <= 0,
+        attemptRecord: null,
+      };
+    }
+
+    this.processedAttemptIds.add(params.attemptId);
+    this.attemptLockedUntilMs = params.nowMs + INPUT_LOCK_MS;
+
+    const timedOut = params.timedOut === true;
+    const chosen = timedOut ? undefined : q.choices.find((c) => c.id === params.choiceId);
+    const isCorrect = !timedOut && chosen?.isCorrect === true;
+    const isFirstAttempt = this.activeAttemptCount === 0;
+    const hintUsed = this.activeHintUsed;
+
+    this.activeAttemptCount += 1;
+    this.practicedItemIds.add(q.itemId);
+
+    if (isFirstAttempt) {
+      this.firstAttemptTotal += 1;
+      if (isCorrect && !hintUsed) {
+        this.firstAttemptCorrectNoHint += 1;
+      }
+      if (!isCorrect || hintUsed || timedOut) {
+        const currentIdx = this.stage.encounters?.findIndex((e) => e.id === q.encounterId) ?? 0;
+        const alreadyQueued = this.reviewQueue.some((g) => g.itemId === q.itemId);
+        if (!alreadyQueued) {
+          this.reviewQueue.push({
+            itemId: q.itemId,
+            earliestSlotIndex: currentIdx + GHOST_MIN_GAP,
+          });
+        }
+      }
+    }
+
+    let pointsAwarded = 0;
+    let comboBonus = 0;
+    let shouldRetry = false;
+
+    if (isCorrect) {
+      pointsAwarded = hintUsed ? POINTS_CORRECT_WITH_HINT : POINTS_CORRECT;
+      this.combo += 1;
+      this.maxCombo = Math.max(this.maxCombo, this.combo);
+      if (this.combo % COMBO_STEP === 0) {
+        comboBonus = COMBO_BONUS;
+      }
+      this.score += pointsAwarded + comboBonus;
+      this.solvedEncounterIds.add(q.encounterId);
+      this.activeQuestion = null;
+      this.activeAttemptCount = 0;
+      this.activeHintUsed = false;
+    } else {
+      this.combo = 0;
+      if (this.playMode !== 'practice') {
+        this.hp = Math.max(0, this.hp - 1);
+      }
+      shouldRetry = this.hp > 0;
+    }
+
+    const attemptRecord: AttemptRecord = {
+      attemptId: params.attemptId,
+      itemId: q.itemId,
+      stageId: this.stage.id,
+      isFirstAttempt,
+      hintUsed,
+      isCorrect,
+      timedOut,
+      chosenChoiceId: params.choiceId,
+      timestampUtc: params.nowUtcIso,
+    };
+
+    return {
+      duplicate: false,
+      locked: false,
+      isCorrect,
+      timedOut,
+      isFirstAttempt,
+      hintUsed,
+      itemId: q.itemId,
+      surface: q.surface,
+      correctRomaji: q.romaji,
+      pointsAwarded,
+      comboBonus,
+      hpAfter: this.hp,
+      scoreAfter: this.score,
+      comboAfter: this.combo,
+      shouldRetry,
+      isGameOver: this.hp <= 0,
+      attemptRecord,
+    };
+  }
+
+  public getFirstAttemptAccuracyPercent(): number {
+    if (this.firstAttemptTotal === 0) return 100;
+    return Math.round((this.firstAttemptCorrectNoHint / this.firstAttemptTotal) * 100);
+  }
+
+  public canClearStage(): boolean {
+    return this.getRemainingMandatoryCount() === 0 && this.hp > 0;
+  }
+
+  public buildClearSummary(): StageClearSummary {
+    const accuracyPercent = this.getFirstAttemptAccuracyPercent();
+    return {
+      stageId: this.stage.id,
+      score: this.score,
+      firstAttemptCorrectNoHint: this.firstAttemptCorrectNoHint,
+      firstAttemptTotal: this.firstAttemptTotal,
+      accuracyPercent,
+      medal: calculateMedal(accuracyPercent),
+      maxCombo: this.maxCombo,
+      practicedItemIds: Array.from(this.practicedItemIds),
+      carryOverGhostItemIds: this.reviewQueue.map((g) => g.itemId),
+    };
+  }
+
+  public createCheckpointSnapshot(params: {
+    playerX: number;
+    playerY: number;
+    checkpointX: number;
+    checkpointY: number;
+    nowUtcIso: string;
+  }): SavedCheckpoint {
+    return {
+      stageId: this.stage.id,
+      playMode: this.playMode,
+      seed: this.seed,
+      playerX: params.playerX,
+      playerY: params.playerY,
+      checkpointX: params.checkpointX,
+      checkpointY: params.checkpointY,
+      hp: this.hp,
+      score: this.score,
+      combo: this.combo,
+      maxCombo: this.maxCombo,
+      solvedEncounterIds: Array.from(this.solvedEncounterIds),
+      collectedIds: Array.from(this.collectedIds),
+      encounterItemQueue: [...this.encounterItemQueue],
+      reviewQueue: [...this.reviewQueue],
+      ghostsInjectedCount: this.ghostsInjectedCount,
+      firstAttemptTotal: this.firstAttemptTotal,
+      firstAttemptCorrectNoHint: this.firstAttemptCorrectNoHint,
+      practicedItemIds: Array.from(this.practicedItemIds),
+      activeQuestion: this.activeQuestion,
+      activeAttemptCount: this.activeAttemptCount,
+      activeHintUsed: this.activeHintUsed,
+      savedAtUtc: params.nowUtcIso,
+    };
+  }
+}

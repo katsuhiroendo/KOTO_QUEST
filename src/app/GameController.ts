@@ -1,0 +1,1152 @@
+import type Phaser from 'phaser';
+import { AudioManager } from '../audio/audioManager';
+import { loadGameContent, type LoadedGameContent } from '../content/loader';
+import type { EncounterPlacement, PlayMode, StageConfig } from '../content/types';
+import { createPhaserGame } from '../game/createGame';
+import type { StageScene } from '../game/StageScene';
+import {
+  applyAttemptToProgress,
+  applyStageClearToProgress,
+  createInitialProgress,
+  getItemAccuracyPercent,
+  getLocalDateString,
+} from '../learning/mastery';
+import { CHALLENGE_TIME_LIMIT_SEC, INITIAL_HP, StageSession } from '../learning/session';
+import type {
+  GameState,
+  LearningProgress,
+  Question,
+  SavedCheckpoint,
+  UserSettings,
+} from '../learning/types';
+import { DEFAULT_SETTINGS, KotoStorage } from '../storage/storage';
+import { I18nService, type UiLanguage } from '../ui/i18n';
+
+export interface DebugSnapshot {
+  readonly state: GameState;
+  readonly stageId: string | null;
+  readonly hp: number;
+  readonly score: number;
+  readonly combo: number;
+  readonly solvedCount: number;
+  readonly totalEncounters: number;
+  readonly playerX: number;
+  readonly activeQuestion: Question | null;
+}
+
+declare global {
+  interface Window {
+    __KOTO_DEBUG__?: {
+      getSnapshot: () => DebugSnapshot;
+    };
+  }
+}
+
+function getEl<T extends HTMLElement>(id: string): T {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Missing DOM element #${id}`);
+  return el as T;
+}
+
+export class GameController {
+  private readonly i18n = new I18nService();
+  private readonly audio = new AudioManager();
+  private readonly storage = new KotoStorage();
+
+  private content: LoadedGameContent | null = null;
+  private progress: LearningProgress = createInitialProgress();
+  private checkpoint: SavedCheckpoint | null = null;
+  private settings: UserSettings = DEFAULT_SETTINGS;
+
+  private state: GameState = 'BOOT';
+  private stateBeforePause: GameState = 'PLAYING';
+  private session: StageSession | null = null;
+  private phaserGame: Phaser.Game | null = null;
+  private activeStageScene: StageScene | null = null;
+
+  private attemptSerial = 0;
+  private answerBusy = false;
+  private challengeTimerId: number | null = null;
+  private challengeRemainingMs = 0;
+  private toastTimerId: number | null = null;
+
+  // DOM References
+  private readonly viewError = getEl<HTMLElement>('view-error');
+  private readonly errorMessage = getEl<HTMLElement>('error-message');
+  private readonly viewHome = getEl<HTMLElement>('view-home');
+  private readonly viewWorld = getEl<HTMLElement>('view-world-select');
+  private readonly viewGame = getEl<HTMLElement>('view-game');
+  private readonly phaserContainer = getEl<HTMLElement>('phaser-container');
+
+  private readonly hudStats = getEl<HTMLElement>('hud-stats');
+  private readonly hudHearts = getEl<HTMLElement>('hud-hearts');
+  private readonly hudHpText = getEl<HTMLElement>('hud-hp-text');
+  private readonly hudStageName = getEl<HTMLElement>('hud-stage-name');
+  private readonly hudProgress = getEl<HTMLElement>('hud-progress');
+  private readonly hudScoreValue = getEl<HTMLElement>('hud-score-value');
+  private readonly hudComboWrap = getEl<HTMLElement>('hud-combo-wrap');
+  private readonly hudComboValue = getEl<HTMLElement>('hud-combo-value');
+
+  private readonly btnPause = getEl<HTMLButtonElement>('btn-pause');
+  private readonly btnContinue = getEl<HTMLButtonElement>('btn-home-continue');
+  private readonly stageGrid = getEl<HTMLUListElement>('stage-grid');
+
+  private readonly controlsBar = getEl<HTMLElement>('controls-bar');
+  private readonly combatPanel = getEl<HTMLElement>('combat-panel');
+  private readonly combatChar = getEl<HTMLElement>('combat-char');
+  private readonly combatGhostTag = getEl<HTMLElement>('combat-ghost-tag');
+  private readonly combatPrompt = getEl<HTMLElement>('combat-prompt');
+  private readonly combatHintText = getEl<HTMLElement>('combat-hint-text');
+  private readonly combatTimer = getEl<HTMLElement>('combat-timer');
+  private readonly combatFeedback = getEl<HTMLElement>('combat-feedback');
+  private readonly choiceGrid = getEl<HTMLElement>('choice-grid');
+  private readonly btnCombatHint = getEl<HTMLButtonElement>('btn-combat-hint');
+  private readonly btnCombatListen = getEl<HTMLButtonElement>('btn-combat-listen');
+
+  private readonly srStatus = getEl<HTMLElement>('sr-status');
+  private readonly toastBanner = getEl<HTMLElement>('toast-banner');
+
+  private readonly dialogPause = getEl<HTMLDialogElement>('dialog-pause');
+  private readonly dialogSettings = getEl<HTMLDialogElement>('dialog-settings');
+  private readonly dialogCodex = getEl<HTMLDialogElement>('dialog-codex');
+  private readonly dialogResult = getEl<HTMLDialogElement>('dialog-result');
+  private readonly dialogGameOver = getEl<HTMLDialogElement>('dialog-gameover');
+
+  public async boot(): Promise<void> {
+    this.bindEvents();
+    this.installDebugHook();
+
+    try {
+      await this.i18n.load();
+      this.content = await loadGameContent();
+      try {
+        const persisted = await this.storage.loadState();
+        this.progress = persisted.progress;
+        this.checkpoint = persisted.checkpoint;
+        this.settings = persisted.settings;
+      } catch {
+        // Storage unavailable fallback: keep in-memory defaults without crashing
+        this.progress = createInitialProgress();
+        this.checkpoint = null;
+        this.settings = DEFAULT_SETTINGS;
+      }
+
+      this.applySettingsToUi();
+      this.translatePage();
+      this.showHome();
+    } catch (err) {
+      this.showError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  private installDebugHook(): void {
+    window.__KOTO_DEBUG__ = {
+      getSnapshot: (): DebugSnapshot => ({
+        state: this.state,
+        stageId: this.session?.stage.id ?? null,
+        hp: this.session?.getHp() ?? INITIAL_HP,
+        score: this.session?.getScore() ?? 0,
+        combo: this.session?.getCombo() ?? 0,
+        solvedCount: this.session?.getSolvedCount() ?? 0,
+        totalEncounters: this.session?.getTotalEncounters() ?? 0,
+        playerX: this.activeStageScene?.getPlayerPosition().x ?? 0,
+        activeQuestion: this.session?.getActiveQuestion() ?? null,
+      }),
+    };
+  }
+
+  private bindEvents(): void {
+    getEl<HTMLButtonElement>('btn-reload').addEventListener('click', () => {
+      window.location.reload();
+    });
+
+    getEl<HTMLButtonElement>('btn-brand-home').addEventListener('click', () => {
+      if (this.state === 'PLAYING' || this.state === 'ENCOUNTER') {
+        this.openPause();
+      } else {
+        this.showHome();
+      }
+    });
+
+    getEl<HTMLButtonElement>('btn-lang-toggle').addEventListener('click', () => {
+      const next: UiLanguage = this.settings.language === 'ja' ? 'en' : 'ja';
+      this.updateSettings({ language: next });
+    });
+
+    getEl<HTMLButtonElement>('btn-open-settings').addEventListener('click', () => {
+      this.openSettings();
+    });
+
+    this.btnPause.addEventListener('click', () => {
+      this.openPause();
+    });
+
+    // Home buttons
+    getEl<HTMLButtonElement>('btn-home-start').addEventListener('click', () => {
+      this.audio.unlock();
+      const stage1 = this.getStageById('stage-1-1');
+      if (stage1) {
+        this.startStage(stage1, false);
+      }
+    });
+
+    this.btnContinue.addEventListener('click', () => {
+      this.audio.unlock();
+      if (this.checkpoint) {
+        const st = this.getStageById(this.checkpoint.stageId);
+        if (st) {
+          this.startStage(st, true);
+        }
+      }
+    });
+
+    getEl<HTMLButtonElement>('btn-home-stages').addEventListener('click', () => {
+      this.audio.unlock();
+      this.showWorldSelect();
+    });
+
+    getEl<HTMLButtonElement>('btn-home-codex').addEventListener('click', () => {
+      this.audio.unlock();
+      this.openCodex();
+    });
+
+    // World select
+    getEl<HTMLButtonElement>('btn-world-back').addEventListener('click', () => {
+      this.showHome();
+    });
+
+    const modeRadios = document.querySelectorAll<HTMLInputElement>('input[name="play-mode"]');
+    modeRadios.forEach((radio) => {
+      radio.addEventListener('change', () => {
+        if (radio.checked) {
+          this.updateSettings({ playMode: radio.value as PlayMode });
+        }
+      });
+    });
+
+    // Combat controls
+    this.btnCombatListen.addEventListener('click', () => {
+      const q = this.session?.getActiveQuestion();
+      if (q) {
+        this.audio.speakJapanese(q.surface);
+      }
+    });
+
+    this.btnCombatHint.addEventListener('click', () => {
+      this.useHint();
+    });
+
+    // Touch buttons (pointer events support both touch & mouse testing)
+    this.bindHoldButton('btn-touch-left', (pressed) => {
+      this.activeStageScene?.setVirtualInput({ left: pressed });
+    });
+    this.bindHoldButton('btn-touch-right', (pressed) => {
+      this.activeStageScene?.setVirtualInput({ right: pressed });
+    });
+    this.bindHoldButton('btn-touch-jump', (pressed) => {
+      this.activeStageScene?.setVirtualInput({ jump: pressed });
+    });
+
+    // Pause dialog
+    getEl<HTMLButtonElement>('btn-pause-resume').addEventListener('click', () => {
+      this.resumeFromPause();
+    });
+    getEl<HTMLButtonElement>('btn-pause-settings').addEventListener('click', () => {
+      this.dialogPause.close();
+      this.openSettings();
+    });
+    getEl<HTMLButtonElement>('btn-pause-retry').addEventListener('click', () => {
+      this.dialogPause.close();
+      if (this.session) {
+        this.startStage(this.session.stage, false);
+      }
+    });
+    getEl<HTMLButtonElement>('btn-pause-home').addEventListener('click', () => {
+      this.dialogPause.close();
+      this.exitToHome();
+    });
+    this.dialogPause.addEventListener('close', () => {
+      this.dialogPause.returnValue = '';
+      if (this.state === 'PAUSED' && !this.dialogSettings.open) {
+        this.resumeFromPause();
+      }
+    });
+
+    // Settings dialog
+    getEl<HTMLSelectElement>('select-lang').addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value as UiLanguage;
+      this.updateSettings({ language: val });
+    });
+    getEl<HTMLInputElement>('range-bgm').addEventListener('input', (e) => {
+      const pct = Number((e.target as HTMLInputElement).value);
+      getEl<HTMLOutputElement>('val-bgm').textContent = `${pct}%`;
+      this.updateSettings({ bgmVolume: pct / 100 });
+    });
+    getEl<HTMLInputElement>('range-sfx').addEventListener('input', (e) => {
+      const pct = Number((e.target as HTMLInputElement).value);
+      getEl<HTMLOutputElement>('val-sfx').textContent = `${pct}%`;
+      this.updateSettings({ sfxVolume: pct / 100 });
+    });
+    getEl<HTMLInputElement>('range-voice').addEventListener('input', (e) => {
+      const pct = Number((e.target as HTMLInputElement).value);
+      getEl<HTMLOutputElement>('val-voice').textContent = `${pct}%`;
+      this.updateSettings({ voiceVolume: pct / 100 });
+    });
+    getEl<HTMLInputElement>('check-reduced-motion').addEventListener('change', (e) => {
+      const checked = (e.target as HTMLInputElement).checked;
+      this.updateSettings({ reducedMotion: checked });
+    });
+    getEl<HTMLButtonElement>('btn-settings-close').addEventListener('click', () => {
+      this.dialogSettings.close();
+    });
+    this.dialogSettings.addEventListener('close', () => {
+      this.dialogSettings.returnValue = '';
+      if (this.state === 'PAUSED') {
+        this.dialogPause.showModal();
+      }
+    });
+
+    // Codex dialog
+    getEl<HTMLButtonElement>('btn-codex-close').addEventListener('click', () => {
+      this.dialogCodex.close();
+    });
+    this.dialogCodex.addEventListener('close', () => {
+      this.dialogCodex.returnValue = '';
+    });
+
+    // Result dialog
+    getEl<HTMLButtonElement>('btn-result-retry').addEventListener('click', () => {
+      this.dialogResult.close();
+      if (this.session) {
+        this.startStage(this.session.stage, false);
+      }
+    });
+    getEl<HTMLButtonElement>('btn-result-stages').addEventListener('click', () => {
+      this.dialogResult.close();
+      this.teardownGame();
+      this.showWorldSelect();
+    });
+    getEl<HTMLButtonElement>('btn-result-home').addEventListener('click', () => {
+      this.dialogResult.close();
+      this.exitToHome();
+    });
+    this.dialogResult.addEventListener('close', () => {
+      this.dialogResult.returnValue = '';
+    });
+
+    // Game Over dialog
+    getEl<HTMLButtonElement>('btn-gameover-retry').addEventListener('click', () => {
+      this.dialogGameOver.close();
+      if (this.session) {
+        this.startStage(this.session.stage, false);
+      }
+    });
+    getEl<HTMLButtonElement>('btn-gameover-home').addEventListener('click', () => {
+      this.dialogGameOver.close();
+      this.exitToHome();
+    });
+    this.dialogGameOver.addEventListener('close', () => {
+      this.dialogGameOver.returnValue = '';
+    });
+
+    // Global keyboard shortcuts (1-4 choice selection, Esc pause)
+    window.addEventListener('keydown', (e) => {
+      if (this.anyDialogOpen()) return;
+
+      if (e.key === 'Escape' && (this.state === 'PLAYING' || this.state === 'ENCOUNTER')) {
+        e.preventDefault();
+        this.openPause();
+        return;
+      }
+
+      if (this.state === 'ENCOUNTER' && !this.answerBusy) {
+        const idx = ['1', '2', '3', '4'].indexOf(e.key);
+        if (idx !== -1) {
+          e.preventDefault();
+          const q = this.session?.getActiveQuestion();
+          const choice = q?.choices[idx];
+          if (q && choice) {
+            void this.submitChoice(q.questionId, choice.id, false);
+          }
+        } else if (e.key.toLowerCase() === 'h') {
+          e.preventDefault();
+          this.useHint();
+        }
+      }
+    });
+
+    // Auto-pause on tab hidden (docs/spec/game-design.md: 背景移行時停止)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && (this.state === 'PLAYING' || this.state === 'ENCOUNTER')) {
+        this.openPause();
+      }
+    });
+  }
+
+  private bindHoldButton(id: string, onChange: (pressed: boolean) => void): void {
+    const btn = getEl<HTMLButtonElement>(id);
+    const press = (e: Event): void => {
+      e.preventDefault();
+      this.audio.unlock();
+      btn.dataset['active'] = 'true';
+      onChange(true);
+    };
+    const release = (): void => {
+      delete btn.dataset['active'];
+      onChange(false);
+    };
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+  }
+
+  private anyDialogOpen(): boolean {
+    return (
+      this.dialogPause.open ||
+      this.dialogSettings.open ||
+      this.dialogCodex.open ||
+      this.dialogResult.open ||
+      this.dialogGameOver.open
+    );
+  }
+
+  private getStageById(stageId: string): StageConfig | null {
+    if (!this.content) return null;
+    for (const w of this.content.stagePack.worlds) {
+      const found = w.stages.find((s) => s.id === stageId);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  private updateSettings(partial: Partial<UserSettings>): void {
+    this.settings = { ...this.settings, ...partial };
+    this.applySettingsToUi();
+    this.translatePage();
+    void this.storage.saveSettings(this.settings).catch(() => undefined);
+  }
+
+  private applySettingsToUi(): void {
+    this.i18n.setLanguage(this.settings.language);
+    this.audio.applySettings(this.settings);
+    document.documentElement.dataset['reducedMotion'] = String(this.settings.reducedMotion);
+    this.activeStageScene?.setReducedMotion(this.settings.reducedMotion);
+
+    getEl<HTMLSelectElement>('select-lang').value = this.settings.language;
+    const bgmPct = Math.round(this.settings.bgmVolume * 100);
+    const sfxPct = Math.round(this.settings.sfxVolume * 100);
+    const voicePct = Math.round(this.settings.voiceVolume * 100);
+    getEl<HTMLInputElement>('range-bgm').value = String(bgmPct);
+    getEl<HTMLOutputElement>('val-bgm').textContent = `${bgmPct}%`;
+    getEl<HTMLInputElement>('range-sfx').value = String(sfxPct);
+    getEl<HTMLOutputElement>('val-sfx').textContent = `${sfxPct}%`;
+    getEl<HTMLInputElement>('range-voice').value = String(voicePct);
+    getEl<HTMLOutputElement>('val-voice').textContent = `${voicePct}%`;
+    getEl<HTMLInputElement>('check-reduced-motion').checked = this.settings.reducedMotion;
+
+    const radio = document.querySelector<HTMLInputElement>(
+      `input[name="play-mode"][value="${this.settings.playMode}"]`,
+    );
+    if (radio) radio.checked = true;
+  }
+
+  private translatePage(): void {
+    document.title = this.i18n.t('app.title');
+    document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+      const key = el.dataset['i18n'];
+      if (key) {
+        el.textContent = this.i18n.t(key);
+      }
+    });
+    if (this.state === 'WORLD_SELECT') {
+      this.renderStageGrid();
+    }
+    if (this.session) {
+      this.updateHud();
+      const q = this.session.getActiveQuestion();
+      if (q && this.state === 'ENCOUNTER') {
+        this.combatPrompt.textContent = this.i18n.t(q.promptKey);
+        if (this.session.isHintUsed()) {
+          this.combatHintText.textContent = this.i18n.t(q.hintKey);
+        }
+      }
+    }
+  }
+
+  private showError(message: string): void {
+    this.hideAllViews();
+    this.errorMessage.textContent = message;
+    this.viewError.hidden = false;
+  }
+
+  private hideAllViews(): void {
+    this.viewError.hidden = true;
+    this.viewHome.hidden = true;
+    this.viewWorld.hidden = true;
+    this.viewGame.hidden = true;
+    this.hudStats.hidden = true;
+    this.btnPause.hidden = true;
+  }
+
+  private showHome(): void {
+    this.stopChallengeTimer();
+    this.audio.stopBgm();
+    this.teardownGame();
+    this.state = 'HOME';
+    this.hideAllViews();
+    this.btnContinue.hidden = this.checkpoint === null;
+    this.viewHome.hidden = false;
+  }
+
+  private showWorldSelect(): void {
+    this.stopChallengeTimer();
+    this.audio.stopBgm();
+    this.state = 'WORLD_SELECT';
+    this.hideAllViews();
+    this.renderStageGrid();
+    this.viewWorld.hidden = false;
+  }
+
+  private renderStageGrid(): void {
+    if (!this.content) return;
+    const world = this.content.stagePack.worlds[0];
+    if (!world) return;
+
+    this.stageGrid.innerHTML = '';
+    for (const stage of world.stages) {
+      const record = this.progress.stageRecords[stage.id];
+      const li = document.createElement('li');
+      li.className = `stage-tile ${stage.playable ? 'stage-tile--playable' : 'stage-tile--locked'}`;
+
+      const top = document.createElement('div');
+      top.className = 'stage-tile__top';
+
+      const num = document.createElement('span');
+      num.className = 'stage-tile__num';
+      num.textContent = `1-${stage.stageNumber}${stage.isBossStage ? ` · ${this.i18n.t('stage.boss')}` : ''}`;
+      top.appendChild(num);
+
+      if (record?.bestMedal) {
+        const medal = document.createElement('span');
+        medal.className = 'stage-tile__medal';
+        medal.textContent =
+          record.bestMedal === 'gold' ? '★ GOLD' : record.bestMedal === 'silver' ? '★ SILVER' : '★ BRONZE';
+        top.appendChild(medal);
+      }
+
+      const title = document.createElement('h2');
+      title.className = 'stage-tile__name';
+      title.textContent = this.i18n.t(stage.nameKey);
+
+      const chars = document.createElement('div');
+      chars.className = 'stage-tile__chars';
+      chars.lang = 'ja';
+      chars.textContent = stage.charactersPreview.join(' ');
+
+      const actionBtn = document.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.className = stage.playable ? 'btn btn--primary btn--small' : 'btn btn--ghost btn--small';
+      actionBtn.disabled = !stage.playable;
+      actionBtn.textContent = stage.playable
+        ? this.i18n.t('nav.playStage')
+        : this.i18n.t('stage.locked');
+      if (stage.playable) {
+        actionBtn.addEventListener('click', () => {
+          this.audio.unlock();
+          this.startStage(stage, false);
+        });
+      }
+
+      li.append(top, title, chars, actionBtn);
+      this.stageGrid.appendChild(li);
+    }
+  }
+
+  private openSettings(): void {
+    if (!this.dialogSettings.open) {
+      this.dialogSettings.showModal();
+    }
+  }
+
+  private openCodex(): void {
+    if (!this.content) return;
+    const list = getEl<HTMLUListElement>('codex-list');
+    const wordsList = getEl<HTMLUListElement>('codex-words');
+    list.innerHTML = '';
+    wordsList.innerHTML = '';
+
+    for (const item of this.content.contentPack.items) {
+      const m = this.progress.masteryByItem[item.id];
+      const li = document.createElement('li');
+      li.className = 'codex-item';
+
+      const head = document.createElement('div');
+      head.className = 'codex-item__head';
+
+      const ch = document.createElement('span');
+      ch.className = 'codex-item__char';
+      ch.lang = 'ja';
+      ch.textContent = item.surface;
+
+      const rom = document.createElement('span');
+      rom.className = 'codex-item__romaji';
+      rom.textContent = item.romaji;
+
+      head.append(ch, rom);
+
+      const pron = document.createElement('div');
+      pron.className = 'codex-item__meta';
+      pron.textContent = this.i18n.t(item.meaningKey);
+
+      const stats = document.createElement('div');
+      stats.className = 'codex-item__meta';
+      stats.textContent = m
+        ? `${this.i18n.t('codex.box', { box: m.box })} · ${this.i18n.t('codex.accuracy', { pct: getItemAccuracyPercent(m) })}`
+        : this.i18n.t('codex.unseen');
+
+      const speakBtn = document.createElement('button');
+      speakBtn.type = 'button';
+      speakBtn.className = 'btn btn--ghost btn--small';
+      speakBtn.textContent = this.i18n.t('combat.listen');
+      speakBtn.addEventListener('click', () => this.audio.speakJapanese(item.surface));
+
+      li.append(head, pron, stats, speakBtn);
+      list.appendChild(li);
+    }
+
+    for (const word of this.content.contentPack.words) {
+      const li = document.createElement('li');
+      li.className = 'codex-word';
+      const strong = document.createElement('strong');
+      strong.lang = 'ja';
+      strong.textContent = `${word.surface} (${word.romaji})`;
+      const mean = document.createElement('span');
+      mean.className = 'codex-item__meta';
+      mean.textContent = this.i18n.t(word.meaningKey);
+      li.append(strong, mean);
+      wordsList.appendChild(li);
+    }
+
+    this.dialogCodex.showModal();
+  }
+
+  private startStage(stage: StageConfig, useCheckpoint: boolean): void {
+    if (!this.content) return;
+    this.stopChallengeTimer();
+    this.teardownGame();
+
+    const cp = useCheckpoint && this.checkpoint?.stageId === stage.id ? this.checkpoint : undefined;
+    const nowUtcIso = new Date().toISOString();
+    const seed = cp?.seed ?? ((Date.now() ^ 0x5f3759df) >>> 0);
+
+    this.session = new StageSession({
+      stage,
+      itemMap: this.content.itemMap,
+      progress: this.progress,
+      playMode: cp?.playMode ?? this.settings.playMode,
+      seed,
+      nowUtcIso,
+      ...(cp !== undefined ? { checkpoint: cp } : {}),
+    });
+
+    this.state = 'PLAYING';
+    this.answerBusy = false;
+    this.hideAllViews();
+    this.viewGame.hidden = false;
+    this.hudStats.hidden = false;
+    this.btnPause.hidden = false;
+    this.controlsBar.hidden = false;
+    this.combatPanel.hidden = true;
+
+    this.updateHud();
+    this.audio.startBgm();
+
+    const spawn = stage.spawn ?? { x: 96, y: 380 };
+    const initData = {
+      stage,
+      spawnX: cp?.playerX ?? spawn.x,
+      spawnY: cp?.playerY ?? spawn.y,
+      checkpointX: cp?.checkpointX ?? spawn.x,
+      checkpointY: cp?.checkpointY ?? spawn.y,
+      reducedMotion: this.settings.reducedMotion,
+      callbacks: {
+        onEncounterTriggered: (enc: EncounterPlacement, idx: number) => {
+          this.handleEncounterTriggered(enc, idx);
+        },
+        onCollectiblePicked: (collectibleId: string) => {
+          if (this.session?.collectItem(collectibleId)) {
+            this.audio.playCoin();
+            this.updateHud();
+          }
+        },
+        onCheckpointActivated: () => {
+          this.audio.playCoin();
+          this.persistCurrentCheckpoint();
+        },
+        onPitRespawn: () => {
+          this.showToast(this.i18n.t('toast.checkpointRestored'));
+        },
+        onGoalReached: () => {
+          this.handleGoalReached();
+        },
+        onJumpSound: () => {
+          this.audio.playJump();
+        },
+        getSurfaceForEncounter: (_enc: EncounterPlacement, idx: number) => {
+          const itemId = this.session?.getEncounterAssignedItemId(idx) ?? 'hiragana-a';
+          const item = this.content?.itemMap.get(itemId);
+          return { surface: item?.surface ?? 'あ', isGhost: false };
+        },
+        isEncounterSolved: (encounterId: string) => {
+          return this.session?.isEncounterSolved(encounterId) ?? false;
+        },
+        isCollectibleTaken: (collectibleId: string) => {
+          return this.session?.isCollected(collectibleId) ?? false;
+        },
+      },
+    };
+
+    this.phaserGame = createPhaserGame(this.phaserContainer, initData, (scene) => {
+      this.activeStageScene = scene;
+      // If resuming mid-encounter, immediately restore the exact saved question & choices (T08)
+      const restoredQ = this.session?.getActiveQuestion();
+      if (restoredQ) {
+        scene.setMovementFrozen(true);
+        scene.refreshEncounterBadge(restoredQ.encounterId, restoredQ.surface, restoredQ.isGhost);
+        this.enterEncounterUi(restoredQ);
+      }
+    });
+  }
+
+  private teardownGame(): void {
+    this.stopChallengeTimer();
+    if (this.phaserGame) {
+      this.phaserGame.destroy(true);
+      this.phaserGame = null;
+      this.activeStageScene = null;
+    }
+    this.phaserContainer.innerHTML = '';
+  }
+
+  private updateHud(): void {
+    if (!this.session) return;
+    const hp = this.session.getHp();
+    const isPractice = this.session.playMode === 'practice';
+    this.hudHearts.textContent = isPractice ? '∞' : '♥'.repeat(hp) + '♡'.repeat(Math.max(0, INITIAL_HP - hp));
+    this.hudHpText.textContent = isPractice ? this.i18n.t('mode.practice') : `${hp}/${INITIAL_HP}`;
+    this.hudStageName.textContent = this.i18n.t(this.session.stage.nameKey);
+    this.hudProgress.textContent = `${this.i18n.t('hud.progress')} ${this.session.getSolvedCount()}/${this.session.getTotalEncounters()}`;
+    this.hudScoreValue.textContent = String(this.session.getScore());
+
+    const combo = this.session.getCombo();
+    this.hudComboWrap.hidden = combo < 2;
+    this.hudComboValue.textContent = `${combo}x`;
+  }
+
+  private handleEncounterTriggered(encounter: EncounterPlacement, index: number): void {
+    if (!this.session || this.state !== 'PLAYING') return;
+    const question = this.session.startEncounter(encounter, index);
+    this.activeStageScene?.refreshEncounterBadge(encounter.id, question.surface, question.isGhost);
+    this.persistCurrentCheckpoint();
+    this.enterEncounterUi(question);
+  }
+
+  private enterEncounterUi(question: Question): void {
+    this.state = 'ENCOUNTER';
+    this.answerBusy = false;
+    this.controlsBar.hidden = true;
+    this.combatPanel.hidden = false;
+
+    this.combatChar.textContent = question.surface;
+    this.combatGhostTag.hidden = !question.isGhost;
+    this.combatPrompt.textContent = this.i18n.t(question.promptKey);
+    this.combatFeedback.hidden = true;
+    this.combatFeedback.className = 'combat-feedback';
+
+    const hintActive = this.session?.isHintUsed() ?? false;
+    this.combatHintText.hidden = !hintActive;
+    if (hintActive) {
+      this.combatHintText.textContent = this.i18n.t(question.hintKey);
+    }
+    this.btnCombatHint.disabled = hintActive;
+    this.btnCombatHint.textContent = hintActive
+      ? this.i18n.t('combat.hintUsed')
+      : this.i18n.t('combat.hint');
+
+    this.renderChoiceButtons(question);
+    this.startChallengeTimerIfNeeded();
+
+    // Speak character gently when encountering
+    this.audio.speakJapanese(question.surface);
+  }
+
+  private renderChoiceButtons(question: Question): void {
+    this.choiceGrid.innerHTML = '';
+    question.choices.forEach((choice, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choice-btn';
+      btn.dataset['choiceId'] = choice.id;
+      btn.setAttribute('aria-label', `${idx + 1}: ${choice.label}`);
+
+      const keyBadge = document.createElement('span');
+      keyBadge.className = 'choice-btn__key';
+      keyBadge.setAttribute('aria-hidden', 'true');
+      keyBadge.textContent = String(idx + 1);
+
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = choice.label;
+
+      btn.append(keyBadge, labelSpan);
+      btn.addEventListener('click', () => {
+        void this.submitChoice(question.questionId, choice.id, false);
+      });
+
+      this.choiceGrid.appendChild(btn);
+    });
+  }
+
+  private useHint(): void {
+    if (!this.session || this.state !== 'ENCOUNTER') return;
+    const q = this.session.getActiveQuestion();
+    if (!q) return;
+    if (this.session.activateHint()) {
+      this.combatHintText.textContent = this.i18n.t(q.hintKey);
+      this.combatHintText.hidden = false;
+      this.btnCombatHint.disabled = true;
+      this.btnCombatHint.textContent = this.i18n.t('combat.hintUsed');
+      this.persistCurrentCheckpoint();
+    }
+  }
+
+  private startChallengeTimerIfNeeded(): void {
+    this.stopChallengeTimer();
+    if (!this.session || this.session.playMode !== 'challenge') {
+      this.combatTimer.hidden = true;
+      return;
+    }
+
+    this.challengeRemainingMs = CHALLENGE_TIME_LIMIT_SEC * 1000;
+    this.combatTimer.hidden = false;
+    this.updateChallengeTimerText();
+    this.resumeChallengeTimer();
+  }
+
+  private resumeChallengeTimer(): void {
+    if (!this.session || this.session.playMode !== 'challenge' || this.state !== 'ENCOUNTER') return;
+    this.stopChallengeTimer();
+    this.challengeTimerId = window.setInterval(() => {
+      if (this.state !== 'ENCOUNTER' || this.answerBusy) return;
+      this.challengeRemainingMs = Math.max(0, this.challengeRemainingMs - 100);
+      this.updateChallengeTimerText();
+      if (this.challengeRemainingMs <= 0) {
+        this.stopChallengeTimer();
+        const q = this.session?.getActiveQuestion();
+        if (q) {
+          void this.submitChoice(q.questionId, null, true);
+        }
+      }
+    }, 100);
+  }
+
+  private updateChallengeTimerText(): void {
+    const sec = (this.challengeRemainingMs / 1000).toFixed(1);
+    this.combatTimer.textContent = this.i18n.t('combat.timer', { sec });
+  }
+
+  private stopChallengeTimer(): void {
+    if (this.challengeTimerId !== null) {
+      window.clearInterval(this.challengeTimerId);
+      this.challengeTimerId = null;
+    }
+  }
+
+  private async submitChoice(
+    questionId: string,
+    choiceId: string | null,
+    timedOut: boolean,
+  ): Promise<void> {
+    if (!this.session || this.state !== 'ENCOUNTER' || this.answerBusy) return;
+    const question = this.session.getActiveQuestion();
+    if (!question || question.questionId !== questionId) return;
+
+    this.attemptSerial += 1;
+    const attemptId = `att-${this.session.seed}-${this.attemptSerial}-${Date.now()}`;
+    const now = new Date();
+    const nowUtcIso = now.toISOString();
+
+    const result = this.session.evaluateAnswer({
+      questionId,
+      choiceId,
+      attemptId,
+      nowMs: Date.now(),
+      nowUtcIso,
+      timedOut,
+    });
+
+    if (result.duplicate || result.locked) {
+      return;
+    }
+
+    this.answerBusy = true;
+    this.stopChallengeTimer();
+    this.state = 'FEEDBACK';
+
+    // Update mastery & persist atomically
+    if (result.attemptRecord) {
+      const localDate = getLocalDateString(now);
+      this.progress = applyAttemptToProgress(this.progress, result.attemptRecord, localDate);
+      const mastery = this.progress.masteryByItem[result.itemId];
+      const pos = this.activeStageScene?.getPlayerPosition() ?? {
+        x: 96,
+        y: 380,
+        checkpointX: 96,
+        checkpointY: 380,
+      };
+      const cp = result.isGameOver
+        ? null
+        : this.session.createCheckpointSnapshot({
+            playerX: pos.x,
+            playerY: pos.y,
+            checkpointX: pos.checkpointX,
+            checkpointY: pos.checkpointY,
+            nowUtcIso,
+          });
+      this.checkpoint = cp;
+      if (mastery) {
+        await this.storage
+          .commitAnswer({
+            attempt: result.attemptRecord,
+            mastery,
+            checkpoint: cp,
+          })
+          .catch(() => undefined);
+      }
+    }
+
+    this.updateHud();
+
+    // Disable choice buttons during feedback lock (500ms+)
+    const buttons = this.choiceGrid.querySelectorAll<HTMLButtonElement>('.choice-btn');
+    buttons.forEach((b) => {
+      b.disabled = true;
+      if (b.dataset['choiceId'] === choiceId) {
+        b.classList.add(result.isCorrect ? 'choice-btn--correct' : 'choice-btn--wrong');
+      }
+    });
+
+    if (result.isCorrect) {
+      const encounter = this.session.stage.encounters?.find((e) => e.id === question.encounterId);
+      const isGate = encounter?.kind === 'gate';
+      const msg =
+        result.comboBonus > 0
+          ? this.i18n.t('combat.correctCombo', {
+              surface: result.surface,
+              romaji: result.correctRomaji,
+              points: result.pointsAwarded,
+              bonus: result.comboBonus,
+            })
+          : this.i18n.t('combat.correct', {
+              surface: result.surface,
+              romaji: result.correctRomaji,
+              points: result.pointsAwarded,
+            });
+
+      this.showCombatFeedback(msg, true);
+      this.audio.playCorrect();
+      this.audio.playMagic();
+      this.audio.speakJapanese(result.surface);
+
+      if (isGate) {
+        this.audio.playGateOpen();
+      } else {
+        window.setTimeout(() => this.audio.playDefeat(), 180);
+      }
+
+      this.activeStageScene?.playCorrectAnimation({
+        encounterId: question.encounterId,
+        surface: result.surface,
+        romaji: result.correctRomaji,
+        points: result.pointsAwarded,
+        comboBonus: result.comboBonus,
+        onComplete: () => {
+          if (isGate && encounter?.gimmickType) {
+            this.showToast(this.i18n.t(`combat.gateOpened.${encounter.gimmickType}`));
+          }
+          window.setTimeout(() => {
+            if (this.state !== 'FEEDBACK') return;
+            this.combatPanel.hidden = true;
+            this.controlsBar.hidden = false;
+            this.state = 'PLAYING';
+            this.answerBusy = false;
+            if (document.activeElement instanceof HTMLElement) {
+              document.activeElement.blur();
+            }
+            this.activeStageScene?.setMovementFrozen(false);
+          }, 260);
+        },
+      });
+    } else {
+      const msg = result.timedOut
+        ? this.i18n.t('combat.timeout', { romaji: result.correctRomaji })
+        : this.i18n.t('combat.wrong', { romaji: result.correctRomaji });
+      this.showCombatFeedback(msg, false);
+      this.audio.playWrong();
+      this.audio.speakJapanese(result.surface);
+      this.activeStageScene?.playWrongAnimation(question.encounterId);
+
+      if (result.isGameOver) {
+        this.audio.stopBgm();
+        this.audio.playGameOver();
+        window.setTimeout(() => {
+          this.state = 'GAME_OVER';
+          this.answerBusy = false;
+          this.combatPanel.hidden = true;
+          this.dialogGameOver.showModal();
+        }, 650);
+      } else {
+        // Retry same question after 550ms lock
+        window.setTimeout(() => {
+          if (this.state !== 'FEEDBACK') return;
+          this.state = 'ENCOUNTER';
+          this.answerBusy = false;
+          buttons.forEach((b) => {
+            b.disabled = false;
+            b.classList.remove('choice-btn--wrong');
+          });
+          this.startChallengeTimerIfNeeded();
+        }, 550);
+      }
+    }
+  }
+
+  private showCombatFeedback(message: string, isOk: boolean): void {
+    this.combatFeedback.textContent = message;
+    this.combatFeedback.className = `combat-feedback ${isOk ? 'combat-feedback--ok' : 'combat-feedback--err'}`;
+    this.combatFeedback.hidden = false;
+    this.srStatus.textContent = message;
+  }
+
+  private handleGoalReached(): void {
+    if (!this.session || this.state !== 'PLAYING') return;
+
+    const remaining = this.session.getRemainingMandatoryCount();
+    if (remaining > 0) {
+      this.showToast(this.i18n.t('combat.mandatoryRemaining', { count: remaining }));
+      return;
+    }
+
+    this.state = 'RESULT';
+    this.activeStageScene?.setMovementFrozen(true);
+    this.activeStageScene?.playGoalCelebration();
+    this.audio.stopBgm();
+    this.audio.playStageClear();
+
+    const summary = this.session.buildClearSummary();
+    const nowUtcIso = new Date().toISOString();
+    this.progress = applyStageClearToProgress(
+      this.progress,
+      summary.stageId,
+      summary.score,
+      summary.accuracyPercent,
+      summary.medal,
+      summary.carryOverGhostItemIds,
+      nowUtcIso,
+    );
+    this.checkpoint = null;
+
+    const stageRecord = this.progress.stageRecords[summary.stageId];
+    if (stageRecord) {
+      void this.storage
+        .commitStageClear({
+          stageRecord,
+          pendingGhostItemIds: this.progress.pendingGhostItemIds,
+        })
+        .catch(() => undefined);
+    }
+
+    getEl<HTMLElement>('result-medal').textContent = this.i18n.t(`result.medal.${summary.medal}`);
+    getEl<HTMLElement>('result-score').textContent = String(summary.score);
+    getEl<HTMLElement>('result-accuracy').textContent = `${summary.accuracyPercent}%`;
+    getEl<HTMLElement>('result-max-combo').textContent = String(summary.maxCombo);
+
+    const charsWrap = getEl<HTMLElement>('result-chars');
+    charsWrap.innerHTML = '';
+    for (const id of summary.practicedItemIds) {
+      const item = this.content?.itemMap.get(id);
+      if (!item) continue;
+      const chip = document.createElement('span');
+      chip.textContent = item.surface;
+      charsWrap.appendChild(chip);
+    }
+
+    window.setTimeout(() => {
+      this.dialogResult.showModal();
+    }, 600);
+  }
+
+  private openPause(): void {
+    if (this.state !== 'PLAYING' && this.state !== 'ENCOUNTER') return;
+    this.stateBeforePause = this.state;
+    this.state = 'PAUSED';
+    this.stopChallengeTimer();
+    this.audio.stopBgm();
+    this.activeStageScene?.setMovementFrozen(true);
+    this.persistCurrentCheckpoint();
+    if (!this.dialogPause.open) {
+      this.dialogPause.showModal();
+    }
+  }
+
+  private resumeFromPause(): void {
+    if (this.state !== 'PAUSED') return;
+    if (this.dialogPause.open) {
+      this.dialogPause.close();
+    }
+    this.state = this.stateBeforePause;
+    this.audio.startBgm();
+    if (this.state === 'PLAYING') {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      this.activeStageScene?.setMovementFrozen(false);
+    } else if (this.state === 'ENCOUNTER') {
+      this.resumeChallengeTimer();
+    }
+  }
+
+  private exitToHome(): void {
+    if (this.session && (this.state === 'PLAYING' || this.state === 'ENCOUNTER' || this.state === 'PAUSED')) {
+      this.persistCurrentCheckpoint();
+    }
+    this.showHome();
+  }
+
+  private persistCurrentCheckpoint(): void {
+    if (!this.session || !this.activeStageScene) return;
+    const pos = this.activeStageScene.getPlayerPosition();
+    const cp = this.session.createCheckpointSnapshot({
+      playerX: pos.x,
+      playerY: pos.y,
+      checkpointX: pos.checkpointX,
+      checkpointY: pos.checkpointY,
+      nowUtcIso: new Date().toISOString(),
+    });
+    this.checkpoint = cp;
+    void this.storage.saveCheckpoint(cp).catch(() => undefined);
+  }
+
+  private showToast(message: string): void {
+    this.toastBanner.textContent = message;
+    this.toastBanner.hidden = false;
+    this.srStatus.textContent = message;
+    if (this.toastTimerId !== null) {
+      window.clearTimeout(this.toastTimerId);
+    }
+    this.toastTimerId = window.setTimeout(() => {
+      this.toastBanner.hidden = true;
+      this.toastTimerId = null;
+    }, 2400);
+  }
+}

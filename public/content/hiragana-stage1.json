@@ -1,0 +1,121 @@
+{
+  "version": "1.0.0",
+  "world": "world-1",
+  "items": [
+    {
+      "id": "hiragana-a",
+      "script": "hiragana",
+      "surface": "あ",
+      "kana": "あ",
+      "romaji": "a",
+      "aliases": [],
+      "promptKey": "prompt.readHiragana",
+      "meaningKey": "pronunciation.a",
+      "hintKey": "hint.hiragana-a",
+      "audio": "assets/audio/voice/hiragana-a.ogg",
+      "image": null,
+      "distractorIds": ["hiragana-o", "hiragana-i", "hiragana-u", "hiragana-e"],
+      "tags": ["hiragana", "vowel", "row-a"],
+      "stage": 1,
+      "readingType": null
+    },
+    {
+      "id": "hiragana-i",
+      "script": "hiragana",
+      "surface": "い",
+      "kana": "い",
+      "romaji": "i",
+      "aliases": [],
+      "promptKey": "prompt.readHiragana",
+      "meaningKey": "pronunciation.i",
+      "hintKey": "hint.hiragana-i",
+      "audio": "assets/audio/voice/hiragana-i.ogg",
+      "image": null,
+      "distractorIds": ["hiragana-u", "hiragana-e", "hiragana-a", "hiragana-o"],
+      "tags": ["hiragana", "vowel", "row-a"],
+      "stage": 1,
+      "readingType": null
+    },
+    {
+      "id": "hiragana-u",
+      "script": "hiragana",
+      "surface": "う",
+      "kana": "う",
+      "romaji": "u",
+      "aliases": [],
+      "promptKey": "prompt.readHiragana",
+      "meaningKey": "pronunciation.u",
+      "hintKey": "hint.hiragana-u",
+      "audio": "assets/audio/voice/hiragana-u.ogg",
+      "image": null,
+      "distractorIds": ["hiragana-e", "hiragana-i", "hiragana-o", "hiragana-a"],
+      "tags": ["hiragana", "vowel", "row-a"],
+      "stage": 1,
+      "readingType": null
+    },
+    {
+      "id": "hiragana-e",
+      "script": "hiragana",
+      "surface": "え",
+      "kana": "え",
+      "romaji": "e",
+      "aliases": [],
+      "promptKey": "prompt.readHiragana",
+      "meaningKey": "pronunciation.e",
+      "hintKey": "hint.hiragana-e",
+      "audio": "assets/audio/voice/hiragana-e.ogg",
+      "image": null,
+      "distractorIds": ["hiragana-u", "hiragana-i", "hiragana-a", "hiragana-o"],
+      "tags": ["hiragana", "vowel", "row-a"],
+      "stage": 1,
+      "readingType": null
+    },
+    {
+      "id": "hiragana-o",
+      "script": "hiragana",
+      "surface": "お",
+      "kana": "お",
+      "romaji": "o",
+      "aliases": [],
+      "promptKey": "prompt.readHiragana",
+      "meaningKey": "pronunciation.o",
+      "hintKey": "hint.hiragana-o",
+      "audio": "assets/audio/voice/hiragana-o.ogg",
+      "image": null,
+      "distractorIds": ["hiragana-a", "hiragana-u", "hiragana-e", "hiragana-i"],
+      "tags": ["hiragana", "vowel", "row-a"],
+      "stage": 1,
+      "readingType": null
+    }
+  ],
+  "words": [
+    {
+      "id": "word-ai",
+      "surface": "あい",
+      "romaji": "ai",
+      "itemIds": ["hiragana-a", "hiragana-i"],
+      "meaningKey": "word.ai"
+    },
+    {
+      "id": "word-ie",
+      "surface": "いえ",
+      "romaji": "ie",
+      "itemIds": ["hiragana-i", "hiragana-e"],
+      "meaningKey": "word.ie"
+    },
+    {
+      "id": "word-ue",
+      "surface": "うえ",
+      "romaji": "ue",
+      "itemIds": ["hiragana-u", "hiragana-e"],
+      "meaningKey": "word.ue"
+    },
+    {
+      "id": "word-aoi",
+      "surface": "あおい",
+      "romaji": "aoi",
+      "itemIds": ["hiragana-a", "hiragana-o", "hiragana-i"],
+      "meaningKey": "word.aoi"
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "version": "1.0.0",
+  "worlds": [
+    {
+      "id": "world-1",
+      "nameKey": "world.1.name",
+      "subtitleKey": "world.1.subtitle",
+      "theme": "sakura-meadow",
+      "stages": [
+        {
+          "id": "stage-1-1",
+          "stageNumber": 1,
+          "nameKey": "stage.1.name",
+          "charactersPreview": ["あ", "い", "う", "え", "お"],
+          "newItemIds": ["hiragana-a", "hiragana-i", "hiragana-u", "hiragana-e", "hiragana-o"],
+          "isBossStage": false,
+          "playable": true,
+          "worldWidth": 3840,
+          "worldHeight": 540,
+          "spawn": { "x": 96, "y": 380 },
+          "checkpoints": [
+            { "id": "cp-start", "x": 96, "y": 380 },
+            { "id": "cp-mid", "x": 1930, "y": 380 }
+          ],
+          "groundSegments": [
+            { "x": 0, "width": 860, "y": 460 },
+            { "x": 950, "width": 700, "y": 460 },
+            { "x": 1870, "width": 940, "y": 460 },
+            { "x": 2900, "width": 940, "y": 460 }
+          ],
+          "platforms": [
+            { "x": 310, "y": 374, "width": 130 },
+            { "x": 580, "y": 356, "width": 140 },
+            { "x": 850, "y": 392, "width": 110 },
+            { "x": 1140, "y": 368, "width": 150 },
+            { "x": 1390, "y": 344, "width": 130 },
+            { "x": 2120, "y": 370, "width": 150 },
+            { "x": 2440, "y": 348, "width": 140 },
+            { "x": 2790, "y": 388, "width": 120 },
+            { "x": 3040, "y": 366, "width": 140 }
+          ],
+          "encounters": [
+            { "id": "enc-1", "kind": "enemy", "spriteType": "slime", "x": 420, "y": 420, "mandatory": true },
+            { "id": "enc-2", "kind": "enemy", "spriteType": "ink", "x": 700, "y": 420, "mandatory": true },
+            { "id": "enc-3", "kind": "enemy", "spriteType": "lantern", "x": 1120, "y": 420, "mandatory": true },
+            { "id": "enc-4", "kind": "enemy", "spriteType": "sakura", "x": 1340, "y": 420, "mandatory": true },
+            {
+              "id": "gate-1",
+              "kind": "gate",
+              "gimmickType": "bridge",
+              "x": 1610,
+              "y": 420,
+              "mandatory": true,
+              "bridge": { "x": 1650, "y": 460, "width": 220 }
+            },
+            { "id": "enc-5", "kind": "enemy", "spriteType": "slime", "x": 2160, "y": 420, "mandatory": true },
+            { "id": "enc-6", "kind": "enemy", "spriteType": "lantern", "x": 2470, "y": 420, "mandatory": true },
+            { "id": "enc-7", "kind": "enemy", "spriteType": "sakura", "x": 2720, "y": 420, "mandatory": true },
+            { "id": "enc-8", "kind": "enemy", "spriteType": "ink", "x": 3090, "y": 420, "mandatory": true },
+            {
+              "id": "gate-2",
+              "kind": "gate",
+              "gimmickType": "torii",
+              "x": 3320,
+              "y": 420,
+              "mandatory": true
+            }
+          ],
+          "collectibles": [
+            { "id": "coin-1", "x": 350, "y": 332 },
+            { "id": "coin-2", "x": 395, "y": 332 },
+            { "id": "coin-3", "x": 630, "y": 314 },
+            { "id": "coin-4", "x": 900, "y": 348 },
+            { "id": "coin-5", "x": 1190, "y": 326 },
+            { "id": "coin-6", "x": 1440, "y": 302 },
+            { "id": "coin-7", "x": 1760, "y": 400 },
+            { "id": "coin-8", "x": 2175, "y": 328 },
+            { "id": "coin-9", "x": 2495, "y": 306 },
+            { "id": "coin-10", "x": 2845, "y": 344 },
+            { "id": "coin-11", "x": 3095, "y": 324 },
+            { "id": "coin-12", "x": 3480, "y": 412 }
+          ],
+          "goal": { "x": 3640, "y": 460 }
+        },
+        {
+          "id": "stage-1-2",
+          "stageNumber": 2,
+          "nameKey": "stage.2.name",
+          "charactersPreview": ["か", "き", "く", "け", "こ"],
+          "newItemIds": [],
+          "isBossStage": false,
+          "playable": false
+        },
+        {
+          "id": "stage-1-3",
+          "stageNumber": 3,
+          "nameKey": "stage.3.name",
+          "charactersPreview": ["さ", "し", "す", "せ", "そ"],
+          "newItemIds": [],
+          "isBossStage": false,
+          "playable": false
+        },
+        {
+          "id": "stage-1-4",
+          "stageNumber": 4,
+          "nameKey": "stage.4.name",
+          "charactersPreview": ["た", "ち", "つ", "て", "と"],
+          "newItemIds": [],
+          "isBossStage": false,
+          "playable": false
+        },
+        {
+          "id": "stage-1-5",
+          "stageNumber": 5,
+          "nameKey": "stage.5.name",
+          "charactersPreview": ["な", "に", "ぬ", "ね", "の"],
+          "newItemIds": [],
+          "isBossStage": true,
+          "playable": false
+        },
+        {
+          "id": "stage-1-6",
+          "stageNumber": 6,
+          "nameKey": "stage.6.name",
+          "charactersPreview": ["は", "ひ", "ふ", "へ", "ほ"],
+          "newItemIds": [],
+          "isBossStage": false,
+          "playable": false
+        },
+        {
+          "id": "stage-1-7",
+          "stageNumber": 7,
+          "nameKey": "stage.7.name",
+          "charactersPreview": ["ま", "み", "む", "め", "も"],
+          "newItemIds": [],
+          "isBossStage": false,
+          "playable": false
+        },
+        {
+          "id": "stage-1-8",
+          "stageNumber": 8,
+          "nameKey": "stage.8.name",
+          "charactersPreview": ["や", "ゆ", "よ", "ら", "り", "る"],
+          "newItemIds": [],
+          "isBossStage": false,
+          "playable": false
+        },
+        {
+          "id": "stage-1-9",
+          "stageNumber": 9,
+          "nameKey": "stage.9.name",
+          "charactersPreview": ["れ", "ろ", "わ", "を", "ん"],
+          "newItemIds": [],
+          "isBossStage": false,
+          "playable": false
+        },
+        {
+          "id": "stage-1-10",
+          "stageNumber": 10,
+          "nameKey": "stage.10.name",
+          "charactersPreview": ["総", "復", "習"],
+          "newItemIds": [],
+          "isBossStage": true,
+          "playable": false
+        }
+      ]
+    }
+  ]
+}
