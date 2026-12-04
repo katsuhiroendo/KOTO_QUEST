@@ -1,0 +1,2 @@
+# 公開運用
+GitHub feature branch、mainは公開可能状態。CIでlint/typecheck/unit/build。Cloudflare Pages静的配信、Vite dist、HTTPS、CSP。依存バージョン固定、プレビュー確認→承認→本番。旧教材JSON保存、リリースタグでロールバック。無料枠・現行環境は公開時確認。リポジトリ公開設定は所有者判断。JLS連携は認証済みID・サーバー認可・教師生徒分離を別途設計。
