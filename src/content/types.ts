@@ -100,6 +100,7 @@ export interface StageConfig {
   readonly newItemIds: readonly string[];
   readonly isBossStage: boolean;
   readonly playable: boolean;
+  readonly mapPos?: Point2D;
   readonly worldWidth?: number;
   readonly worldHeight?: number;
   readonly spawn?: Point2D;

@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "standard": "KQ-ART-001",
+  "assets": {
+    "art-world01-sky": {
+      "path": "assets/art/backgrounds/world01/sky.webp",
+      "type": "image",
+      "category": "background",
+      "world": "world01"
+    },
+    "art-world01-title": {
+      "path": "assets/art/backgrounds/world01/title-hero.webp",
+      "type": "image",
+      "category": "background",
+      "world": "world01"
+    },
+    "art-world01-map": {
+      "path": "assets/art/maps/world01-map.webp",
+      "type": "image",
+      "category": "map",
+      "world": "world01"
+    },
+    "art-player-hero": {
+      "path": "assets/art/characters/player/player-idle.png",
+      "type": "image",
+      "category": "character",
+      "world": "common"
+    },
+    "art-enemy-slime": {
+      "path": "assets/art/characters/enemies/slime-grass.png",
+      "type": "image",
+      "category": "enemy",
+      "world": "world01"
+    },
+    "art-enemy-ghost": {
+      "path": "assets/art/characters/enemies/memory-ghost.png",
+      "type": "image",
+      "category": "enemy",
+      "world": "common"
+    }
+  }
+}

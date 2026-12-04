@@ -15,6 +15,7 @@
           "newItemIds": ["hiragana-a", "hiragana-i", "hiragana-u", "hiragana-e", "hiragana-o"],
           "isBossStage": false,
           "playable": true,
+          "mapPos": { "x": 18, "y": 77 },
           "worldWidth": 3840,
           "worldHeight": 540,
           "spawn": { "x": 96, "y": 380 },
@@ -96,7 +97,8 @@
           "charactersPreview": ["か", "き", "く", "け", "こ"],
           "newItemIds": [],
           "isBossStage": false,
-          "playable": false
+          "playable": false,
+          "mapPos": { "x": 29, "y": 70 }
         },
         {
           "id": "stage-1-3",
@@ -105,7 +107,8 @@
           "charactersPreview": ["さ", "し", "す", "せ", "そ"],
           "newItemIds": [],
           "isBossStage": false,
-          "playable": false
+          "playable": false,
+          "mapPos": { "x": 34, "y": 48 }
         },
         {
           "id": "stage-1-4",
@@ -114,7 +117,8 @@
           "charactersPreview": ["た", "ち", "つ", "て", "と"],
           "newItemIds": [],
           "isBossStage": false,
-          "playable": false
+          "playable": false,
+          "mapPos": { "x": 45, "y": 56 }
         },
         {
           "id": "stage-1-5",
@@ -123,7 +127,8 @@
           "charactersPreview": ["な", "に", "ぬ", "ね", "の"],
           "newItemIds": [],
           "isBossStage": true,
-          "playable": false
+          "playable": false,
+          "mapPos": { "x": 54, "y": 50 }
         },
         {
           "id": "stage-1-6",
@@ -132,7 +137,8 @@
           "charactersPreview": ["は", "ひ", "ふ", "へ", "ほ"],
           "newItemIds": [],
           "isBossStage": false,
-          "playable": false
+          "playable": false,
+          "mapPos": { "x": 60, "y": 44 }
         },
         {
           "id": "stage-1-7",
@@ -141,7 +147,8 @@
           "charactersPreview": ["ま", "み", "む", "め", "も"],
           "newItemIds": [],
           "isBossStage": false,
-          "playable": false
+          "playable": false,
+          "mapPos": { "x": 64, "y": 33 }
         },
         {
           "id": "stage-1-8",
@@ -150,7 +157,8 @@
           "charactersPreview": ["や", "ゆ", "よ", "ら", "り", "る"],
           "newItemIds": [],
           "isBossStage": false,
-          "playable": false
+          "playable": false,
+          "mapPos": { "x": 76, "y": 62 }
         },
         {
           "id": "stage-1-9",
@@ -159,7 +167,8 @@
           "charactersPreview": ["れ", "ろ", "わ", "を", "ん"],
           "newItemIds": [],
           "isBossStage": false,
-          "playable": false
+          "playable": false,
+          "mapPos": { "x": 72, "y": 26 }
         },
         {
           "id": "stage-1-10",
@@ -168,7 +177,8 @@
           "charactersPreview": ["総", "復", "習"],
           "newItemIds": [],
           "isBossStage": true,
-          "playable": false
+          "playable": false,
+          "mapPos": { "x": 81, "y": 18 }
         }
       ]
     }

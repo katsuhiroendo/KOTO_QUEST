@@ -47,8 +47,8 @@ function drawPlayerIllustrated(
 ): void {
   ctx.save();
 
-  // Soft elliptical contact shadow
-  ctx.fillStyle = 'rgba(20, 42, 34, 0.28)';
+  // Soft contact shadow
+  ctx.fillStyle = 'rgba(20, 32, 28, 0.32)';
   ctx.beginPath();
   ctx.ellipse(28, 60.5, pose === 'jump' ? 11 : 15, 4, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -56,7 +56,7 @@ function drawPlayerIllustrated(
   const bobY = pose === 'walk1' ? -2.5 : pose === 'walk2' ? 1 : pose === 'jump' ? -5 : 0;
   ctx.translate(0, bobY);
 
-  // Flowing golden silk scarf with cel shading
+  // Flowing golden silk scarf
   const scarfWave = pose === 'walk1' || pose === 'jump' ? -5 : pose === 'cast' ? -7 : 2;
   const scarfGrad = ctx.createLinearGradient(4, 28, 26, 40);
   scarfGrad.addColorStop(0, '#fde047');
@@ -72,7 +72,7 @@ function drawPlayerIllustrated(
   ctx.fill();
   ctx.stroke();
 
-  // Adventurer boots with highlights
+  // Boots
   ctx.fillStyle = '#3b241c';
   ctx.strokeStyle = '#1f120d';
   ctx.lineWidth = 1.6;
@@ -87,7 +87,7 @@ function drawPlayerIllustrated(
   ctx.fill();
   ctx.stroke();
 
-  // Indigo-cobalt haori cloak with layered shading
+  // Indigo-cobalt haori cloak
   const cloakGrad = ctx.createLinearGradient(16, 28, 40, 52);
   if (pose === 'hurt') {
     cloakGrad.addColorStop(0, '#f87171');
@@ -104,7 +104,7 @@ function drawPlayerIllustrated(
   ctx.fill();
   ctx.stroke();
 
-  // Inner white kimono collar (V-neck)
+  // Inner white collar + gold trim + vermilion obi
   ctx.fillStyle = '#fffdf7';
   ctx.beginPath();
   ctx.moveTo(24, 29);
@@ -112,8 +112,6 @@ function drawPlayerIllustrated(
   ctx.lineTo(28, 36);
   ctx.closePath();
   ctx.fill();
-
-  // Gold haori trim & vermilion obi sash
   ctx.fillStyle = '#facc15';
   ctx.fillRect(26.5, 35, 3.2, 16);
   ctx.fillStyle = '#dc2626';
@@ -123,7 +121,7 @@ function drawPlayerIllustrated(
   drawRoundedRect(ctx, 26, 41, 4.5, 5.5, 1.5);
   ctx.fill();
 
-  // Head with warm skin gradient
+  // Head
   const skinGrad = ctx.createRadialGradient(31, 17, 2, 28, 20, 13);
   skinGrad.addColorStop(0, '#ffeedc');
   skinGrad.addColorStop(1, '#f7cba7');
@@ -135,7 +133,7 @@ function drawPlayerIllustrated(
   ctx.fill();
   ctx.stroke();
 
-  // Layered anime/adventure hair silhouette
+  // Hair
   const hairGrad = ctx.createLinearGradient(16, 7, 38, 22);
   hairGrad.addColorStop(0, '#334155');
   hairGrad.addColorStop(1, '#172033');
@@ -152,14 +150,7 @@ function drawPlayerIllustrated(
   ctx.lineWidth = 1.4;
   ctx.stroke();
 
-  // Hair shine arc
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(27, 15, 8.5, Math.PI * 1.15, Math.PI * 1.65);
-  ctx.stroke();
-
-  // Vermilion adventurer headband + golden crest
+  // Vermilion adventurer headband + gold crest
   ctx.fillStyle = '#dc2626';
   ctx.strokeStyle = '#7f1d1d';
   ctx.lineWidth = 1.2;
@@ -171,7 +162,7 @@ function drawPlayerIllustrated(
   ctx.arc(33.5, 13.2, 2.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Expressive eyes & mouth
+  // Eyes & smile
   if (pose === 'hurt') {
     ctx.strokeStyle = '#2b2024';
     ctx.lineWidth = 2;
@@ -190,14 +181,6 @@ function drawPlayerIllustrated(
     ctx.beginPath();
     ctx.arc(33, 19.2, 1.0, 0, Math.PI * 2);
     ctx.fill();
-    // Determined eyebrow
-    ctx.strokeStyle = '#172033';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(29.5, 16.8);
-    ctx.lineTo(34.5, 16.2);
-    ctx.stroke();
-    // Rosy cheek + smile
     ctx.fillStyle = 'rgba(244, 114, 130, 0.45)';
     ctx.beginPath();
     ctx.ellipse(28.5, 23.2, 2.6, 1.4, 0, 0, Math.PI * 2);
@@ -209,7 +192,7 @@ function drawPlayerIllustrated(
     ctx.stroke();
   }
 
-  // Calligraphy Brush-Staff (筆杖) with luminous ink magic tip
+  // Luminous Calligraphy Brush-Staff (筆杖)
   ctx.save();
   if (pose === 'cast') {
     ctx.translate(43, 25);
@@ -221,7 +204,6 @@ function drawPlayerIllustrated(
     ctx.translate(40.5, 35);
     ctx.rotate(0.18);
   }
-  // Wooden handle
   ctx.strokeStyle = '#451a03';
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
@@ -236,7 +218,6 @@ function drawPlayerIllustrated(
   ctx.lineTo(0, -13);
   ctx.stroke();
 
-  // Golden collar ring
   ctx.fillStyle = '#facc15';
   ctx.strokeStyle = '#92400e';
   ctx.lineWidth = 1.2;
@@ -244,20 +225,18 @@ function drawPlayerIllustrated(
   ctx.fill();
   ctx.stroke();
 
-  // Magic glow aura around brush tip
-  const tipAura = ctx.createRadialGradient(0, -21, 1, 0, -21, pose === 'cast' ? 14 : 9);
-  tipAura.addColorStop(0, 'rgba(186, 230, 253, 0.95)');
-  tipAura.addColorStop(0.5, 'rgba(56, 189, 248, 0.45)');
+  const tipAura = ctx.createRadialGradient(0, -21, 1, 0, -21, pose === 'cast' ? 16 : 10);
+  tipAura.addColorStop(0, 'rgba(224, 242, 254, 0.98)');
+  tipAura.addColorStop(0.45, 'rgba(56, 189, 248, 0.55)');
   tipAura.addColorStop(1, 'rgba(56, 189, 248, 0)');
   ctx.fillStyle = tipAura;
   ctx.beginPath();
-  ctx.arc(0, -21, pose === 'cast' ? 14 : 9, 0, Math.PI * 2);
+  ctx.arc(0, -21, pose === 'cast' ? 16 : 10, 0, Math.PI * 2);
   ctx.fill();
 
-  // Brush tip silhouette
   const tipGrad = ctx.createLinearGradient(0, -27, 0, -14);
-  tipGrad.addColorStop(0, '#e0f2fe');
-  tipGrad.addColorStop(0.55, '#38bdf8');
+  tipGrad.addColorStop(0, '#ffffff');
+  tipGrad.addColorStop(0.5, '#38bdf8');
   tipGrad.addColorStop(1, '#0284c7');
   ctx.fillStyle = tipGrad;
   ctx.strokeStyle = '#0369a1';
@@ -279,8 +258,7 @@ function drawMonsterIllustrated(
   ctx: CanvasRenderingContext2D,
   kind: 'slime' | 'ink' | 'lantern' | 'sakura' | 'ghost',
 ): void {
-  // Ground shadow
-  ctx.fillStyle = 'rgba(15, 35, 30, 0.25)';
+  ctx.fillStyle = 'rgba(18, 28, 26, 0.28)';
   ctx.beginPath();
   ctx.ellipse(32, 58.5, 19, 4.8, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -303,7 +281,6 @@ function drawMonsterIllustrated(
     ctx.fill();
     ctx.stroke();
 
-    // Cute twin sprout leaves
     ctx.fillStyle = '#4ade80';
     ctx.strokeStyle = '#14532d';
     ctx.lineWidth = 1.6;
@@ -316,15 +293,13 @@ function drawMonsterIllustrated(
     ctx.fill();
     ctx.stroke();
 
-    // Specular gel shine
     ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
     ctx.beginPath();
     ctx.ellipse(21, 27, 5.5, 3, -0.5, 0, Math.PI * 2);
     ctx.fill();
   } else if (kind === 'ink') {
-    // Glowing indigo sumi-ink spirit
     const aura = ctx.createRadialGradient(32, 34, 10, 32, 34, 28);
-    aura.addColorStop(0, 'rgba(99, 102, 241, 0.45)');
+    aura.addColorStop(0, 'rgba(99, 102, 241, 0.48)');
     aura.addColorStop(1, 'rgba(99, 102, 241, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
@@ -342,8 +317,6 @@ function drawMonsterIllustrated(
     ctx.arc(32, 35, 18.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
-    // Floating sumi droplets
     ctx.fillStyle = '#4f46e5';
     ctx.beginPath();
     ctx.arc(14, 21, 5.5, 0, Math.PI * 2);
@@ -351,21 +324,15 @@ function drawMonsterIllustrated(
     ctx.beginPath();
     ctx.arc(50, 23, 4.8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#c7d2fe';
-    ctx.beginPath();
-    ctx.arc(24, 25, 3, 0, Math.PI * 2);
-    ctx.fill();
   } else if (kind === 'lantern') {
-    // Warm chochin glow halo
     const halo = ctx.createRadialGradient(32, 33, 8, 32, 33, 28);
-    halo.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+    halo.addColorStop(0, 'rgba(254, 240, 138, 0.62)');
     halo.addColorStop(1, 'rgba(251, 146, 60, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(32, 33, 28, 0, Math.PI * 2);
     ctx.fill();
 
-    // Top & bottom wooden rims
     ctx.fillStyle = '#3b241c';
     drawRoundedRect(ctx, 21, 12, 22, 5.5, 2);
     ctx.fill();
@@ -383,15 +350,6 @@ function drawMonsterIllustrated(
     ctx.ellipse(32, 33, 18.5, 17, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(124, 45, 18, 0.32)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(15, 26);
-    ctx.quadraticCurveTo(32, 29, 49, 26);
-    ctx.moveTo(15, 40);
-    ctx.quadraticCurveTo(32, 43, 49, 40);
-    ctx.stroke();
   } else if (kind === 'sakura') {
     const grad = ctx.createRadialGradient(27, 29, 3, 32, 36, 21);
     grad.addColorStop(0, '#fdf2f8');
@@ -405,7 +363,6 @@ function drawMonsterIllustrated(
     ctx.fill();
     ctx.stroke();
 
-    // Sakura petal ears
     ctx.fillStyle = '#fbcfe8';
     ctx.beginPath();
     ctx.ellipse(17, 19, 8.5, 5, -0.7, 0, Math.PI * 2);
@@ -416,42 +373,62 @@ function drawMonsterIllustrated(
     ctx.fill();
     ctx.stroke();
   } else {
-    // Dramatic Memory Ghost with mystical halo & mist
-    const aura = ctx.createRadialGradient(32, 32, 8, 32, 32, 30);
-    aura.addColorStop(0, 'rgba(192, 132, 252, 0.55)');
+    // Luminous translucent Memory Ghost (Reference 2 inspired glowing spirit!)
+    const aura = ctx.createRadialGradient(32, 32, 6, 32, 32, 31);
+    aura.addColorStop(0, 'rgba(224, 242, 254, 0.92)');
+    aura.addColorStop(0.45, 'rgba(125, 211, 252, 0.55)');
+    aura.addColorStop(0.8, 'rgba(167, 139, 250, 0.25)');
     aura.addColorStop(1, 'rgba(124, 58, 237, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(32, 32, 30, 0, Math.PI * 2);
+    ctx.arc(32, 32, 31, 0, Math.PI * 2);
     ctx.fill();
 
     const grad = ctx.createLinearGradient(0, 12, 0, 56);
-    grad.addColorStop(0, 'rgba(233, 213, 255, 0.96)');
-    grad.addColorStop(0.6, 'rgba(168, 85, 247, 0.92)');
-    grad.addColorStop(1, 'rgba(91, 33, 182, 0.88)');
+    grad.addColorStop(0, 'rgba(240, 249, 255, 0.96)');
+    grad.addColorStop(0.55, 'rgba(186, 230, 253, 0.88)');
+    grad.addColorStop(1, 'rgba(125, 211, 252, 0.55)');
     ctx.fillStyle = grad;
-    ctx.strokeStyle = '#3b0764';
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.95)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(32, 28, 17, Math.PI, 0);
-    ctx.lineTo(49, 52);
-    ctx.quadraticCurveTo(43, 45, 38, 52);
-    ctx.quadraticCurveTo(32, 45, 26, 52);
-    ctx.quadraticCurveTo(20, 45, 15, 52);
+    ctx.arc(32, 28, 16, Math.PI, 0);
+    ctx.lineTo(48, 50);
+    ctx.quadraticCurveTo(42, 43, 37, 51);
+    ctx.quadraticCurveTo(32, 44, 27, 51);
+    ctx.quadraticCurveTo(22, 43, 16, 50);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Luminous golden halo
-    ctx.strokeStyle = '#fef08a';
-    ctx.lineWidth = 2.4;
+    // Cute raised ghost arms
     ctx.beginPath();
-    ctx.ellipse(32, 9.5, 12, 3.6, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.ellipse(14, 30, 6, 3.5, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(50, 30, 6, 3.5, 0.5, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Expressive eyes & rosy cheeks
-  const eyeColor = kind === 'ink' || kind === 'ghost' ? '#fef08a' : '#172033';
+  // Expressive eyes
+  if (kind === 'ghost') {
+    // Serene closed-happy spirit eyes like Reference 2
+    ctx.strokeStyle = '#0369a1';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(25, 31, 3, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(39, 31, 3, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(32, 35, 3.2, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    return;
+  }
+
+  const eyeColor = kind === 'ink' ? '#fef08a' : '#172033';
   ctx.fillStyle = eyeColor;
   ctx.beginPath();
   ctx.ellipse(24, 34, 3.1, 3.6, 0, 0, Math.PI * 2);
@@ -459,7 +436,6 @@ function drawMonsterIllustrated(
   ctx.beginPath();
   ctx.ellipse(40, 34, 3.1, 3.6, 0, 0, Math.PI * 2);
   ctx.fill();
-
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(25.2, 32.8, 1.2, 0, Math.PI * 2);
@@ -468,17 +444,7 @@ function drawMonsterIllustrated(
   ctx.arc(41.2, 32.8, 1.2, 0, Math.PI * 2);
   ctx.fill();
 
-  if (kind !== 'ink' && kind !== 'ghost') {
-    ctx.fillStyle = 'rgba(244, 114, 130, 0.38)';
-    ctx.beginPath();
-    ctx.ellipse(18.5, 38, 3, 1.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(45.5, 38, 3, 1.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.strokeStyle = kind === 'ink' || kind === 'ghost' ? '#fef08a' : '#334155';
+  ctx.strokeStyle = kind === 'ink' ? '#fef08a' : '#334155';
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -487,338 +453,413 @@ function drawMonsterIllustrated(
 }
 
 export function generateGameTextures(scene: Phaser.Scene): void {
-  // 1. Illustrated Luminous Spring Sky (warm horizon glow, zero greenish tint)
+  // 1. Pastel Peach-Pink Fallback Sky (used if external art fails to load)
   createHiDpiTexture(
     scene,
-    'bg-sky',
+    'bg-sky-fallback',
     960,
     540,
     (ctx, w, h) => {
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#2563eb');
-      grad.addColorStop(0.32, '#38bdf8');
-      grad.addColorStop(0.68, '#bae6fd');
-      grad.addColorStop(0.9, '#fef3c7');
-      grad.addColorStop(1, '#fde68a');
+      grad.addColorStop(0, '#f4a9a8');
+      grad.addColorStop(0.45, '#f9d3be');
+      grad.addColorStop(0.8, '#fdebd3');
+      grad.addColorStop(1, '#d8e2dc');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
-
-      // Warm golden sunbeam glow
-      const sun = ctx.createRadialGradient(785, 98, 14, 785, 98, 165);
-      sun.addColorStop(0, 'rgba(255, 255, 245, 1)');
-      sun.addColorStop(0.22, 'rgba(254, 249, 195, 0.72)');
-      sun.addColorStop(0.55, 'rgba(253, 224, 71, 0.22)');
-      sun.addColorStop(1, 'rgba(253, 224, 71, 0)');
-      ctx.fillStyle = sun;
-      ctx.fillRect(600, 0, 360, 280);
     },
     1,
   );
 
-  // 2. Soft Layered Painted Clouds (tileable 960x220)
+  // 2. Reference 1 Muted Olive-Sepia Giant Background Grove (tileable 960x420)
+  // Desaturated warm sepia-olive canopy makes the vivid blooming pink sakura POP!
   createHiDpiTexture(
     scene,
-    'bg-clouds',
+    'bg-giant-trees',
     960,
-    220,
+    420,
     (ctx) => {
-      const drawCloud = (cx: number, cy: number, s: number): void => {
-        // Subtle blue-lavender shadow underside
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+      const drawGiantTree = (tx: number, scale: number): void => {
+        ctx.save();
+        ctx.translate(tx, 420);
+        ctx.scale(scale, scale);
+
+        // Tall warm sepia trunk & sweeping limbs (opaque here; TileSprite alpha blends smoothly with zero seams!)
+        ctx.fillStyle = '#735b52';
         ctx.beginPath();
-        ctx.ellipse(cx + 26 * s, cy + 12 * s, 44 * s, 12 * s, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Creamy sunlit puffs
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.beginPath();
-        ctx.arc(cx, cy, 22 * s, 0, Math.PI * 2);
-        ctx.arc(cx + 22 * s, cy - 10 * s, 28 * s, 0, Math.PI * 2);
-        ctx.arc(cx + 48 * s, cy - 2 * s, 23 * s, 0, Math.PI * 2);
-        ctx.arc(cx + 66 * s, cy + 4 * s, 16 * s, 0, Math.PI * 2);
-        ctx.fill();
-      };
-      drawCloud(75, 84, 1.05);
-      drawCloud(355, 58, 0.85);
-      drawCloud(590, 96, 1.18);
-      drawCloud(825, 64, 0.78);
-    },
-    1,
-  );
-
-  // 3. Majestic Faceted Fuji-style Peak & Layered Atmospheric Ridges (tileable 960x300)
-  createHiDpiTexture(
-    scene,
-    'bg-mountains',
-    960,
-    300,
-    (ctx, w, h) => {
-      // Far atmospheric ridges
-      const farGrad = ctx.createLinearGradient(0, 110, 0, h);
-      farGrad.addColorStop(0, '#93c5fd');
-      farGrad.addColorStop(1, '#cbd5e1');
-      ctx.fillStyle = farGrad;
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      ctx.lineTo(0, 178);
-      ctx.quadraticCurveTo(140, 108, 290, 172);
-      ctx.quadraticCurveTo(430, 126, 560, 176);
-      ctx.quadraticCurveTo(750, 98, 960, 178);
-      ctx.lineTo(w, h);
-      ctx.closePath();
-      ctx.fill();
-
-      // Sacred snow-capped peak with sunlit right slope & cool shaded left slope
-      const mx = 480;
-      const peakGrad = ctx.createLinearGradient(mx - 180, 56, mx + 180, h);
-      peakGrad.addColorStop(0, '#476b99');
-      peakGrad.addColorStop(0.5, '#648bb8');
-      peakGrad.addColorStop(1, '#7ca5c8');
-      ctx.fillStyle = peakGrad;
-      ctx.beginPath();
-      ctx.moveTo(mx - 230, h);
-      ctx.quadraticCurveTo(mx - 90, 146, mx - 34, 54);
-      ctx.lineTo(mx + 34, 54);
-      ctx.quadraticCurveTo(mx + 90, 146, mx + 230, h);
-      ctx.closePath();
-      ctx.fill();
-
-      // Sunlit eastern slope highlight
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.25)';
-      ctx.beginPath();
-      ctx.moveTo(mx, 54);
-      ctx.lineTo(mx + 34, 54);
-      ctx.quadraticCurveTo(mx + 90, 146, mx + 230, h);
-      ctx.lineTo(mx + 35, h);
-      ctx.closePath();
-      ctx.fill();
-
-      // Snow cap with warm sun edge
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.moveTo(mx - 34, 54);
-      ctx.lineTo(mx + 34, 54);
-      ctx.lineTo(mx + 68, 116);
-      ctx.lineTo(mx + 36, 102);
-      ctx.lineTo(mx + 14, 122);
-      ctx.lineTo(mx - 8, 100);
-      ctx.lineTo(mx - 32, 120);
-      ctx.lineTo(mx - 65, 114);
-      ctx.closePath();
-      ctx.fill();
-
-      // Cool shadow on left half of snow cap
-      ctx.fillStyle = 'rgba(147, 197, 253, 0.35)';
-      ctx.beginPath();
-      ctx.moveTo(mx - 34, 54);
-      ctx.lineTo(mx, 54);
-      ctx.lineTo(mx - 8, 100);
-      ctx.lineTo(mx - 32, 120);
-      ctx.lineTo(mx - 65, 114);
-      ctx.closePath();
-      ctx.fill();
-
-      // Soft mountain waist mist band
-      const mist = ctx.createLinearGradient(0, 165, 0, 235);
-      mist.addColorStop(0, 'rgba(255, 255, 255, 0)');
-      mist.addColorStop(0.5, 'rgba(240, 249, 255, 0.45)');
-      mist.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = mist;
-      ctx.fillRect(0, 165, w, 70);
-
-      // Emerald-teal foothills
-      const footGrad = ctx.createLinearGradient(0, 155, 0, h);
-      footGrad.addColorStop(0, '#59a684');
-      footGrad.addColorStop(1, '#3b7f6c');
-      ctx.fillStyle = footGrad;
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      ctx.lineTo(0, 208);
-      ctx.quadraticCurveTo(180, 150, 370, 212);
-      ctx.quadraticCurveTo(600, 162, 810, 205);
-      ctx.quadraticCurveTo(900, 185, 960, 208);
-      ctx.lineTo(w, h);
-      ctx.closePath();
-      ctx.fill();
-    },
-    1,
-  );
-
-  // 4. Rolling Meadow Hills with Pagoda, Distant Torii & Layered Sakura Groves
-  createHiDpiTexture(
-    scene,
-    'bg-hills',
-    960,
-    260,
-    (ctx, w, h) => {
-      // Distant 4-tier wooden pagoda
-      const px = 215;
-      ctx.fillStyle = '#365855';
-      for (let tier = 0; tier < 4; tier += 1) {
-        const y = 116 - tier * 16;
-        const rw = 48 - tier * 7;
-        ctx.beginPath();
-        ctx.moveTo(px - rw / 2 - 7, y + 6);
-        ctx.quadraticCurveTo(px, y - 2, px + rw / 2 + 7, y + 6);
-        ctx.lineTo(px + rw / 2 - 3, y - 4);
-        ctx.lineTo(px - rw / 2 + 3, y - 4);
+        ctx.moveTo(-24, 0);
+        ctx.quadraticCurveTo(-16, -140, -13, -270);
+        ctx.lineTo(-76, -318);
+        ctx.lineTo(-66, -330);
+        ctx.lineTo(-10, -288);
+        ctx.lineTo(14, -288);
+        ctx.lineTo(72, -326);
+        ctx.lineTo(80, -314);
+        ctx.lineTo(16, -268);
+        ctx.quadraticCurveTo(20, -140, 28, 0);
         ctx.closePath();
         ctx.fill();
-        ctx.fillRect(px - rw / 3, y + 5, (rw * 2) / 3, 11);
-      }
-      ctx.fillRect(px - 1.5, 48, 3, 20);
 
-      // Distant vermilion Torii
-      const tx = 735;
-      ctx.fillStyle = '#c83e32';
-      ctx.fillRect(tx - 16, 108, 4, 34);
-      ctx.fillRect(tx + 12, 108, 4, 34);
-      ctx.fillRect(tx - 24, 104, 48, 5);
-      ctx.fillRect(tx - 19, 114, 38, 4);
+        // Unified opaque painterly foliage (deep base -> mid olive -> warm sunlit crown)
+        const baseClusters: [number, number, number][] = [
+          [-72, -252, 64],
+          [66, -246, 62],
+          [0, -272, 74],
+          [-24, -318, 76],
+          [38, -310, 70],
+        ];
+        ctx.fillStyle = '#7e7657';
+        for (const [px, py, r] of baseClusters) {
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const midClusters: [number, number, number][] = [
+          [-56, -268, 52],
+          [50, -266, 50],
+          [-18, -326, 64],
+          [34, -320, 58],
+        ];
+        ctx.fillStyle = '#978e6b';
+        for (const [px, py, r] of midClusters) {
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const lightClusters: [number, number, number][] = [
+          [-30, -342, 42],
+          [36, -336, 38],
+        ];
+        ctx.fillStyle = '#b0a47e';
+        for (const [px, py, r] of lightClusters) {
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
 
-      // Back lush hill
-      const hillGrad = ctx.createLinearGradient(0, 100, 0, h);
-      hillGrad.addColorStop(0, '#72c95b');
-      hillGrad.addColorStop(0.55, '#4aa348');
-      hillGrad.addColorStop(1, '#2f7a3d');
+      drawGiantTree(190, 0.95);
+      drawGiantTree(375, 1.08);
+      drawGiantTree(785, 0.88);
+    },
+    1,
+  );
+
+  // 3. Soft Pastel Misty Meadow Mid-Hills (tileable 960x220)
+  createHiDpiTexture(
+    scene,
+    'bg-meadow-mid',
+    960,
+    220,
+    (ctx, w, h) => {
+      const hillGrad = ctx.createLinearGradient(0, 75, 0, h);
+      hillGrad.addColorStop(0, 'rgba(118, 152, 116, 0.78)');
+      hillGrad.addColorStop(1, 'rgba(72, 108, 84, 0.92)');
       ctx.fillStyle = hillGrad;
       ctx.beginPath();
       ctx.moveTo(0, h);
-      ctx.lineTo(0, 144);
-      ctx.quadraticCurveTo(180, 92, 390, 146);
-      ctx.quadraticCurveTo(610, 192, 790, 126);
-      ctx.quadraticCurveTo(890, 104, 960, 144);
+      ctx.lineTo(0, 132);
+      ctx.quadraticCurveTo(180, 82, 390, 134);
+      ctx.quadraticCurveTo(610, 174, 805, 112);
+      ctx.quadraticCurveTo(900, 96, 960, 132);
       ctx.lineTo(w, h);
       ctx.closePath();
       ctx.fill();
 
-      // Sunlit ridge highlight on hills
-      ctx.strokeStyle = 'rgba(187, 247, 208, 0.5)';
-      ctx.lineWidth = 3;
+      // Distant warm wooden shrine roof silhouette on hill
+      ctx.fillStyle = 'rgba(116, 78, 72, 0.72)';
       ctx.beginPath();
-      ctx.moveTo(0, 144);
-      ctx.quadraticCurveTo(180, 92, 390, 146);
-      ctx.quadraticCurveTo(610, 192, 790, 126);
-      ctx.quadraticCurveTo(890, 104, 960, 144);
-      ctx.stroke();
-
-      // Distant layered sakura groves
-      const drawMiniSakura = (cx: number, cy: number, r: number): void => {
-        ctx.fillStyle = '#5c3a2b';
-        ctx.fillRect(cx - 2, cy, 4, 18);
-        ctx.fillStyle = '#f472b6';
-        ctx.beginPath();
-        ctx.arc(cx, cy + 2, r * 0.9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fbcfe8';
-        ctx.beginPath();
-        ctx.arc(cx - r * 0.55, cy - 2, r * 0.75, 0, Math.PI * 2);
-        ctx.arc(cx + r * 0.55, cy - 2, r * 0.75, 0, Math.PI * 2);
-        ctx.arc(cx, cy - 6, r * 0.85, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fff1f2';
-        ctx.beginPath();
-        ctx.arc(cx + 3, cy - 9, r * 0.48, 0, Math.PI * 2);
-        ctx.fill();
-      };
-      drawMiniSakura(115, 134, 16);
-      drawMiniSakura(330, 140, 13);
-      drawMiniSakura(645, 152, 17);
-      drawMiniSakura(860, 128, 15);
+      ctx.moveTo(745, 114);
+      ctx.lineTo(785, 95);
+      ctx.lineTo(825, 114);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(760, 114, 50, 22);
     },
     1,
   );
 
-  // 5. Illustrated Foreground Sakura Tree (2x Hi-DPI, gnarled branches & sunlit petal canopy)
-  createHiDpiTexture(scene, 'prop-sakura-tree', 156, 180, (ctx) => {
-    // Trunk with warm bark shading & flared roots
-    const trunkGrad = ctx.createLinearGradient(58, 90, 96, 178);
-    trunkGrad.addColorStop(0, '#7c4d32');
-    trunkGrad.addColorStop(0.55, '#5b341e');
-    trunkGrad.addColorStop(1, '#3e2212');
+  // 4. Diagonal Sunlit God-Rays (Reference 2 inspired, additive blend!)
+  createHiDpiTexture(
+    scene,
+    'fx-godrays',
+    960,
+    540,
+    (ctx) => {
+      const rays: [number, number, number][] = [
+        [240, 130, 0.16],
+        [490, 170, 0.2],
+        [750, 145, 0.17],
+        [920, 110, 0.14],
+      ];
+      for (const [topX, width, alpha] of rays) {
+        const g = ctx.createLinearGradient(topX, 0, topX - 240, 520);
+        g.addColorStop(0, `rgba(255, 248, 220, ${alpha})`);
+        g.addColorStop(0.55, `rgba(254, 226, 179, ${alpha * 0.6})`);
+        g.addColorStop(1, 'rgba(255, 248, 220, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(topX, 0);
+        ctx.lineTo(topX + width, 0);
+        ctx.lineTo(topX + width - 250, 540);
+        ctx.lineTo(topX - 270, 540);
+        ctx.closePath();
+        ctx.fill();
+      }
+    },
+    1,
+  );
+
+  // 5. Foreground Grass & Wildflower Silhouette Layer (Reference 2 2.5D depth, tileable 960x130)
+  createHiDpiTexture(
+    scene,
+    'fg-silhouette-grass',
+    960,
+    130,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#0f241c';
+      ctx.fillRect(0, h - 18, w, 18);
+
+      // Swaying foreground tall dark grass blades & reeds
+      for (let x = 0; x < w; x += 14) {
+        const bladeH = 26 + ((x * 37) % 58);
+        const lean = ((x * 19) % 24) - 12;
+        ctx.fillStyle = x % 28 === 0 ? '#153226' : '#0b1b15';
+        ctx.beginPath();
+        ctx.moveTo(x - 4, h);
+        ctx.quadraticCurveTo(x + lean * 0.5, h - bladeH * 0.55, x + lean, h - bladeH);
+        ctx.quadraticCurveTo(x + 3 + lean * 0.4, h - bladeH * 0.45, x + 5, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Delicate foreground dark silhouettes of blossoms
+      const flowers: [number, number][] = [
+        [115, 76],
+        [370, 68],
+        [635, 74],
+        [860, 66],
+      ];
+      for (const [fx, fy] of flowers) {
+        ctx.fillStyle = '#831843';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, 7, 10, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.ellipse(fx + 1, fy - 3, 3.5, 4.5, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    },
+    1,
+  );
+
+  // 6. Sculpted Painterly Sakura Tree (Reference 1 vivid asymmetric focal cherry blossom!)
+  createHiDpiTexture(scene, 'prop-sakura-tree', 190, 190, (ctx) => {
+    // Leaning gnarled dark mahogany-brown trunk
+    const trunkGrad = ctx.createLinearGradient(65, 95, 130, 186);
+    trunkGrad.addColorStop(0, '#6e3f2d');
+    trunkGrad.addColorStop(0.55, '#4c261b');
+    trunkGrad.addColorStop(1, '#2f150e');
     ctx.fillStyle = trunkGrad;
-    ctx.strokeStyle = '#361c0f';
+    ctx.strokeStyle = '#26100a';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(58, 176);
-    ctx.quadraticCurveTo(68, 142, 68, 92);
-    ctx.lineTo(44, 72);
-    ctx.lineTo(52, 66);
-    ctx.lineTo(74, 84);
-    ctx.lineTo(100, 66);
-    ctx.lineTo(106, 74);
-    ctx.lineTo(86, 94);
-    ctx.quadraticCurveTo(86, 142, 98, 176);
+    ctx.moveTo(92, 186);
+    ctx.quadraticCurveTo(106, 145, 92, 106);
+    ctx.lineTo(48, 86);
+    ctx.lineTo(54, 78);
+    ctx.lineTo(94, 94);
+    ctx.lineTo(138, 72);
+    ctx.lineTo(145, 80);
+    ctx.lineTo(108, 108);
+    ctx.quadraticCurveTo(124, 146, 124, 186);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Deep rose under-canopy shadow
-    const shadowClusters: [number, number, number][] = [
-      [42, 78, 28],
-      [112, 76, 27],
-      [78, 82, 32],
-    ];
-    ctx.fillStyle = '#db2777';
-    for (const [x, y, r] of shadowClusters) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Sweeping wind-blown blossom layers (deep magenta shadow -> coral rose -> sakura pink -> luminous sunlit white-pink!)
+    const drawLayer = (clusters: [number, number, number, number][], color: string): void => {
+      ctx.fillStyle = color;
+      for (const [x, y, rx, ry] of clusters) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
 
-    // Mid blossom clusters
-    const midClusters: [number, number, number][] = [
-      [38, 66, 26],
-      [116, 65, 25],
-      [78, 52, 34],
-      [56, 54, 26],
-      [100, 54, 26],
-    ];
-    ctx.fillStyle = '#f472b6';
-    for (const [x, y, r] of midClusters) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Soft pastel pink mid-highlights
-    const lightClusters: [number, number, number][] = [
-      [44, 58, 20],
-      [110, 56, 19],
-      [78, 42, 27],
-      [62, 62, 18],
-      [96, 62, 18],
-    ];
-    ctx.fillStyle = '#fbcfe8';
-    for (const [x, y, r] of lightClusters) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Sunlit white-pink blossom tips
-    const sunTips: [number, number, number][] = [
-      [84, 32, 14],
-      [108, 46, 12],
-      [52, 46, 11],
-      [72, 46, 12],
-    ];
-    ctx.fillStyle = '#fff1f2';
-    for (const [x, y, r] of sunTips) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawLayer(
+      [
+        [44, 88, 28, 20],
+        [94, 92, 34, 24],
+        [146, 84, 30, 22],
+        [124, 108, 18, 14],
+      ],
+      '#be185d',
+    );
+    drawLayer(
+      [
+        [36, 76, 26, 20],
+        [74, 72, 32, 24],
+        [118, 70, 34, 24],
+        [152, 74, 24, 18],
+        [92, 50, 34, 24],
+      ],
+      '#f472b6',
+    );
+    drawLayer(
+      [
+        [52, 62, 24, 18],
+        [88, 44, 30, 22],
+        [124, 58, 24, 18],
+        [72, 76, 20, 14],
+      ],
+      '#fbcfe8',
+    );
+    drawLayer(
+      [
+        [82, 34, 22, 14],
+        [58, 54, 16, 11],
+        [112, 46, 15, 10],
+      ],
+      '#fff1f2',
+    );
   });
 
-  // 6. Stone Lantern (石灯籠) with warm luminous glow
+  // 7. Rustic Japanese Wooden Hut (Reference 1 life & storytelling!)
+  createHiDpiTexture(scene, 'prop-wooden-hut', 150, 140, (ctx) => {
+    // Timber wall planks
+    const wallGrad = ctx.createLinearGradient(16, 48, 134, 138);
+    wallGrad.addColorStop(0, '#8c5642');
+    wallGrad.addColorStop(1, '#593327');
+    ctx.fillStyle = wallGrad;
+    ctx.strokeStyle = '#2d1711';
+    ctx.lineWidth = 2;
+    ctx.fillRect(18, 52, 112, 86);
+    ctx.strokeRect(18, 52, 112, 86);
+
+    // Vertical wood board seams
+    ctx.strokeStyle = 'rgba(45, 23, 17, 0.45)';
+    ctx.lineWidth = 1.5;
+    for (let x = 32; x < 126; x += 14) {
+      ctx.beginPath();
+      ctx.moveTo(x, 54);
+      ctx.lineTo(x, 136);
+      ctx.stroke();
+    }
+
+    // Warm sunlit doorway + shimenawa
+    ctx.fillStyle = '#331c14';
+    ctx.fillRect(58, 84, 34, 54);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(56, 86);
+    ctx.quadraticCurveTo(75, 93, 94, 86);
+    ctx.stroke();
+
+    // Weathered slate/timber sloped roof
+    const roofGrad = ctx.createLinearGradient(0, 18, 0, 58);
+    roofGrad.addColorStop(0, '#7c6f82');
+    roofGrad.addColorStop(1, '#43384a');
+    ctx.fillStyle = roofGrad;
+    ctx.strokeStyle = '#241d29';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(4, 54);
+    ctx.lineTo(74, 16);
+    ctx.lineTo(146, 54);
+    ctx.lineTo(136, 62);
+    ctx.lineTo(14, 62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Hanging glowing red lantern under eave
+    const lglow = ctx.createRadialGradient(118, 72, 2, 118, 72, 18);
+    lglow.addColorStop(0, 'rgba(254, 215, 170, 0.85)');
+    lglow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = lglow;
+    ctx.beginPath();
+    ctx.arc(118, 72, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.ellipse(118, 72, 6, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.ellipse(118, 72, 2.5, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 8. Ceramic Jars & Wooden Fence with Red Lanterns (Reference 1 village charm!)
+  createHiDpiTexture(scene, 'prop-village-fence', 130, 54, (ctx) => {
+    // Wooden fence posts & rails
+    ctx.fillStyle = '#7c4d35';
+    ctx.strokeStyle = '#3d2216';
+    ctx.lineWidth = 1.6;
+    ctx.fillRect(10, 26, 110, 5);
+    ctx.fillRect(10, 38, 110, 5);
+    for (let x = 14; x <= 114; x += 25) {
+      ctx.fillRect(x, 16, 7, 36);
+      ctx.strokeRect(x, 16, 7, 36);
+    }
+    // Ceramic jars beside fence
+    ctx.fillStyle = '#854d27';
+    ctx.beginPath();
+    ctx.ellipse(26, 44, 8, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(42, 46, 6.5, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hanging glowing red lantern on right post
+    const glow = ctx.createRadialGradient(118, 22, 2, 118, 22, 16);
+    glow.addColorStop(0, 'rgba(253, 186, 116, 0.85)');
+    glow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(118, 22, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.ellipse(118, 22, 5.5, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 9. Rustic Shrine Bird-Perch Poles (Reference 1 right side landmark!)
+  createHiDpiTexture(scene, 'prop-shrine-poles', 72, 130, (ctx) => {
+    ctx.strokeStyle = '#5c3c2e';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(22, 128);
+    ctx.quadraticCurveTo(20, 82, 24, 34);
+    ctx.moveTo(48, 128);
+    ctx.quadraticCurveTo(52, 76, 46, 18);
+    ctx.stroke();
+    // Wooden carved birds perched on top
+    ctx.fillStyle = '#6e4532';
+    ctx.beginPath();
+    ctx.ellipse(24, 32, 11, 4, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(46, 16, 12, 4.2, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 10. Stone Lantern
   createHiDpiTexture(scene, 'prop-lantern', 48, 76, (ctx) => {
-    // Warm glow aura
-    const glow = ctx.createRadialGradient(24, 30, 3, 24, 30, 22);
-    glow.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+    const glow = ctx.createRadialGradient(24, 30, 3, 24, 30, 24);
+    glow.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
     glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(24, 30, 22, 0, Math.PI * 2);
+    ctx.arc(24, 30, 24, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#94a3b8';
@@ -832,11 +873,9 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     drawRoundedRect(ctx, 13, 24, 22, 14, 3);
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = '#fef08a';
     drawRoundedRect(ctx, 17, 27, 14, 8, 2);
     ctx.fill();
-
     ctx.fillStyle = '#64748b';
     ctx.beginPath();
     ctx.moveTo(4, 24);
@@ -847,87 +886,85 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.stroke();
   });
 
-  // 7. Seamless Rich Meadow Ground Tile (128x80, 2x Hi-DPI)
+  // 11. Textured Painterly Pixel-Inspired Meadow Ground Tile (128x80, 2x Hi-DPI)
   createHiDpiTexture(scene, 'tile-ground', 128, 80, (ctx, w, h) => {
-    // Warm layered terracotta soil
-    const soil = ctx.createLinearGradient(0, 18, 0, h);
-    soil.addColorStop(0, '#9c663b');
-    soil.addColorStop(0.5, '#7f4f2a');
-    soil.addColorStop(1, '#5c361a');
+    // Deep rich earth base (matches Reference 1 crisp earthy edge!)
+    const soil = ctx.createLinearGradient(0, 16, 0, h);
+    soil.addColorStop(0, '#5a3628');
+    soil.addColorStop(0.55, '#3e231a');
+    soil.addColorStop(1, '#26140f');
     ctx.fillStyle = soil;
     ctx.fillRect(0, 14, w, h - 14);
 
-    // Subtle organic strata bands
-    ctx.fillStyle = 'rgba(69, 36, 14, 0.22)';
-    ctx.fillRect(0, 44, w, 12);
-    ctx.fillStyle = 'rgba(255, 228, 196, 0.16)';
-    const stones: [number, number, number, number][] = [
-      [18, 34, 7, 4],
-      [54, 48, 9, 5],
-      [96, 36, 6, 3.5],
-      [34, 64, 8, 4.5],
-      [82, 62, 10, 5],
-      [114, 52, 6, 4],
+    // Rich textured earth pebbles & rock flecks
+    const pebbles: [number, number, number, number, string][] = [
+      [14, 30, 8, 5, '#7c4d3a'],
+      [42, 42, 10, 6, '#693d2d'],
+      [76, 32, 7, 4.5, '#8c5a44'],
+      [106, 46, 9, 5.5, '#693d2d'],
+      [26, 58, 9, 5, '#4d2b20'],
+      [64, 62, 11, 5.5, '#7c4d3a'],
+      [102, 66, 8, 4.5, '#4d2b20'],
     ];
-    for (const [sx, sy, rx, ry] of stones) {
+    for (const [px, py, rx, ry, col] of pebbles) {
+      ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Lush emerald turf cap
+    // Lush emerald-teal multi-tone grass strip
     const grass = ctx.createLinearGradient(0, 0, 0, 22);
-    grass.addColorStop(0, '#7ce359');
-    grass.addColorStop(0.65, '#34a847');
-    grass.addColorStop(1, '#1e7a34');
+    grass.addColorStop(0, '#6ee787');
+    grass.addColorStop(0.5, '#2ea46f');
+    grass.addColorStop(1, '#166549');
     ctx.fillStyle = grass;
-    ctx.fillRect(0, 0, w, 14);
+    ctx.fillRect(0, 2, w, 14);
 
-    // Natural varied overhanging turf tufts
-    for (let x = 0; x < w; x += 16) {
-      const r = x % 32 === 0 ? 8.5 : 6.5;
+    // Organic grass overhang tufts & top blades
+    for (let x = 0; x < w; x += 8) {
+      const tipH = (x % 16 === 0 ? 5 : 3);
+      ctx.fillStyle = x % 16 === 0 ? '#a7f3d0' : '#4ade80';
       ctx.beginPath();
-      ctx.arc(x + 8, 14, r, 0, Math.PI);
+      ctx.moveTo(x, 6);
+      ctx.lineTo(x + 3, 2 - tipH);
+      ctx.lineTo(x + 6, 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = '#166549';
+    for (let x = 0; x < w; x += 16) {
+      ctx.beginPath();
+      ctx.arc(x + 8, 15, x % 32 === 0 ? 8 : 6, 0, Math.PI);
       ctx.fill();
     }
 
-    // Top sunlit rim + wildflowers
-    ctx.fillStyle = '#bbf7d0';
-    ctx.fillRect(0, 0, w, 3.5);
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.arc(22, 7, 2.2, 0, Math.PI * 2);
-    ctx.fill();
+    // Delicate meadow wildflowers
     ctx.fillStyle = '#fbcfe8';
     ctx.beginPath();
-    ctx.arc(74, 8, 2.4, 0, Math.PI * 2);
+    ctx.arc(28, 7, 2.3, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#fef08a';
     ctx.beginPath();
-    ctx.arc(108, 6, 1.8, 0, Math.PI * 2);
+    ctx.arc(92, 8, 2.2, 0, Math.PI * 2);
     ctx.fill();
   });
 
-  // 8. Illustrated Mossy Timber Platform (128x28, 2x Hi-DPI)
+  // 12. Floating Mossy Timber Platform
   createHiDpiTexture(scene, 'tile-platform', 128, 28, (ctx, w, h) => {
     const wood = ctx.createLinearGradient(0, 8, 0, h);
-    wood.addColorStop(0, '#9a6332');
-    wood.addColorStop(1, '#633a18');
+    wood.addColorStop(0, '#7c4d35');
+    wood.addColorStop(1, '#47281a');
     ctx.fillStyle = wood;
-    ctx.strokeStyle = '#3f230d';
+    ctx.strokeStyle = '#29150d';
     ctx.lineWidth = 2;
     drawRoundedRect(ctx, 2, 8, w - 4, h - 10, 7);
     ctx.fill();
     ctx.stroke();
 
-    // Wood grain brackets
-    ctx.fillStyle = 'rgba(63, 35, 13, 0.35)';
-    ctx.fillRect(26, 12, 5, 12);
-    ctx.fillRect(w - 31, 12, 5, 12);
-
     const grass = ctx.createLinearGradient(0, 1, 0, 14);
-    grass.addColorStop(0, '#7ce359');
-    grass.addColorStop(1, '#2f9e44');
+    grass.addColorStop(0, '#6ee787');
+    grass.addColorStop(1, '#1d8a5a');
     ctx.fillStyle = grass;
     drawRoundedRect(ctx, 1, 1.5, w - 2, 11.5, 5.5);
     ctx.fill();
@@ -936,13 +973,10 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.fill();
   });
 
-  // 9. Magic Word Bridge (220x36, 2x Hi-DPI)
+  // 13. Magic Word Bridge
   createHiDpiTexture(scene, 'tile-bridge', 220, 36, (ctx, w) => {
-    // Luminous golden spirit glow underneath
-    ctx.fillStyle = 'rgba(253, 224, 71, 0.42)';
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.48)';
     ctx.fillRect(0, 16, w, 16);
-
-    // Vermilion posts with golden giboshi finials
     for (let x = 8; x < w; x += 48) {
       ctx.fillStyle = '#dc2626';
       ctx.strokeStyle = '#7f1d1d';
@@ -954,7 +988,6 @@ export function generateGameTextures(scene: Phaser.Scene): void {
       ctx.arc(x + 4, 3.5, 4.2, 0, Math.PI * 2);
       ctx.fill();
     }
-
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(4, 9, w - 8, 4.5);
 
@@ -967,18 +1000,9 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     drawRoundedRect(ctx, 0, 16, w, 15, 5);
     ctx.fill();
     ctx.stroke();
-
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 1.4;
-    for (let x = 22; x < w; x += 22) {
-      ctx.beginPath();
-      ctx.moveTo(x, 17);
-      ctx.lineTo(x, 30);
-      ctx.stroke();
-    }
   });
 
-  // 10. Torii Gate (Sealed & Open, 2x Hi-DPI)
+  // 14. Torii Gate (Sealed & Open) + Goal Shrine
   const drawTorii = (ctx: CanvasRenderingContext2D, sealed: boolean): void => {
     const pillarGrad = ctx.createLinearGradient(22, 34, 36, 160);
     pillarGrad.addColorStop(0, '#ef4444');
@@ -990,17 +1014,14 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.strokeRect(22, 34, 14, 126);
     ctx.fillRect(84, 34, 14, 126);
     ctx.strokeRect(84, 34, 14, 126);
-
     ctx.fillStyle = '#1e293b';
     drawRoundedRect(ctx, 18, 144, 22, 16, 3);
     ctx.fill();
     drawRoundedRect(ctx, 80, 144, 22, 16, 3);
     ctx.fill();
-
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(10, 44, 100, 11);
     ctx.strokeRect(10, 44, 100, 11);
-
     ctx.beginPath();
     ctx.moveTo(2, 26);
     ctx.quadraticCurveTo(60, 34, 118, 26);
@@ -1009,7 +1030,6 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.moveTo(0, 21);
@@ -1018,8 +1038,6 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.quadraticCurveTo(60, 34, 2, 27);
     ctx.closePath();
     ctx.fill();
-
-    // Gold-framed shrine plaque
     ctx.fillStyle = '#fef3c7';
     ctx.strokeStyle = '#b45309';
     ctx.lineWidth = 2;
@@ -1029,12 +1047,12 @@ export function generateGameTextures(scene: Phaser.Scene): void {
 
     if (sealed) {
       const barrier = ctx.createLinearGradient(36, 55, 84, 155);
-      barrier.addColorStop(0, 'rgba(139, 92, 246, 0.62)');
-      barrier.addColorStop(0.5, 'rgba(56, 189, 248, 0.48)');
-      barrier.addColorStop(1, 'rgba(244, 114, 182, 0.62)');
+      barrier.addColorStop(0, 'rgba(56, 189, 248, 0.58)');
+      barrier.addColorStop(0.5, 'rgba(167, 139, 250, 0.48)');
+      barrier.addColorStop(1, 'rgba(244, 114, 182, 0.58)');
       ctx.fillStyle = barrier;
       ctx.fillRect(36, 55, 48, 105);
-      ctx.strokeStyle = '#fde047';
+      ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 2.2;
       ctx.setLineDash([6, 4]);
       ctx.strokeRect(38, 57, 44, 101);
@@ -1044,31 +1062,23 @@ export function generateGameTextures(scene: Phaser.Scene): void {
   createHiDpiTexture(scene, 'prop-torii-sealed', 120, 160, (ctx) => drawTorii(ctx, true));
   createHiDpiTexture(scene, 'prop-torii-open', 120, 160, (ctx) => drawTorii(ctx, false));
 
-  // 11. Grand Golden Goal Shrine
   createHiDpiTexture(scene, 'prop-goal-shrine', 140, 180, (ctx) => {
     const glow = ctx.createRadialGradient(70, 96, 12, 70, 96, 70);
-    glow.addColorStop(0, 'rgba(254, 240, 138, 0.78)');
-    glow.addColorStop(0.6, 'rgba(250, 204, 21, 0.25)');
+    glow.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
     glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 20, 140, 150);
-
     ctx.save();
     ctx.translate(10, 20);
     drawTorii(ctx, false);
     ctx.restore();
-
     ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(42, 78);
     ctx.quadraticCurveTo(70, 92, 98, 78);
     ctx.stroke();
-
-    const bellGrad = ctx.createRadialGradient(67, 91, 2, 70, 94, 11);
-    bellGrad.addColorStop(0, '#fef9c3');
-    bellGrad.addColorStop(1, '#d97706');
-    ctx.fillStyle = bellGrad;
+    ctx.fillStyle = '#facc15';
     ctx.strokeStyle = '#78350f';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1077,7 +1087,7 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.stroke();
   });
 
-  // 12. Checkpoint Flag
+  // 15. Checkpoint, Bridge Pillar, Bounce Pad, Scroll, Coin
   createHiDpiTexture(scene, 'prop-checkpoint-idle', 36, 68, (ctx) => {
     ctx.fillStyle = '#78350f';
     ctx.fillRect(15, 12, 6, 56);
@@ -1089,13 +1099,6 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.stroke();
   });
   createHiDpiTexture(scene, 'prop-checkpoint-active', 36, 68, (ctx) => {
-    const glow = ctx.createRadialGradient(26, 23, 2, 26, 23, 16);
-    glow.addColorStop(0, 'rgba(253, 224, 71, 0.65)');
-    glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(26, 23, 16, 0, Math.PI * 2);
-    ctx.fill();
     ctx.fillStyle = '#78350f';
     ctx.fillRect(15, 12, 6, 56);
     ctx.fillStyle = '#facc15';
@@ -1105,34 +1108,29 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.fill();
     ctx.stroke();
   });
-
-  // 13. Bridge Seal Pillar
   createHiDpiTexture(scene, 'prop-bridge-pillar', 52, 84, (ctx) => {
     const aura = ctx.createRadialGradient(26, 42, 4, 26, 42, 24);
-    aura.addColorStop(0, 'rgba(56, 189, 248, 0.6)');
+    aura.addColorStop(0, 'rgba(56, 189, 248, 0.7)');
     aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
     ctx.arc(26, 42, 24, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.fillStyle = '#64748b';
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 2;
     drawRoundedRect(ctx, 10, 20, 32, 62, 7);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#0ea5e9';
+    ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
     ctx.arc(26, 42, 11, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#e0f2fe';
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(26, 42, 5.5, 0, Math.PI * 2);
     ctx.fill();
   });
-
-  // 14. Bouncy Festival Drum / Spring Pad (太鼓ジャンプ台)
   createHiDpiTexture(scene, 'prop-bounce-pad', 48, 34, (ctx) => {
     ctx.fillStyle = '#78350f';
     ctx.fillRect(8, 22, 32, 10);
@@ -1145,7 +1143,6 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     drawRoundedRect(ctx, 4, 8, 40, 16, 8);
     ctx.fill();
     ctx.stroke();
-    // Golden bounce chevron
     ctx.strokeStyle = '#fef08a';
     ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
@@ -1155,17 +1152,14 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.lineTo(32, 18);
     ctx.stroke();
   });
-
-  // 15. Secret Golden Word Scroll Collectible (言霊の巻物 3/3)
   createHiDpiTexture(scene, 'item-scroll', 38, 38, (ctx) => {
     const halo = ctx.createRadialGradient(19, 19, 4, 19, 19, 18);
-    halo.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+    halo.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
     halo.addColorStop(1, 'rgba(250, 204, 21, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(19, 19, 18, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.save();
     ctx.translate(19, 19);
     ctx.rotate(-0.22);
@@ -1175,7 +1169,6 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     drawRoundedRect(ctx, -11, -9, 22, 18, 3);
     ctx.fill();
     ctx.stroke();
-    // Scroll rods
     ctx.fillStyle = '#dc2626';
     drawRoundedRect(ctx, -14, -10.5, 5, 21, 2);
     ctx.fill();
@@ -1183,24 +1176,10 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     drawRoundedRect(ctx, 9, -10.5, 5, 21, 2);
     ctx.fill();
     ctx.stroke();
-    // Gold ribbon seal
     ctx.fillStyle = '#facc15';
     ctx.fillRect(-3, -9, 6, 18);
     ctx.restore();
   });
-
-  // 16. Player & Monsters (2x Hi-DPI illustrated)
-  const poses = ['idle', 'walk1', 'walk2', 'jump', 'cast', 'hurt'] as const;
-  for (const pose of poses) {
-    createHiDpiTexture(scene, `koto-${pose}`, 56, 64, (ctx) => drawPlayerIllustrated(ctx, pose));
-  }
-
-  const monsters = ['slime', 'ink', 'lantern', 'sakura', 'ghost'] as const;
-  for (const m of monsters) {
-    createHiDpiTexture(scene, `monster-${m}`, 64, 64, (ctx) => drawMonsterIllustrated(ctx, m));
-  }
-
-  // 17. Star Coin Collectible (2x Hi-DPI)
   createHiDpiTexture(scene, 'item-coin', 28, 28, (ctx) => {
     const grad = ctx.createRadialGradient(11, 10, 2, 14, 14, 12);
     grad.addColorStop(0, '#fef9c3');
@@ -1219,7 +1198,96 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.fill();
   });
 
-  // 18. FX Particles (Petal, Magic Orb, Sparkle, Dust Puff, Calligraphy Slash Ring)
+  // 16. Player & Monsters
+  const poses = ['idle', 'walk1', 'walk2', 'jump', 'cast', 'hurt'] as const;
+  for (const pose of poses) {
+    createHiDpiTexture(scene, `koto-${pose}`, 56, 64, (ctx) => drawPlayerIllustrated(ctx, pose));
+  }
+  const monsters = ['slime', 'ink', 'lantern', 'sakura', 'ghost'] as const;
+  for (const m of monsters) {
+    createHiDpiTexture(scene, `monster-${m}`, 64, 64, (ctx) => drawMonsterIllustrated(ctx, m));
+  }
+
+  // 17. Priority 3 Luminous Arcane Target Rings & Additive Bloom VFX (Reference 2 inspired!)
+  createHiDpiTexture(scene, 'fx-magic-ring-outer', 136, 136, (ctx) => {
+    const cx = 68;
+    const cy = 68;
+    // Soft luminous cyan outer halo
+    const glow = ctx.createRadialGradient(cx, cy, 42, cx, cy, 66);
+    glow.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    glow.addColorStop(0.55, 'rgba(125, 211, 252, 0.42)');
+    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 66, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4 glowing segmented arcs (exact Reference 2 segmented reticle vibe!)
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i += 1) {
+      const start = (i * Math.PI) / 2 + 0.22;
+      const end = ((i + 1) * Math.PI) / 2 - 0.22;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 52, start, end);
+      ctx.stroke();
+    }
+
+    // 4 cardinal diamond stars
+    ctx.fillStyle = '#fef08a';
+    for (let i = 0; i < 4; i += 1) {
+      const ang = (i * Math.PI) / 2;
+      const sx = cx + Math.cos(ang) * 52;
+      const sy = cy + Math.sin(ang) * 52;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 6);
+      ctx.lineTo(sx + 4.5, sy);
+      ctx.lineTo(sx, sy + 6);
+      ctx.lineTo(sx - 4.5, sy);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+
+  createHiDpiTexture(scene, 'fx-magic-ring-inner', 96, 96, (ctx) => {
+    const cx = 48;
+    const cy = 48;
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.88)';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 36, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  createHiDpiTexture(scene, 'fx-bloom-burst', 120, 120, (ctx) => {
+    const g = ctx.createRadialGradient(60, 60, 4, 60, 60, 58);
+    g.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    g.addColorStop(0.28, 'rgba(186, 230, 253, 0.85)');
+    g.addColorStop(0.62, 'rgba(253, 224, 71, 0.45)');
+    g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(60, 60, 58, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  createHiDpiTexture(scene, 'fx-slash-arc', 110, 110, (ctx) => {
+    const g = ctx.createLinearGradient(15, 15, 95, 95);
+    g.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    g.addColorStop(0.35, 'rgba(254, 240, 138, 0.95)');
+    g.addColorStop(0.65, 'rgba(56, 189, 248, 0.95)');
+    g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(55, 55, 40, -Math.PI * 0.72, Math.PI * 0.15);
+    ctx.stroke();
+  });
+
   createHiDpiTexture(scene, 'fx-petal', 12, 10, (ctx) => {
     ctx.fillStyle = '#fbcfe8';
     ctx.beginPath();
@@ -1231,15 +1299,15 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.fill();
   });
 
-  createHiDpiTexture(scene, 'fx-magic-orb', 34, 34, (ctx) => {
-    const g = ctx.createRadialGradient(17, 17, 2, 17, 17, 16);
+  createHiDpiTexture(scene, 'fx-magic-orb', 38, 38, (ctx) => {
+    const g = ctx.createRadialGradient(19, 19, 2, 19, 19, 18);
     g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.4, '#38bdf8');
-    g.addColorStop(0.75, '#facc15');
+    g.addColorStop(0.35, '#bae6fd');
+    g.addColorStop(0.7, '#facc15');
     g.addColorStop(1, 'rgba(250, 204, 21, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(17, 17, 16, 0, Math.PI * 2);
+    ctx.arc(19, 19, 18, 0, Math.PI * 2);
     ctx.fill();
   });
 
@@ -1259,22 +1327,22 @@ export function generateGameTextures(scene: Phaser.Scene): void {
   });
 
   createHiDpiTexture(scene, 'fx-dust', 16, 16, (ctx) => {
-    ctx.fillStyle = 'rgba(255, 253, 247, 0.82)';
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.85)';
     ctx.beginPath();
     ctx.arc(8, 8, 6.5, 0, Math.PI * 2);
     ctx.fill();
   });
 
-  createHiDpiTexture(scene, 'fx-shockwave', 80, 80, (ctx) => {
-    ctx.strokeStyle = '#fef08a';
-    ctx.lineWidth = 4;
+  createHiDpiTexture(scene, 'fx-shockwave', 90, 90, (ctx) => {
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.arc(40, 40, 32, 0, Math.PI * 2);
+    ctx.arc(45, 45, 36, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(40, 40, 24, 0, Math.PI * 2);
+    ctx.arc(45, 45, 27, 0, Math.PI * 2);
     ctx.stroke();
   });
 }

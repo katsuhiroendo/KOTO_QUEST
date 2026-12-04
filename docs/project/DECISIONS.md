@@ -28,3 +28,13 @@
 - **背景**: `AGENTS.md` および `architecture.md` により、純粋な学習ロジックを描画から厳格に分離し、連打二重計上防止と直列化を保証する必要がある。
 - **判断**: `src/learning/` は Phaser・DOM・IndexedDB に一切依存しない純粋 TypeScript モジュールとし、`GameController`（アプリ調停層）がイベント（`ENCOUNTER_STARTED`, `ANSWER_SUBMITTED`, `ANSWER_RESOLVED`, `ENEMY_DEFEATED`, `STAGE_CLEARED`, `SAVE_FAILED`）を直列処理して Phaser シーン・DOM UI・Storage を同期する。
 - **影響範囲**: `src/learning/`, `src/app/`, `src/game/`, `src/ui/`。
+
+## ADR-005: ビジュアル刷新方針（案C：和風パステル風景美 × 発光ファンタジー演出 × 冒険オーバーワールドマップ）
+- **日付**: 2026-12-04
+- **背景**: 参考ゲーム画面3枚との比較評価の結果、従来のベクター試作・Webアプリ型上下枠UI・HTMLカード型ステージ選択では一般公開レベルの没入感・美術品質に不足があることが判明。
+- **判断**: 既存学習エンジン・保存・テスト構造を維持したまま、以下4点を優先順位順に刷新する。
+  1. **Webアプリ感の除去**: 上部ヘッダーと下部白カード枠を廃止し、フルブリード没入型ゲーム画面＋軽量ファンタジー浮遊HUD＋和紙×金縁の浮遊四択コマンドUIへ刷新（アクセシビリティ・360px対応維持）。
+  2. **本編背景と空間表現**: オリジナル描き込み和風パステル多層背景（桃色の朝空・霞む山・彩度を抑えた巨木・鮮烈な桜・和風小屋/柵/壺/提灯）＋手前スクロールの前景草/桜シルエット層＋斜め光条（ゴッドレイ）を導入。
+  3. **戦闘演出強化**: 遭遇時の回転する発光魔法陣ターゲットリング、加算合成（`BlendModes.ADD`）の魔法光線・斬撃・発光ブルーム、半透明発光する記憶のゴーストを導入。
+  4. **ワールド選択刷新**: HTMLカード一覧を廃止し、イラスト冒険マップ上に道と星ノード（1-1〜1-10）・矢印・吹き出しを配置したインタラクティブマップUIへ刷新。
+- **影響範囲**: `public/assets/art/`, `src/game/textures.ts`, `src/game/StageScene.ts`, `index.html`, `src/styles/main.css`, `src/app/GameController.ts`, `docs/asset-license/README.md`。

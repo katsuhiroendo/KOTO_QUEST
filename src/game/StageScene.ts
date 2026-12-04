@@ -45,11 +45,13 @@ interface ActiveEncounterVisual {
   readonly def: EncounterPlacement;
   readonly index: number;
   readonly sprite: Phaser.GameObjects.Image;
+  readonly ghostAura?: Phaser.GameObjects.Image;
   readonly badgeBg: Phaser.GameObjects.Graphics;
   readonly badgeText: Phaser.GameObjects.Text;
   readonly blocker?: Phaser.GameObjects.Rectangle;
   bridgeObj?: Phaser.Physics.Arcade.Image;
   solved: boolean;
+  isGhost: boolean;
   baseX: number;
   baseY: number;
 }
@@ -74,10 +76,17 @@ export class StageScene extends Phaser.Scene {
   private player!: Phaser.Physics.Arcade.Sprite;
   private platforms!: Phaser.Physics.Arcade.StaticGroup;
 
-  private cloudsLayer!: Phaser.GameObjects.TileSprite;
-  private mountainsLayer!: Phaser.GameObjects.TileSprite;
-  private hillsLayer!: Phaser.GameObjects.TileSprite;
+  private giantTreesLayer!: Phaser.GameObjects.TileSprite;
+  private midHillsLayer!: Phaser.GameObjects.TileSprite;
+  private godRaysLayer!: Phaser.GameObjects.Image;
+  private fgSilhouetteLayer!: Phaser.GameObjects.TileSprite;
   private petalEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  private lightMoteEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+
+  // Priority 3: Rotating Luminous Arcane Magic Target Rings & Combat Background Dimmer
+  private targetRingOuter: Phaser.GameObjects.Image | null = null;
+  private targetRingInner: Phaser.GameObjects.Image | null = null;
+  private combatDimmer: Phaser.GameObjects.Rectangle | null = null;
 
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keyA!: Phaser.Input.Keyboard.Key;
@@ -123,6 +132,23 @@ export class StageScene extends Phaser.Scene {
     this.collectibles.clear();
     this.bouncePads = [];
     this.checkpointFlags = [];
+    this.targetRingOuter = null;
+    this.targetRingInner = null;
+  }
+
+  public preload(): void {
+    if (!this.textures.exists('art-world01-sky')) {
+      this.load.image('art-world01-sky', './assets/art/backgrounds/world01/sky.webp');
+    }
+    if (!this.textures.exists('art-player-hero')) {
+      this.load.image('art-player-hero', './assets/art/characters/player/player-idle.png');
+    }
+    if (!this.textures.exists('art-enemy-slime')) {
+      this.load.image('art-enemy-slime', './assets/art/characters/enemies/slime-grass.png');
+    }
+    if (!this.textures.exists('art-enemy-ghost')) {
+      this.load.image('art-enemy-ghost', './assets/art/characters/enemies/memory-ghost.png');
+    }
   }
 
   public create(): void {
@@ -135,40 +161,66 @@ export class StageScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, worldW, worldH + 140);
     this.physics.world.gravity.y = GRAVITY_Y;
 
-    // 1. Multi-layer Parallax Background
-    this.add.image(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2, 'bg-sky').setScrollFactor(0).setDepth(-40);
-
-    this.cloudsLayer = this.add
-      .tileSprite(LOGICAL_WIDTH / 2, 112, LOGICAL_WIDTH, 220, 'bg-clouds')
+    // 1. Multi-layer Japanese Pastel Parallax (Priority 2)
+    // Layer 0: Bespoke Pastel Peach-Pink Dawn Sky & Distant Misty Mountains (WebP)
+    const skyKey = this.textures.exists('art-world01-sky') ? 'art-world01-sky' : 'bg-sky-fallback';
+    this.add
+      .image(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2, skyKey)
+      .setDisplaySize(LOGICAL_WIDTH, LOGICAL_HEIGHT)
       .setScrollFactor(0)
-      .setDepth(-35);
+      .setDepth(-40);
 
-    this.mountainsLayer = this.add
-      .tileSprite(LOGICAL_WIDTH / 2, 265, LOGICAL_WIDTH, 300, 'bg-mountains')
+    // Layer 1: Diagonal Golden Sunlit God-Rays (Reference 2 additive lighting)
+    this.godRaysLayer = this.add
+      .image(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2, 'fx-godrays')
       .setScrollFactor(0)
-      .setDepth(-30);
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0.75)
+      .setDepth(-32);
 
-    this.hillsLayer = this.add
-      .tileSprite(LOGICAL_WIDTH / 2, 368, LOGICAL_WIDTH, 260, 'bg-hills')
+    // Layer 2: Muted Olive-Sepia Giant Forest Grove (single unified alpha -> zero overlapping seams!)
+    this.giantTreesLayer = this.add
+      .tileSprite(LOGICAL_WIDTH / 2, 265, LOGICAL_WIDTH, 420, 'bg-giant-trees')
       .setScrollFactor(0)
-      .setDepth(-25);
+      .setAlpha(0.54)
+      .setDepth(-26);
 
-    // Shimmering river water under gaps
+    // Layer 3: Soft Pastel Misty Meadow Mid-Hills
+    this.midHillsLayer = this.add
+      .tileSprite(LOGICAL_WIDTH / 2, 385, LOGICAL_WIDTH, 220, 'bg-meadow-mid')
+      .setScrollFactor(0)
+      .setDepth(-20);
+
+    // Shimmering river water under gaps (extended down to cover combat camera pan)
     const waterGraphics = this.add.graphics().setDepth(-15);
-    waterGraphics.fillStyle(0x0ea5e9, 0.78);
-    waterGraphics.fillRect(0, 496, worldW, 52);
-    waterGraphics.fillStyle(0xe0f2fe, 0.58);
+    waterGraphics.fillStyle(0x0284c7, 0.78);
+    waterGraphics.fillRect(0, 496, worldW, 56);
+    waterGraphics.fillStyle(0x03537d, 0.94);
+    waterGraphics.fillRect(0, 548, worldW, 130);
+    waterGraphics.fillStyle(0xfef3c7, 0.52);
     for (let x = 20; x < worldW; x += 84) {
-      waterGraphics.fillRoundedRect(x, 506, 44, 5, 3);
-      waterGraphics.fillRoundedRect(x + 28, 518, 30, 4, 2);
+      waterGraphics.fillRoundedRect(x, 506, 44, 4, 2);
+      waterGraphics.fillRoundedRect(x + 28, 518, 30, 3, 2);
     }
 
-    // 2. Scenery Props (Hi-DPI 2x scaled to 0.5)
-    const treePositions = [180, 580, 1210, 1980, 2580, 3160, 3540];
-    for (const tx of treePositions) {
-      this.add.image(tx, 374, 'prop-sakura-tree').setScale(0.5).setDepth(-12).setAlpha(0.96);
+    // 2. Living Japanese Village & Sakura Scenery Props (Reference 1 storytelling)
+    const hutPositions = [110, 2020];
+    for (const hx of hutPositions) {
+      this.add.image(hx, 392, 'prop-wooden-hut').setScale(0.5).setDepth(-11);
     }
-    const lanternPositions = [260, 1520, 1940, 3230, 3570];
+    const fencePositions = [245, 1490, 2260, 3220];
+    for (const fx of fencePositions) {
+      this.add.image(fx, 434, 'prop-village-fence').setScale(0.5).setDepth(-9);
+    }
+    const polePositions = [800, 1895, 2945];
+    for (const px of polePositions) {
+      this.add.image(px, 396, 'prop-shrine-poles').setScale(0.5).setDepth(-13);
+    }
+    const treePositions = [220, 610, 1220, 2130, 2610, 3170, 3530];
+    for (const tx of treePositions) {
+      this.add.image(tx, 372, 'prop-sakura-tree').setScale(0.5).setDepth(-10).setAlpha(0.98);
+    }
+    const lanternPositions = [310, 1555, 1950, 3260, 3575];
     for (const lx of lanternPositions) {
       this.add.image(lx, 424, 'prop-lantern').setScale(0.5).setDepth(-8);
     }
@@ -187,6 +239,13 @@ export class StageScene extends Phaser.Scene {
           .setDisplaySize(drawW, 80)
           .setDepth(-2);
       }
+      // Seamless deep-earth skirt below ground tiles for combat camera pan
+      this.add
+        .rectangle(seg.x + seg.width / 2, seg.y + 146, seg.width, 144, 0x26140f, 1)
+        .setDepth(-3);
+      this.add
+        .rectangle(seg.x + seg.width / 2, seg.y + 188, seg.width, 72, 0x1a0d0a, 1)
+        .setDepth(-3);
       const collider = this.add
         .rectangle(seg.x + seg.width / 2, seg.y + 40, seg.width, 80, 0x000000, 0)
         .setOrigin(0.5);
@@ -207,7 +266,7 @@ export class StageScene extends Phaser.Scene {
       pBody.checkCollision.right = false;
     }
 
-    // 4. Bouncy Taiko Drum Pads
+    // 4. Bouncy Festival Taiko Drum Pads
     for (const pad of stage.bouncePads ?? []) {
       const sprite = this.add.image(pad.x, pad.y, 'prop-bounce-pad').setScale(0.5).setDepth(3);
       this.bouncePads.push({
@@ -219,7 +278,7 @@ export class StageScene extends Phaser.Scene {
       });
     }
 
-    // 5. Checkpoints
+    // 5. Checkpoints & Goal Shrine
     for (const cp of stage.checkpoints ?? []) {
       const active = cp.x <= this.currentCheckpoint.x;
       const sprite = this.add
@@ -228,32 +287,40 @@ export class StageScene extends Phaser.Scene {
         .setDepth(-4);
       this.checkpointFlags.push({ x: cp.x, y: cp.y, sprite, active });
     }
-
-    // 6. Goal Shrine
     if (stage.goal) {
       this.add.image(stage.goal.x, stage.goal.y - 84, 'prop-goal-shrine').setScale(0.5).setDepth(-3);
     }
 
-    // 7. Player Character (Koto, 2x Hi-DPI scaled to 0.5)
+    // 6. Player Character (Hand-Painted KOTO TRAVELER, decoupled physics hitbox per KQ-ART-001 3.2)
+    const useHandPaintedHero = this.textures.exists('art-player-hero');
     this.player = this.physics.add
-      .sprite(this.initData.spawnX, this.initData.spawnY, 'koto-idle')
-      .setScale(0.5);
+      .sprite(
+        this.initData.spawnX,
+        this.initData.spawnY,
+        useHandPaintedHero ? 'art-player-hero' : 'koto-idle',
+      )
+      .setScale(useHandPaintedHero ? 0.42 : 0.5);
     this.player.setDepth(10);
     this.player.setCollideWorldBounds(true);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
-    // Unscaled texture coords (112x128 @ 2x -> 26x48 logical hitbox)
-    body.setSize(52, 96);
-    body.setOffset(30, 24);
-
+    if (useHandPaintedHero) {
+      // 192x192 feet-anchored sprite scaled 0.42 -> decoupled compact gameplay hitbox
+      body.setSize(68, 146);
+      body.setOffset(62, 34);
+    } else {
+      body.setSize(52, 96);
+      body.setOffset(30, 24);
+    }
     this.physics.add.collider(this.player, this.platforms);
 
-    // 8. Encounters (8 Enemies + 2 Gimmick Gates)
+    // 7. Encounters (8 Enemies + 2 Gimmick Gates)
     const encounters = stage.encounters ?? [];
     encounters.forEach((enc, index) => {
       const solved = this.initData.callbacks.isEncounterSolved(enc.id);
       const { surface, isGhost } = this.initData.callbacks.getSurfaceForEncounter(enc, index);
 
       let textureKey: string;
+      let spriteScale = 0.5;
       let yPos = enc.y;
       if (enc.kind === 'gate') {
         if (enc.gimmickType === 'bridge') {
@@ -264,17 +331,37 @@ export class StageScene extends Phaser.Scene {
           yPos = 382;
         }
       } else if (isGhost) {
-        textureKey = 'monster-ghost';
+        textureKey = this.textures.exists('art-enemy-ghost') ? 'art-enemy-ghost' : 'monster-ghost';
+        spriteScale = this.textures.exists('art-enemy-ghost') ? 0.48 : 0.5;
+      } else if (enc.spriteType === 'slime' && this.textures.exists('art-enemy-slime')) {
+        textureKey = 'art-enemy-slime';
+        spriteScale = 0.42;
+      } else if (enc.spriteType === 'sakura' && this.textures.exists('art-enemy-slime')) {
+        textureKey = 'art-enemy-slime';
+        spriteScale = 0.42;
       } else {
         textureKey = `monster-${enc.spriteType ?? 'slime'}`;
       }
 
-      const sprite = this.add.image(enc.x, yPos, textureKey).setScale(0.5).setDepth(6);
+      const sprite = this.add.image(enc.x, yPos, textureKey).setScale(spriteScale).setDepth(6);
+      if (enc.kind === 'enemy' && enc.spriteType === 'sakura' && textureKey === 'art-enemy-slime') {
+        sprite.setTint(0xfbcfe8);
+      }
+      if (isGhost) {
+        sprite.setAlpha(0.94);
+      }
       if (solved && enc.kind === 'enemy') {
         sprite.setVisible(false);
       }
 
-      // Stylized Ema/Calligraphy emblem badge above monster/gate
+      // Additive spirit glow aura for Memory Ghosts (Priority 3)
+      const ghostAura = this.add
+        .image(enc.x, yPos, 'fx-bloom-burst')
+        .setScale(0.55)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setAlpha(isGhost && !solved ? 0.55 : 0)
+        .setDepth(5);
+
       const badgeY = enc.kind === 'gate' && enc.gimmickType === 'torii' ? yPos - 94 : yPos - 56;
       const badgeBg = this.add.graphics().setDepth(15);
       this.drawCharacterBadge(badgeBg, enc.x, badgeY, isGhost, enc.kind === 'gate');
@@ -304,10 +391,12 @@ export class StageScene extends Phaser.Scene {
         def: enc,
         index,
         sprite,
+        ghostAura,
         badgeBg,
         badgeText,
         ...(blocker !== undefined ? { blocker } : {}),
         solved,
+        isGhost,
         baseX: enc.x,
         baseY: yPos,
       };
@@ -319,7 +408,7 @@ export class StageScene extends Phaser.Scene {
       this.encounterVisuals.set(enc.id, visual);
     });
 
-    // 9. Collectibles (Star Coins & 3 Secret Word Scrolls)
+    // 8. Collectibles (Star Coins & 3 Secret Word Scrolls)
     for (const c of stage.collectibles ?? []) {
       if (this.initData.callbacks.isCollectibleTaken(c.id)) continue;
       const kind = c.kind ?? 'coin';
@@ -328,16 +417,42 @@ export class StageScene extends Phaser.Scene {
       this.collectibles.set(c.id, { id: c.id, kind, sprite, baseY: c.y });
     }
 
-    // 10. Ambient Drifting Sakura Petals
+    // 9. Priority 2: Foreground Silhouette Grass Layer (scrolls faster than camera for 2.5D depth!)
+    this.fgSilhouetteLayer = this.add
+      .tileSprite(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - 36, LOGICAL_WIDTH, 130, 'fg-silhouette-grass')
+      .setScrollFactor(0)
+      .setDepth(35)
+      .setAlpha(0.88);
+
+    // 10. Priority 3: Combat Dimming Veil (Section 3.3 & 9.2) & Rotating Arcane Target Rings
+    this.combatDimmer = this.add
+      .rectangle(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2, LOGICAL_WIDTH + 60, LOGICAL_HEIGHT + 60, 0x1f2430, 0)
+      .setScrollFactor(0)
+      .setDepth(4);
+
+    this.targetRingOuter = this.add
+      .image(0, 0, 'fx-magic-ring-outer')
+      .setScale(0.55)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(14)
+      .setVisible(false);
+    this.targetRingInner = this.add
+      .image(0, 0, 'fx-magic-ring-inner')
+      .setScale(0.55)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(14)
+      .setVisible(false);
+
+    // 11. Ambient Drifting Sakura Petals + Luminous Magic Motes
     if (!this.reducedMotion) {
-      this.createSakuraPetals();
+      this.createAmbientParticles();
     }
 
-    // 11. Camera Follow
-    this.cameras.main.setBounds(0, 0, worldW, LOGICAL_HEIGHT);
-    this.cameras.main.startFollow(this.player, true, 0.12, 0.12, -90, 20);
+    // 12. Camera Follow (extra lower bound allows gentle upward framing during bottom Combat Deck!)
+    this.cameras.main.setBounds(0, 0, worldW, LOGICAL_HEIGHT + 92);
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12, -90, 170);
 
-    // 12. Keyboard Inputs
+    // 13. Keyboard Inputs
     if (this.input.keyboard) {
       this.cursors = this.input.keyboard.createCursorKeys();
       this.keyA = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A, false);
@@ -359,54 +474,73 @@ export class StageScene extends Phaser.Scene {
     isGate: boolean,
   ): void {
     g.clear();
-    const borderColor = isGhost ? 0x7c3aed : isGate ? 0xc2410c : 0x1e3a8a;
-    const accentColor = isGhost ? 0xc084fc : isGate ? 0xf59e0b : 0xd4a359;
-    const fillColor = isGhost ? 0xf5f3ff : isGate ? 0xfffbeb : 0xfffdf7;
+    const borderColor = isGhost ? 0x0ea5e9 : isGate ? 0xc2410c : 0x92400e;
+    const accentColor = isGhost ? 0x7dd3fc : isGate ? 0xfacc15 : 0xd4a359;
+    const fillColor = isGhost ? 0xf0f9ff : isGate ? 0xfffbeb : 0xfffdf5;
 
-    // Drop shadow
-    g.fillStyle(0x0f172a, 0.26);
+    g.fillStyle(0x0f172a, 0.3);
     g.fillRoundedRect(cx - 26, cy - 23, 54, 52, 13);
-
-    // Outer calligraphy medallion plaque
-    g.fillStyle(fillColor, 1);
+    g.fillStyle(fillColor, 0.98);
     g.lineStyle(3, borderColor, 1);
     g.fillRoundedRect(cx - 27, cy - 26, 54, 52, 13);
     g.strokeRoundedRect(cx - 27, cy - 26, 54, 52, 13);
-
-    // Inner decorative Japanese gold hairline frame
-    g.lineStyle(1.4, accentColor, 0.8);
+    g.lineStyle(1.4, accentColor, 0.9);
     g.strokeRoundedRect(cx - 23, cy - 22, 46, 44, 9);
   }
 
-  private createSakuraPetals(): void {
-    if (this.petalEmitter) {
-      this.petalEmitter.destroy();
-      this.petalEmitter = null;
-    }
+  private createAmbientParticles(): void {
+    this.destroyAmbientParticles();
     this.petalEmitter = this.add
       .particles(0, 0, 'fx-petal', {
         x: { min: 0, max: LOGICAL_WIDTH + 200 },
         y: -15,
         lifespan: 6800,
-        speedX: { min: -48, max: -16 },
-        speedY: { min: 22, max: 48 },
+        speedX: { min: -52, max: -18 },
+        speedY: { min: 20, max: 46 },
         rotate: { min: 0, max: 360 },
-        scale: { start: 0.55, end: 0.35 },
-        alpha: { start: 0.9, end: 0.2 },
-        frequency: 380,
+        scale: { start: 0.58, end: 0.34 },
+        alpha: { start: 0.92, end: 0.2 },
+        frequency: 360,
         quantity: 1,
       })
       .setScrollFactor(0)
-      .setDepth(25);
+      .setDepth(26);
+
+    // Subtle floating luminous light motes (Reference 2 atmosphere!)
+    this.lightMoteEmitter = this.add
+      .particles(0, 0, 'fx-sparkle', {
+        x: { min: 40, max: LOGICAL_WIDTH - 40 },
+        y: { min: 140, max: LOGICAL_HEIGHT - 60 },
+        lifespan: 4200,
+        speedX: { min: -12, max: 12 },
+        speedY: { min: -18, max: -6 },
+        scale: { start: 0.28, end: 0 },
+        alpha: { start: 0.72, end: 0 },
+        blendMode: 'ADD',
+        frequency: 620,
+        quantity: 1,
+      })
+      .setScrollFactor(0)
+      .setDepth(24);
+  }
+
+  private destroyAmbientParticles(): void {
+    if (this.petalEmitter) {
+      this.petalEmitter.destroy();
+      this.petalEmitter = null;
+    }
+    if (this.lightMoteEmitter) {
+      this.lightMoteEmitter.destroy();
+      this.lightMoteEmitter = null;
+    }
   }
 
   public setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
-    if (reduced && this.petalEmitter) {
-      this.petalEmitter.destroy();
-      this.petalEmitter = null;
-    } else if (!reduced && !this.petalEmitter && this.sys.isActive()) {
-      this.createSakuraPetals();
+    if (reduced) {
+      this.destroyAmbientParticles();
+    } else if (!this.petalEmitter && this.sys.isActive()) {
+      this.createAmbientParticles();
     }
   }
 
@@ -417,8 +551,11 @@ export class StageScene extends Phaser.Scene {
       body.moves = !frozen;
       if (frozen) {
         body.setVelocity(0, 0);
-        this.player.setTexture('koto-idle');
+        this.resetPlayerPose();
       }
+    }
+    if (!frozen) {
+      this.hideTargetRings();
     }
   }
 
@@ -435,11 +572,65 @@ export class StageScene extends Phaser.Scene {
     };
   }
 
+  public showTargetRingsForEncounter(encounterId: string): void {
+    const visual = this.encounterVisuals.get(encounterId);
+    if (!visual || !this.targetRingOuter || !this.targetRingInner) return;
+
+    const tx = visual.sprite.x;
+    const ty = visual.sprite.y;
+    this.targetRingOuter.setPosition(tx, ty).setVisible(true).setAlpha(0.95).setScale(0.2);
+    this.targetRingInner.setPosition(tx, ty).setVisible(true).setAlpha(0.9).setScale(0.2);
+
+    this.tweens.add({
+      targets: [this.targetRingOuter, this.targetRingInner],
+      scale: visual.def.kind === 'gate' ? 0.78 : 0.62,
+      duration: this.reducedMotion ? 80 : 240,
+      ease: 'Back.easeOut',
+    });
+
+    // Subtle atmospheric combat dimming + gentle camera focus zoom (Design Guide 3.3 & 9.2)
+    if (this.combatDimmer) {
+      this.tweens.add({
+        targets: this.combatDimmer,
+        fillAlpha: 0.34,
+        duration: this.reducedMotion ? 60 : 220,
+      });
+    }
+    if (!this.reducedMotion) {
+      this.cameras.main.zoomTo(1.04, 240, 'Sine.easeOut');
+    }
+    this.cameras.main.setFollowOffset(-90, 75);
+  }
+
+  public hideTargetRings(): void {
+    this.targetRingOuter?.setVisible(false);
+    this.targetRingInner?.setVisible(false);
+    if (this.combatDimmer) {
+      this.tweens.add({
+        targets: this.combatDimmer,
+        fillAlpha: 0,
+        duration: this.reducedMotion ? 60 : 220,
+      });
+    }
+    if (this.cameras?.main) {
+      this.cameras.main.setFollowOffset(-90, 170);
+      if (!this.reducedMotion) {
+        this.cameras.main.zoomTo(1, 240, 'Sine.easeOut');
+      }
+    }
+  }
+
   public refreshEncounterBadge(encounterId: string, surface: string, isGhost: boolean): void {
     const visual = this.encounterVisuals.get(encounterId);
     if (!visual) return;
+    visual.isGhost = isGhost;
     if (isGhost && visual.def.kind === 'enemy') {
-      visual.sprite.setTexture('monster-ghost');
+      const useArtGhost = this.textures.exists('art-enemy-ghost');
+      visual.sprite.clearTint();
+      visual.sprite.setTexture(useArtGhost ? 'art-enemy-ghost' : 'monster-ghost');
+      visual.sprite.setScale(useArtGhost ? 0.48 : 0.5);
+      visual.sprite.setAlpha(0.94);
+      visual.ghostAura?.setAlpha(0.6);
     }
     const badgeY =
       visual.def.kind === 'gate' && visual.def.gimmickType === 'torii'
@@ -455,6 +646,7 @@ export class StageScene extends Phaser.Scene {
     visual.badgeBg.setPosition(0, 0);
     visual.badgeText.setPosition(visual.sprite.x, badgeY);
     visual.badgeText.setText(surface);
+    this.showTargetRingsForEncounter(encounterId);
   }
 
   private spawnBridgeForVisual(visual: ActiveEncounterVisual): void {
@@ -490,12 +682,16 @@ export class StageScene extends Phaser.Scene {
 
   private spawnShockwave(x: number, y: number): void {
     if (this.reducedMotion) return;
-    const ring = this.add.image(x, y, 'fx-shockwave').setScale(0.25).setDepth(27);
+    const ring = this.add
+      .image(x, y, 'fx-shockwave')
+      .setScale(0.25)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(27);
     this.tweens.add({
       targets: ring,
-      scale: 1.5,
+      scale: 1.65,
       alpha: 0,
-      duration: 340,
+      duration: 360,
       ease: 'Cubic.easeOut',
       onComplete: () => ring.destroy(),
     });
@@ -511,33 +707,63 @@ export class StageScene extends Phaser.Scene {
   }): void {
     const visual = this.encounterVisuals.get(params.encounterId);
     if (!visual) {
+      this.hideTargetRings();
       params.onComplete();
       return;
     }
 
     visual.solved = true;
-    this.player.setTexture('koto-cast');
+    if (this.textures.exists('art-player-hero')) {
+      this.player.setAngle(this.player.flipX ? 8 : -8);
+      this.tweens.add({
+        targets: this.player,
+        scaleY: 0.46,
+        scaleX: 0.39,
+        yoyo: true,
+        duration: 180,
+      });
+    } else {
+      this.player.setTexture('koto-cast');
+    }
 
     const startX = this.player.x + (this.player.flipX ? -22 : 22);
     const startY = this.player.y - 12;
     const targetX = visual.sprite.x;
     const targetY = visual.sprite.y;
 
-    // Brief brush-tip cast flash
-    this.spawnSparkleBurst(startX, startY - 6, 6);
+    // 1. Additive luminous cast charge bloom at Koto's calligraphy brush tip
+    const castFlare = this.add
+      .image(startX, startY - 6, 'fx-bloom-burst')
+      .setScale(0.2)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(22);
+    this.tweens.add({
+      targets: castFlare,
+      scale: 0.65,
+      alpha: 0,
+      duration: 240,
+      onComplete: () => castFlare.destroy(),
+    });
 
-    const orb = this.add.image(startX, startY, 'fx-magic-orb').setScale(0.55).setDepth(20);
+    // 2. Luminous additive Calligraphy Magic Orb + sparkling trail
+    const orb = this.add
+      .image(startX, startY, 'fx-magic-orb')
+      .setScale(0.6)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(22);
+
     let trail: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
     if (!this.reducedMotion) {
       trail = this.add.particles(0, 0, 'fx-sparkle', {
         follow: orb,
-        speed: { min: 10, max: 35 },
-        scale: { start: 0.42, end: 0 },
-        alpha: { start: 0.95, end: 0 },
-        lifespan: 240,
-        frequency: 24,
+        speed: { min: 15, max: 50 },
+        scale: { start: 0.5, end: 0 },
+        alpha: { start: 1, end: 0 },
+        blendMode: 'ADD',
+        lifespan: 280,
+        frequency: 18,
       });
-      trail.setDepth(19);
+      trail.setDepth(21);
     }
 
     const duration = this.reducedMotion ? 120 : 270;
@@ -546,38 +772,83 @@ export class StageScene extends Phaser.Scene {
       targets: orb,
       x: targetX,
       y: targetY,
-      scale: { from: 0.45, to: 1.05 },
+      scale: { from: 0.5, to: 1.25 },
       duration,
       ease: 'Cubic.easeIn',
       onComplete: () => {
         orb.destroy();
         if (trail) {
           trail.stop();
-          this.time.delayedCall(280, () => trail?.destroy());
+          this.time.delayedCall(300, () => trail?.destroy());
         }
 
-        // Impact shockwave + dual sakura & golden sparkle burst + crisp micro shake
-        this.spawnShockwave(targetX, targetY);
-        this.spawnSparkleBurst(targetX, targetY, params.comboBonus > 0 ? 22 : 16);
+        // 3. Shatter Arcane Target Rings outward in additive bloom!
+        if (this.targetRingOuter && this.targetRingInner && !this.reducedMotion) {
+          this.tweens.add({
+            targets: [this.targetRingOuter, this.targetRingInner],
+            scale: 1.35,
+            alpha: 0,
+            duration: 260,
+            ease: 'Cubic.easeOut',
+            onComplete: () => this.hideTargetRings(),
+          });
+        } else {
+          this.hideTargetRings();
+        }
+
+        // 4. Blazing additive bloom flash + calligraphy slash arc + double shockwave + sparkle burst
+        const bloom = this.add
+          .image(targetX, targetY, 'fx-bloom-burst')
+          .setScale(0.35)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(29);
+        this.tweens.add({
+          targets: bloom,
+          scale: params.comboBonus > 0 ? 1.55 : 1.2,
+          alpha: 0,
+          duration: 380,
+          ease: 'Cubic.easeOut',
+          onComplete: () => bloom.destroy(),
+        });
+
         if (!this.reducedMotion) {
-          this.cameras.main.shake(110, params.comboBonus > 0 ? 0.005 : 0.003);
+          const slash = this.add
+            .image(targetX, targetY, 'fx-slash-arc')
+            .setScale(0.5)
+            .setRotation(-0.4)
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setDepth(29);
+          this.tweens.add({
+            targets: slash,
+            scale: 1.15,
+            rotation: 0.7,
+            alpha: 0,
+            duration: 300,
+            ease: 'Quad.easeOut',
+            onComplete: () => slash.destroy(),
+          });
         }
 
-        // Extra celebratory aura around Koto on 3-combo milestone!
+        this.spawnShockwave(targetX, targetY);
+        this.spawnSparkleBurst(targetX, targetY, params.comboBonus > 0 ? 24 : 18);
+        if (!this.reducedMotion) {
+          this.cameras.main.shake(120, params.comboBonus > 0 ? 0.0055 : 0.0032);
+        }
+
         if (params.comboBonus > 0) {
-          this.spawnSparkleBurst(this.player.x, this.player.y - 16, 12);
+          this.spawnSparkleBurst(this.player.x, this.player.y - 16, 14);
         }
 
-        // Floating reward text
-        const bonusTxt = params.comboBonus > 0 ? `\nCOMBO +${params.comboBonus}!` : '';
+        // Floating reward callout
+        const bonusTxt = params.comboBonus > 0 ? `\n✦ COMBO +${params.comboBonus}!` : '';
         const popup = this.add
           .text(
             targetX,
-            targetY - 42,
+            targetY - 46,
             `${params.surface} = ${params.romaji}\n+${params.points}${bonusTxt}`,
             {
               fontFamily: '"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif',
-              fontSize: '21px',
+              fontSize: '22px',
               fontStyle: 'bold',
               align: 'center',
               color: params.comboBonus > 0 ? '#fde047' : '#ffffff',
@@ -586,11 +857,11 @@ export class StageScene extends Phaser.Scene {
             },
           )
           .setOrigin(0.5)
-          .setDepth(30);
+          .setDepth(32);
 
         this.tweens.add({
           targets: popup,
-          y: targetY - 106,
+          y: targetY - 112,
           alpha: 0,
           duration: 1150,
           ease: 'Cubic.easeOut',
@@ -599,6 +870,7 @@ export class StageScene extends Phaser.Scene {
 
         visual.badgeBg.setVisible(false);
         visual.badgeText.setVisible(false);
+        visual.ghostAura?.setVisible(false);
 
         if (visual.def.kind === 'gate') {
           if (visual.def.gimmickType === 'bridge') {
@@ -618,22 +890,21 @@ export class StageScene extends Phaser.Scene {
             }
           }
           this.time.delayedCall(250, () => {
-            this.player.setTexture('koto-idle');
+            this.resetPlayerPose();
             params.onComplete();
           });
         } else {
-          // Playful spin-launch pop defeat animation
           this.tweens.add({
             targets: visual.sprite,
             alpha: 0,
-            scale: 0.85,
-            y: visual.sprite.y - 34,
+            scale: 0.9,
+            y: visual.sprite.y - 38,
             angle: this.reducedMotion ? 0 : 28,
-            duration: this.reducedMotion ? 120 : 310,
+            duration: this.reducedMotion ? 120 : 320,
             ease: 'Back.easeIn',
             onComplete: () => {
               visual.sprite.setVisible(false);
-              this.player.setTexture('koto-idle');
+              this.resetPlayerPose();
               params.onComplete();
             },
           });
@@ -643,7 +914,12 @@ export class StageScene extends Phaser.Scene {
   }
 
   public playWrongAnimation(encounterId: string): void {
-    this.player.setTexture('koto-hurt');
+    if (this.textures.exists('art-player-hero')) {
+      this.player.setTint(0xf2b2aa);
+      this.player.setAngle(this.player.flipX ? -10 : 10);
+    } else {
+      this.player.setTexture('koto-hurt');
+    }
     if (!this.reducedMotion) {
       this.cameras.main.shake(150, 0.004);
     }
@@ -658,55 +934,86 @@ export class StageScene extends Phaser.Scene {
     }
     this.time.delayedCall(340, () => {
       if (this.player && this.sys.isActive()) {
-        this.player.setTexture('koto-idle');
+        this.resetPlayerPose();
       }
     });
+  }
+
+  private resetPlayerPose(): void {
+    if (!this.player) return;
+    this.player.clearTint();
+    this.player.setAngle(0);
+    if (this.textures.exists('art-player-hero')) {
+      this.player.setTexture('art-player-hero');
+      this.player.setScale(0.42);
+    } else {
+      this.player.setTexture('koto-idle');
+      this.player.setScale(0.5);
+    }
   }
 
   public playGoalCelebration(): void {
     const goal = this.initData.stage.goal;
     if (!goal) return;
     this.spawnShockwave(goal.x, goal.y - 90);
-    this.spawnSparkleBurst(goal.x, goal.y - 90, 20);
+    this.spawnSparkleBurst(goal.x, goal.y - 90, 22);
     if (!this.reducedMotion) {
-      this.time.delayedCall(200, () => this.spawnSparkleBurst(goal.x - 50, goal.y - 125, 16));
-      this.time.delayedCall(380, () => this.spawnSparkleBurst(goal.x + 50, goal.y - 115, 16));
+      this.time.delayedCall(200, () => this.spawnSparkleBurst(goal.x - 50, goal.y - 125, 18));
+      this.time.delayedCall(380, () => this.spawnSparkleBurst(goal.x + 50, goal.y - 115, 18));
     }
   }
 
   private spawnSparkleBurst(x: number, y: number, count = 14): void {
     const n = this.reducedMotion ? Math.min(4, count) : count;
     const emitter = this.add.particles(x, y, 'fx-sparkle', {
-      speed: { min: 50, max: 185 },
+      speed: { min: 55, max: 205 },
       angle: { min: 0, max: 360 },
-      scale: { start: 0.6, end: 0 },
+      scale: { start: 0.65, end: 0 },
       alpha: { start: 1, end: 0 },
-      lifespan: 540,
+      blendMode: 'ADD',
+      lifespan: 580,
       emitting: false,
     });
     emitter.setDepth(28);
     emitter.explode(n);
-    this.time.delayedCall(600, () => emitter.destroy());
+    this.time.delayedCall(640, () => emitter.destroy());
   }
 
   public update(time: number, delta: number): void {
-    // Multi-layer Parallax Scroll
+    // Multi-layer Parallax + Foreground 2.5D depth (1.28x!)
     const camX = this.cameras.main.scrollX;
-    this.cloudsLayer.tilePositionX = camX * 0.1 + time * 0.008;
-    this.mountainsLayer.tilePositionX = camX * 0.22;
-    this.hillsLayer.tilePositionX = camX * 0.48;
+    this.giantTreesLayer.tilePositionX = camX * 0.34;
+    this.midHillsLayer.tilePositionX = camX * 0.56;
+    this.fgSilhouetteLayer.tilePositionX = camX * 1.28;
 
-    // Alive world animations (monster gentle patrol + hover, coins & scrolls shimmer)
+    // Gentle sunlit god-ray shimmer
+    if (!this.reducedMotion) {
+      this.godRaysLayer.setAlpha(0.65 + Math.sin(time * 0.0012) * 0.14);
+    }
+
+    // Counter-rotating luminous Arcane Magic Target Rings during encounter!
+    if (this.targetRingOuter?.visible && this.targetRingInner?.visible && !this.reducedMotion) {
+      this.targetRingOuter.rotation += delta * 0.0014;
+      this.targetRingInner.rotation -= delta * 0.0022;
+    }
+
+    // Alive world animations (monster patrol + ghost pulse + collectibles)
     if (!this.reducedMotion) {
       for (const visual of this.encounterVisuals.values()) {
-        if (!visual.solved && visual.def.kind === 'enemy' && !this.movementFrozen) {
-          const offsetX = Math.sin(time * 0.0018 + visual.index * 1.7) * 14;
-          const offsetY = Math.sin(time * 0.0048 + visual.index) * 4;
-          visual.sprite.x = visual.baseX + offsetX;
-          visual.sprite.y = visual.baseY + offsetY;
-          const badgeY = visual.baseY - 56 + offsetY * 0.6;
-          visual.badgeBg.setPosition(offsetX, offsetY * 0.6);
-          visual.badgeText.setPosition(visual.baseX + offsetX, badgeY);
+        if (!visual.solved && visual.def.kind === 'enemy') {
+          if (!this.movementFrozen) {
+            const offsetX = Math.sin(time * 0.0018 + visual.index * 1.7) * 14;
+            const offsetY = Math.sin(time * 0.0048 + visual.index) * 4;
+            visual.sprite.x = visual.baseX + offsetX;
+            visual.sprite.y = visual.baseY + offsetY;
+            const badgeY = visual.baseY - 56 + offsetY * 0.6;
+            visual.badgeBg.setPosition(offsetX, offsetY * 0.6);
+            visual.badgeText.setPosition(visual.baseX + offsetX, badgeY);
+          }
+          if (visual.isGhost && visual.ghostAura) {
+            visual.ghostAura.setPosition(visual.sprite.x, visual.sprite.y);
+            visual.ghostAura.setAlpha(0.45 + Math.sin(time * 0.005) * 0.2);
+          }
         }
       }
       let cIdx = 0;
@@ -726,7 +1033,6 @@ export class StageScene extends Phaser.Scene {
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const onFloor = body.blocked.down;
 
-    // Landing dust puff + subtle squash feel
     if (onFloor && !this.wasOnFloor) {
       this.spawnDustPuff(this.player.x, this.player.y + 24, 5);
     }
@@ -784,12 +1090,11 @@ export class StageScene extends Phaser.Scene {
       this.initData.callbacks.onJumpSound();
     }
 
-    // Variable jump height (short hop when releasing jump early, Mario-style)
     if (!jumpHeld && body.velocity.y < -260) {
       body.setVelocityY(body.velocity.y * 0.88);
     }
 
-    // Bouncy Festival Taiko Drum Pads!
+    // Bouncy Festival Taiko Drum Pads
     for (const pad of this.bouncePads) {
       if (
         time > pad.cooldownUntil &&
@@ -799,7 +1104,7 @@ export class StageScene extends Phaser.Scene {
       ) {
         pad.cooldownUntil = time + 280;
         body.setVelocityY(pad.boostVelocity);
-        this.spawnSparkleBurst(pad.x, pad.y - 6, 8);
+        this.spawnSparkleBurst(pad.x, pad.y - 6, 10);
         this.initData.callbacks.onBounceSound();
         if (!this.reducedMotion) {
           this.tweens.add({
@@ -813,8 +1118,21 @@ export class StageScene extends Phaser.Scene {
       }
     }
 
-    // Player animation frame selection
-    if (!onFloor) {
+    // Player animation frames / procedural squash-and-stretch motion
+    if (this.textures.exists('art-player-hero')) {
+      if (!onFloor) {
+        this.player.setScale(0.39, 0.45);
+        this.player.setAngle(this.player.flipX ? -6 : 6);
+      } else if (Math.abs(body.velocity.x) > 10) {
+        const stride = Math.sin(time * 0.018);
+        this.player.setScale(0.42 + Math.abs(stride) * 0.015, 0.42 - Math.abs(stride) * 0.02);
+        this.player.setAngle(stride * 4.5);
+      } else {
+        const breath = Math.sin(time * 0.004) * 0.012;
+        this.player.setScale(0.42 - breath * 0.5, 0.42 + breath);
+        this.player.setAngle(0);
+      }
+    } else if (!onFloor) {
       this.player.setTexture('koto-jump');
     } else if (Math.abs(body.velocity.x) > 10) {
       this.walkAnimTimer += delta;
@@ -847,11 +1165,11 @@ export class StageScene extends Phaser.Scene {
       }
     }
 
-    // Collectible pickup (Coins & Secret Word Scrolls)
+    // Collectible pickup
     for (const [id, item] of this.collectibles.entries()) {
       const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, item.sprite.x, item.sprite.y);
       if (dist < 40) {
-        this.spawnSparkleBurst(item.sprite.x, item.sprite.y, item.kind === 'scroll' ? 16 : 8);
+        this.spawnSparkleBurst(item.sprite.x, item.sprite.y, item.kind === 'scroll' ? 18 : 8);
         if (item.kind === 'scroll') {
           this.spawnShockwave(item.sprite.x, item.sprite.y);
         }
@@ -861,7 +1179,7 @@ export class StageScene extends Phaser.Scene {
       }
     }
 
-    // Encounter trigger check (160px per spec, grounded so jumps over pits aren't interrupted mid-air)
+    // Encounter trigger check (grounded only)
     if (onFloor) {
       for (const visual of this.encounterVisuals.values()) {
         if (visual.solved) continue;

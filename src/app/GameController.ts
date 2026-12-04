@@ -60,6 +60,7 @@ export class GameController {
 
   private state: GameState = 'BOOT';
   private stateBeforePause: GameState = 'PLAYING';
+  private selectedMapStageId = 'stage-1-1';
   private session: StageSession | null = null;
   private phaserGame: Phaser.Game | null = null;
   private activeStageScene: StageScene | null = null;
@@ -80,7 +81,7 @@ export class GameController {
   private readonly viewGame = getEl<HTMLElement>('view-game');
   private readonly phaserContainer = getEl<HTMLElement>('phaser-container');
 
-  private readonly hudStats = getEl<HTMLElement>('hud-stats');
+  // Floating Fantasy HUD References
   private readonly hudHearts = getEl<HTMLElement>('hud-hearts');
   private readonly hudHpText = getEl<HTMLElement>('hud-hp-text');
   private readonly hudStageName = getEl<HTMLElement>('hud-stage-name');
@@ -92,8 +93,18 @@ export class GameController {
 
   private readonly btnPause = getEl<HTMLButtonElement>('btn-pause');
   private readonly btnContinue = getEl<HTMLButtonElement>('btn-home-continue');
-  private readonly stageGrid = getEl<HTMLUListElement>('stage-grid');
 
+  // Adventure Overworld Map References
+  private readonly mapNodesContainer = getEl<HTMLElement>('stage-map-nodes');
+  private readonly mapPathsSvg = document.getElementById('overworld-paths') as SVGSVGElement | null;
+  private readonly calloutStageNum = getEl<HTMLElement>('callout-stage-num');
+  private readonly calloutMedal = getEl<HTMLElement>('callout-medal');
+  private readonly calloutStageName = getEl<HTMLElement>('callout-stage-name');
+  private readonly calloutChars = getEl<HTMLElement>('callout-chars');
+  private readonly calloutModeDesc = getEl<HTMLElement>('callout-mode-desc');
+  private readonly btnMapEnterStage = getEl<HTMLButtonElement>('btn-map-enter-stage');
+
+  // Combat & Controls
   private readonly controlsBar = getEl<HTMLElement>('controls-bar');
   private readonly combatPanel = getEl<HTMLElement>('combat-panel');
   private readonly combatChar = getEl<HTMLElement>('combat-char');
@@ -128,7 +139,6 @@ export class GameController {
         this.checkpoint = persisted.checkpoint;
         this.settings = persisted.settings;
       } catch {
-        // Storage unavailable fallback: keep in-memory defaults without crashing
         this.progress = createInitialProgress();
         this.checkpoint = null;
         this.settings = DEFAULT_SETTINGS;
@@ -213,9 +223,17 @@ export class GameController {
       this.openCodex();
     });
 
-    // World select
+    // Overworld Map actions
     getEl<HTMLButtonElement>('btn-world-back').addEventListener('click', () => {
       this.showHome();
+    });
+
+    this.btnMapEnterStage.addEventListener('click', () => {
+      this.audio.unlock();
+      const stage = this.getStageById(this.selectedMapStageId);
+      if (stage && stage.playable) {
+        this.startStage(stage, false);
+      }
     });
 
     const modeRadios = document.querySelectorAll<HTMLInputElement>('input[name="play-mode"]');
@@ -223,6 +241,7 @@ export class GameController {
       radio.addEventListener('change', () => {
         if (radio.checked) {
           this.updateSettings({ playMode: radio.value as PlayMode });
+          this.renderMapCallout();
         }
       });
     });
@@ -239,7 +258,7 @@ export class GameController {
       this.useHint();
     });
 
-    // Touch buttons (pointer events support both touch & mouse testing)
+    // Touch controls
     this.bindHoldButton('btn-touch-left', (pressed) => {
       this.activeStageScene?.setVirtualInput({ left: pressed });
     });
@@ -352,7 +371,7 @@ export class GameController {
       this.dialogGameOver.returnValue = '';
     });
 
-    // Global keyboard shortcuts (1-4 choice selection, Esc pause)
+    // Keyboard shortcuts (1-4 choices, H hint, R replay audio, Esc pause)
     window.addEventListener('keydown', (e) => {
       if (this.anyDialogOpen()) return;
 
@@ -384,7 +403,7 @@ export class GameController {
       }
     });
 
-    // Auto-pause on tab hidden (docs/spec/game-design.md: 背景移行時停止)
+    // Auto-pause on tab hidden (docs/spec/game-design.md)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && (this.state === 'PLAYING' || this.state === 'ENCOUNTER')) {
         this.openPause();
@@ -468,8 +487,11 @@ export class GameController {
         el.textContent = this.i18n.t(key);
       }
     });
+    if (this.state === 'HOME') {
+      this.updateHomeProgressPill();
+    }
     if (this.state === 'WORLD_SELECT') {
-      this.renderStageGrid();
+      this.renderOverworldMap();
     }
     if (this.session) {
       this.updateHud();
@@ -494,7 +516,6 @@ export class GameController {
     this.viewHome.hidden = true;
     this.viewWorld.hidden = true;
     this.viewGame.hidden = true;
-    this.hudStats.hidden = true;
     this.btnPause.hidden = true;
   }
 
@@ -525,63 +546,128 @@ export class GameController {
     this.audio.stopBgm();
     this.state = 'WORLD_SELECT';
     this.hideAllViews();
-    this.renderStageGrid();
+    this.renderOverworldMap();
     this.viewWorld.hidden = false;
   }
 
-  private renderStageGrid(): void {
+  /**
+   * Priority 4: Renders interactive adventure nodes and winding SVG trail on world1-map.jpg
+   */
+  private renderOverworldMap(): void {
     if (!this.content) return;
     const world = this.content.stagePack.worlds[0];
     if (!world) return;
 
-    this.stageGrid.innerHTML = '';
-    for (const stage of world.stages) {
-      const record = this.progress.stageRecords[stage.id];
-      const li = document.createElement('li');
-      li.className = `stage-tile ${stage.playable ? 'stage-tile--playable' : 'stage-tile--locked'}`;
+    this.mapNodesContainer.innerHTML = '';
 
-      const top = document.createElement('div');
-      top.className = 'stage-tile__top';
+    // Draw winding dashed golden adventure path connecting nodes 1-1 -> 1-10
+    if (this.mapPathsSvg) {
+      const points = world.stages
+        .map((s) => s.mapPos)
+        .filter((p): p is { readonly x: number; readonly y: number } => p !== undefined);
 
-      const num = document.createElement('span');
-      num.className = 'stage-tile__num';
-      num.textContent = `1-${stage.stageNumber}${stage.isBossStage ? ` · ${this.i18n.t('stage.boss')}` : ''}`;
-      top.appendChild(num);
-
-      if (record?.bestMedal) {
-        const medal = document.createElement('span');
-        medal.className = 'stage-tile__medal';
-        medal.textContent =
-          record.bestMedal === 'gold' ? '★ GOLD' : record.bestMedal === 'silver' ? '★ SILVER' : '★ BRONZE';
-        top.appendChild(medal);
+      if (points.length >= 2) {
+        let d = `M ${points[0]!.x} ${points[0]!.y}`;
+        for (let i = 1; i < points.length; i += 1) {
+          const prev = points[i - 1]!;
+          const curr = points[i]!;
+          const midX = (prev.x + curr.x) / 2;
+          const midY = (prev.y + curr.y) / 2 - 2.2;
+          d += ` Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${curr.x} ${curr.y}`;
+        }
+        this.mapPathsSvg.innerHTML = `
+          <path d="${d}" fill="none" stroke="rgba(31,36,48,0.55)" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="2.4 2" />
+          <path d="${d}" fill="none" stroke="#f2d79a" stroke-width="0.75" stroke-linecap="round" stroke-dasharray="2.4 2" />
+        `;
       }
-
-      const title = document.createElement('h2');
-      title.className = 'stage-tile__name';
-      title.textContent = this.i18n.t(stage.nameKey);
-
-      const chars = document.createElement('div');
-      chars.className = 'stage-tile__chars';
-      chars.lang = 'ja';
-      chars.textContent = stage.charactersPreview.join(' ');
-
-      const actionBtn = document.createElement('button');
-      actionBtn.type = 'button';
-      actionBtn.className = stage.playable ? 'btn btn--primary btn--small' : 'btn btn--ghost btn--small';
-      actionBtn.disabled = !stage.playable;
-      actionBtn.textContent = stage.playable
-        ? this.i18n.t('nav.playStage')
-        : this.i18n.t('stage.locked');
-      if (stage.playable) {
-        actionBtn.addEventListener('click', () => {
-          this.audio.unlock();
-          this.startStage(stage, false);
-        });
-      }
-
-      li.append(top, title, chars, actionBtn);
-      this.stageGrid.appendChild(li);
     }
+
+    for (const stage of world.stages) {
+      const pos = stage.mapPos ?? { x: 10 + stage.stageNumber * 8, y: 50 };
+      const record = this.progress.stageRecords[stage.id];
+      const isSelected = stage.id === this.selectedMapStageId;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'listitem');
+      btn.dataset['stageId'] = stage.id;
+      btn.style.left = `${pos.x}%`;
+      btn.style.top = `${pos.y}%`;
+
+      const classes = ['map-node'];
+      if (stage.playable) classes.push('map-node--playable');
+      else classes.push('map-node--locked');
+      if (stage.isBossStage) classes.push('map-node--boss');
+      if (isSelected) classes.push('map-node--selected');
+      btn.className = classes.join(' ');
+
+      btn.setAttribute(
+        'aria-label',
+        `${this.i18n.t(stage.nameKey)} (${stage.playable ? this.i18n.t('stage.playable') : this.i18n.t('stage.locked')})`,
+      );
+      btn.setAttribute('aria-current', isSelected ? 'true' : 'false');
+
+      btn.textContent = stage.isBossStage ? `★${stage.stageNumber}` : `1-${stage.stageNumber}`;
+
+      if (isSelected) {
+        const pointer = document.createElement('span');
+        pointer.className = 'map-node__pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.textContent = '▼';
+        btn.appendChild(pointer);
+      }
+
+      if (record?.cleared) {
+        const star = document.createElement('span');
+        star.className = 'map-node__star';
+        star.setAttribute('aria-hidden', 'true');
+        star.textContent = '★';
+        btn.appendChild(star);
+      }
+
+      btn.addEventListener('click', () => {
+        this.selectedMapStageId = stage.id;
+        this.renderOverworldMap();
+      });
+
+      this.mapNodesContainer.appendChild(btn);
+    }
+
+    this.renderMapCallout();
+  }
+
+  private renderMapCallout(): void {
+    const stage = this.getStageById(this.selectedMapStageId) ?? this.getStageById('stage-1-1');
+    if (!stage) return;
+
+    const record = this.progress.stageRecords[stage.id];
+    this.calloutStageNum.textContent = `STAGE 1-${stage.stageNumber}${stage.isBossStage ? ` · ${this.i18n.t('stage.boss')}` : ''}`;
+    this.calloutStageName.textContent = this.i18n.t(stage.nameKey);
+
+    if (record?.bestMedal) {
+      this.calloutMedal.hidden = false;
+      this.calloutMedal.textContent =
+        record.bestMedal === 'gold'
+          ? `★ GOLD (${record.bestScore})`
+          : record.bestMedal === 'silver'
+            ? `★ SILVER (${record.bestScore})`
+            : `★ BRONZE (${record.bestScore})`;
+    } else {
+      this.calloutMedal.hidden = true;
+    }
+
+    this.calloutChars.innerHTML = '';
+    for (const ch of stage.charactersPreview) {
+      const sp = document.createElement('span');
+      sp.textContent = ch;
+      this.calloutChars.appendChild(sp);
+    }
+
+    this.calloutModeDesc.textContent = this.i18n.t(`mode.${this.settings.playMode}.desc`);
+    this.btnMapEnterStage.disabled = !stage.playable;
+    this.btnMapEnterStage.textContent = stage.playable
+      ? this.i18n.t('nav.playStage')
+      : this.i18n.t('stage.locked');
   }
 
   private openSettings(): void {
@@ -680,7 +766,6 @@ export class GameController {
     this.answerBusy = false;
     this.hideAllViews();
     this.viewGame.hidden = false;
-    this.hudStats.hidden = false;
     this.btnPause.hidden = false;
     this.controlsBar.hidden = false;
     this.combatPanel.hidden = true;
@@ -748,7 +833,6 @@ export class GameController {
 
     this.phaserGame = createPhaserGame(this.phaserContainer, initData, (scene) => {
       this.activeStageScene = scene;
-      // If resuming mid-encounter, immediately restore the exact saved question & choices (T08)
       const restoredQ = this.session?.getActiveQuestion();
       if (restoredQ) {
         scene.setMovementFrozen(true);
@@ -772,7 +856,9 @@ export class GameController {
     if (!this.session) return;
     const hp = this.session.getHp();
     const isPractice = this.session.playMode === 'practice';
-    this.hudHearts.textContent = isPractice ? '∞' : '♥'.repeat(hp) + '♡'.repeat(Math.max(0, INITIAL_HP - hp));
+    this.hudHearts.textContent = isPractice
+      ? '∞'
+      : '♥'.repeat(hp) + '♡'.repeat(Math.max(0, INITIAL_HP - hp));
     this.hudHpText.textContent = isPractice ? this.i18n.t('mode.practice') : `${hp}/${INITIAL_HP}`;
     this.hudStageName.textContent = this.i18n.t(this.session.stage.nameKey);
     this.hudProgress.textContent = `${this.i18n.t('hud.progress')} ${this.session.getSolvedCount()}/${this.session.getTotalEncounters()}`;
@@ -816,8 +902,6 @@ export class GameController {
 
     this.renderChoiceButtons(question);
     this.startChallengeTimerIfNeeded();
-
-    // Speak character gently when encountering
     this.audio.speakJapanese(question.surface);
   }
 
@@ -933,7 +1017,6 @@ export class GameController {
     this.stopChallengeTimer();
     this.state = 'FEEDBACK';
 
-    // Update mastery & persist atomically
     if (result.attemptRecord) {
       const localDate = getLocalDateString(now);
       this.progress = applyAttemptToProgress(this.progress, result.attemptRecord, localDate);
@@ -967,7 +1050,6 @@ export class GameController {
 
     this.updateHud();
 
-    // Disable choice buttons during feedback lock (500ms+)
     const buttons = this.choiceGrid.querySelectorAll<HTMLButtonElement>('.choice-btn');
     buttons.forEach((b) => {
       b.disabled = true;
@@ -1054,7 +1136,6 @@ export class GameController {
           this.dialogGameOver.showModal();
         }, 650);
       } else {
-        // Retry same question after 550ms lock
         window.setTimeout(() => {
           if (this.state !== 'FEEDBACK') return;
           this.state = 'ENCOUNTER';
@@ -1192,7 +1273,10 @@ export class GameController {
   }
 
   private exitToHome(): void {
-    if (this.session && (this.state === 'PLAYING' || this.state === 'ENCOUNTER' || this.state === 'PAUSED')) {
+    if (
+      this.session &&
+      (this.state === 'PLAYING' || this.state === 'ENCOUNTER' || this.state === 'PAUSED')
+    ) {
       this.persistCurrentCheckpoint();
     }
     this.showHome();

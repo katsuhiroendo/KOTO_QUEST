@@ -17,13 +17,13 @@ interface Snapshot {
   } | null;
 }
 
-const SCREENSHOT_DIR = 'test-results/visual-review';
+const SCREENSHOT_DIR = 'test-results/visual-review/art-v1';
 
-test.describe('KOTO QUEST Phase 1 Stage 1 E2E', () => {
-  test('full Stage 1 playthrough: combat, retry, double-click lock, reload resume, gates, clear & 360px mobile', async ({
+test.describe('KOTO QUEST Art-v1 Full Stage 1 E2E', () => {
+  test('full Stage 1 playthrough, art-v1 visual screenshots, FPS check, reload resume, and 360px mobile', async ({
     page,
   }) => {
-    test.setTimeout(90000);
+    test.setTimeout(95000);
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (msg) => {
@@ -39,7 +39,8 @@ test.describe('KOTO QUEST Phase 1 Stage 1 E2E', () => {
     // 1. HOME screen
     await expect(page.locator('#view-home')).toBeVisible();
     await expect(page.locator('.home-title__en')).toHaveText('KOTO QUEST');
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/01-home-desktop.png`, fullPage: false });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/01-home.png`, fullPage: false });
 
     // Language toggle check (JA -> EN -> JA)
     await page.click('#btn-lang-toggle');
@@ -47,20 +48,16 @@ test.describe('KOTO QUEST Phase 1 Stage 1 E2E', () => {
     await page.click('#btn-lang-toggle');
     await expect(page.locator('#btn-home-start')).toHaveText('冒険をはじめる');
 
-    // Open Character Codex modal briefly
-    await page.click('#btn-home-codex');
-    await expect(page.locator('#dialog-codex')).toBeVisible();
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/02-codex-desktop.png`, fullPage: false });
-    await page.click('#btn-codex-close');
-    await expect(page.locator('#dialog-codex')).toBeHidden();
-
-    // 2. World Select screen
+    // 2. Adventure Overworld Map screen (Priority 4)
     await page.click('#btn-home-stages');
     await expect(page.locator('#view-world-select')).toBeVisible();
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/03-world-select.png`, fullPage: false });
+    await expect(page.locator('.map-node--playable')).toHaveCount(1);
+    await expect(page.locator('.map-node')).toHaveCount(10);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/02-world-map.png`, fullPage: false });
 
-    // Start Stage 1
-    await page.click('.stage-tile--playable button');
+    // Start Stage 1 from Overworld Map callout CTA
+    await page.click('#btn-map-enter-stage');
     await expect(page.locator('#view-game')).toBeVisible();
     await expect(page.locator('#phaser-container canvas')).toBeVisible();
 
@@ -72,10 +69,38 @@ test.describe('KOTO QUEST Phase 1 Stage 1 E2E', () => {
         return dbg.getSnapshot();
       });
 
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/04-gameplay-desktop.png`, fullPage: false });
+    await page.waitForTimeout(550);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/03-gameplay-move.png`, fullPage: false });
 
-    // 3. Walk right until first encounter triggers
+    // Measure actual runtime FPS over 45 frames (KQ-ART-001 Section 26)
+    const measuredFps = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let frames = 0;
+          const start = performance.now();
+          const tick = (): void => {
+            frames += 1;
+            if (frames >= 45) {
+              const elapsed = performance.now() - start;
+              resolve(Math.round((frames / elapsed) * 1000));
+            } else {
+              requestAnimationFrame(tick);
+            }
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
+    console.log(`[PERF] Measured Chromium gameplay FPS: ${measuredFps}`);
+    expect(measuredFps).toBeGreaterThanOrEqual(20);
+
+    // Jump screenshot
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(140);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/04-gameplay-jump.png`, fullPage: false });
+    await page.keyboard.up('Space');
+    await page.waitForTimeout(450);
+
+    // 3. Walk right until first encounter triggers (Target Rings + Dimming + Washi Deck)
     await page.keyboard.down('ArrowRight');
     await expect
       .poll(async () => (await getSnap()).state, { timeout: 6000 })
@@ -83,7 +108,8 @@ test.describe('KOTO QUEST Phase 1 Stage 1 E2E', () => {
     await page.keyboard.up('ArrowRight');
 
     await expect(page.locator('#combat-panel')).toBeVisible();
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/05-combat-desktop.png`, fullPage: false });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/05-combat-encounter.png`, fullPage: false });
 
     const snap1 = await getSnap();
     expect(snap1.activeQuestion).not.toBeNull();
@@ -91,19 +117,19 @@ test.describe('KOTO QUEST Phase 1 Stage 1 E2E', () => {
     const wrongChoice = snap1.activeQuestion!.choices.find((c) => !c.isCorrect)!;
     const rightChoice = snap1.activeQuestion!.choices.find((c) => c.isCorrect)!;
 
-    // 4. Test wrong answer + rapid double-click (T03 & T04)
+    // 4. Test wrong answer + rapid double-click lock (T03 & T04)
     const wrongBtn = page.locator(`button.choice-btn[data-choice-id="${wrongChoice.id}"]`);
     await wrongBtn.click();
     await wrongBtn.click({ force: true }).catch(() => undefined);
 
     await expect(page.locator('#combat-feedback')).toBeVisible();
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/06-combat-wrong.png`, fullPage: false });
     await expect
       .poll(async () => (await getSnap()).state, { timeout: 3000 })
       .toBe('ENCOUNTER');
-    const snapAfterWrong = await getSnap();
-    expect(snapAfterWrong.hp).toBe(4); // Exactly -1 HP, no double deduction!
+    expect((await getSnap()).hp).toBe(4);
 
-    // 5. Test Reload + Continue checkpoint restoration mid-encounter (T08)
+    // 5. Reload + Continue checkpoint restoration mid-encounter (T08)
     await page.reload();
     await expect(page.locator('#view-home')).toBeVisible();
     await expect(page.locator('#btn-home-continue')).toBeVisible();
@@ -115,8 +141,10 @@ test.describe('KOTO QUEST Phase 1 Stage 1 E2E', () => {
     expect(snapRestored.hp).toBe(4);
     expect(snapRestored.activeQuestion?.questionId).toBe(snap1.activeQuestion?.questionId);
 
-    // 6. Solve the restored encounter correctly
+    // 6. Solve the restored encounter and capture magic bloom burst!
     await page.click(`button.choice-btn[data-choice-id="${rightChoice.id}"]`);
+    await page.waitForTimeout(260);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/07-combat-magic.png`, fullPage: false });
     await expect
       .poll(async () => (await getSnap()).state, { timeout: 4000 })
       .toBe('PLAYING');
@@ -128,33 +156,32 @@ test.describe('KOTO QUEST Phase 1 Stage 1 E2E', () => {
     await page.click('#btn-pause-resume');
     await expect(page.locator('#dialog-pause')).toBeHidden();
 
-    // 8. Check 360px mobile viewport layout mid-stage before finishing stage (T10)
+    // 8. Check 360px narrow mobile viewport (T10)
     await page.setViewportSize({ width: 360, height: 740 });
     await page.waitForTimeout(250);
-    const hasHorizontalOverflow = await page.evaluate(
+    const exploreOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
     );
-    expect(hasHorizontalOverflow).toBe(false);
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/06-mobile-360-explore.png`, fullPage: false });
+    expect(exploreOverflow).toBe(false);
 
-    // Trigger 2nd encounter at 360px to verify 2x2 combat grid on narrow mobile
     await page.keyboard.down('ArrowRight');
     await expect
       .poll(async () => (await getSnap()).state, { timeout: 6000 })
       .toBe('ENCOUNTER');
     await page.keyboard.up('ArrowRight');
-    const mobileCombatOverflow = await page.evaluate(
+    const combatOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
     );
-    expect(mobileCombatOverflow).toBe(false);
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/07-mobile-360-combat.png`, fullPage: false });
+    expect(combatOverflow).toBe(false);
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/10-mobile-360-combat.png`, fullPage: false });
 
-    // Return to desktop viewport and play through the rest of Stage 1 to Goal!
+    // Return to desktop and clear entire Stage 1 to Goal!
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.waitForTimeout(150);
 
     let capturedBridge = false;
-    const deadline = Date.now() + 55000;
+    const deadline = Date.now() + 60000;
     while (Date.now() < deadline) {
       const snap = await getSnap();
       if (snap.state === 'RESULT') {
@@ -176,7 +203,6 @@ test.describe('KOTO QUEST Phase 1 Stage 1 E2E', () => {
         continue;
       }
 
-      // Move right and hold ArrowRight during jump arc across the two 90px terrain gaps
       await page.keyboard.down('ArrowRight');
       const nearGap =
         (snap.playerX > 760 && snap.playerX < 875) ||

@@ -11,287 +11,276 @@
   </head>
   <body>
     <div id="app" class="app-shell">
-      <!-- Top HUD Bar (56px when playing, compact nav on menus) -->
-      <header class="top-bar" id="top-bar">
-        <div class="top-bar__left">
-          <button
-            type="button"
-            class="brand-btn"
-            id="btn-brand-home"
-            aria-label="KOTO QUEST Home"
-          >
-            <span class="brand-crest" aria-hidden="true">言</span>
-            <span class="brand-name">KOTO QUEST</span>
-          </button>
-
-          <div class="hud-stats" id="hud-stats" hidden>
-            <div class="hud-chip hud-hp" id="hud-hp" aria-label="HP">
-              <span class="hud-hearts" id="hud-hearts" aria-hidden="true"></span>
-              <span class="hud-hp-num" id="hud-hp-text">5/5</span>
-            </div>
-            <div class="hud-chip hud-stage" id="hud-stage-name"></div>
-            <div class="hud-chip hud-progress" id="hud-progress"></div>
-            <div class="hud-chip hud-scrolls" id="hud-scrolls"></div>
-            <div class="hud-chip hud-score">
-              <span data-i18n="hud.score">スコア</span>
-              <strong id="hud-score-value">0</strong>
-            </div>
-            <div class="hud-chip hud-combo" id="hud-combo-wrap" hidden>
-              <strong id="hud-combo-value">0</strong>
-              <span data-i18n="hud.combo">コンボ</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="top-bar__right">
-          <button
-            type="button"
-            class="icon-btn"
-            id="btn-lang-toggle"
-            aria-label="Switch language JA/EN"
-          >
-            JA / EN
-          </button>
-          <button
-            type="button"
-            class="icon-btn"
-            id="btn-open-settings"
-            data-i18n="nav.settings"
-          >
-            設定
-          </button>
-          <button
-            type="button"
-            class="icon-btn icon-btn--accent"
-            id="btn-pause"
-            hidden
-            data-i18n="nav.pause"
-          >
-            一時停止
-          </button>
-        </div>
+      <!-- Minimal Floating Utility Corner (No Web-App Header Bar!) -->
+      <header class="floating-util" id="floating-util" aria-label="Quick utilities">
+        <button
+          type="button"
+          class="lacquer-btn"
+          id="btn-lang-toggle"
+          aria-label="Switch language JA/EN"
+        >
+          JA / EN
+        </button>
+        <button
+          type="button"
+          class="lacquer-btn"
+          id="btn-open-settings"
+          data-i18n="nav.settings"
+        >
+          設定
+        </button>
+        <button
+          type="button"
+          class="lacquer-btn lacquer-btn--gold"
+          id="btn-pause"
+          hidden
+          data-i18n="nav.pause"
+        >
+          一時停止
+        </button>
       </header>
 
-      <!-- Main Stage Area -->
       <main id="main-content" class="main-area">
-        <!-- Live Region for Screen Readers & Status Toasts -->
+        <!-- Screen Reader Live Region & Floating Toast -->
         <div id="sr-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
         <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
 
-        <!-- Loading / Error Banner -->
+        <!-- Error View -->
         <section id="view-error" class="screen-panel" hidden>
-          <div class="parchment-card parchment-card--narrow">
+          <div class="washi-panel washi-panel--narrow">
             <h1 data-i18n="error.loadTitle">教材データの読み込みに失敗しました</h1>
             <p id="error-message" class="muted-text"></p>
-            <div class="button-row">
-              <button type="button" class="btn btn--primary" id="btn-reload" data-i18n="error.reload">
-                再読み込み
-              </button>
-            </div>
+            <button type="button" class="btn btn--primary" id="btn-reload" data-i18n="error.reload">
+              再読み込み
+            </button>
           </div>
         </section>
 
-        <!-- HOME Screen -->
+        <!-- HOME Screen (Full-Bleed Illustrated Key Visual — Zero Web Card Box!) -->
         <section id="view-home" class="screen-panel home-screen" hidden>
-          <div class="home-backdrop" aria-hidden="true">
-            <svg class="home-scene-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice">
-              <defs>
-                <linearGradient id="homeSky" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#2563eb" />
-                  <stop offset="40%" stop-color="#38bdf8" />
-                  <stop offset="76%" stop-color="#bae6fd" />
-                  <stop offset="100%" stop-color="#fef3c7" />
-                </linearGradient>
-                <radialGradient id="homeSun" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#ffffff" />
-                  <stop offset="35%" stop-color="#fef9c3" stop-opacity="0.8" />
-                  <stop offset="100%" stop-color="#fde047" stop-opacity="0" />
-                </radialGradient>
-                <linearGradient id="homeHill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#69c456" />
-                  <stop offset="100%" stop-color="#2d7a3a" />
-                </linearGradient>
-              </defs>
-              <rect width="1280" height="720" fill="url(#homeSky)" />
-              <circle cx="1050" cy="125" r="150" fill="url(#homeSun)" />
-              <!-- Painted clouds -->
-              <g fill="#ffffff" fill-opacity="0.88">
-                <circle cx="190" cy="145" r="34" /><circle cx="230" cy="132" r="42" /><circle cx="275" cy="145" r="32" />
-                <circle cx="880" cy="165" r="28" /><circle cx="915" cy="154" r="36" /><circle cx="955" cy="166" r="26" />
-              </g>
-              <!-- Distant ridges & Snow-capped Peak -->
-              <path d="M0 540 Q210 420 420 510 Q640 430 890 505 Q1080 435 1280 520 L1280 720 L0 720 Z" fill="#93c5fd" opacity="0.6" />
-              <path d="M360 610 Q540 380 605 265 L675 265 Q740 380 920 610 Z" fill="#5278a8" />
-              <path d="M605 265 L675 265 L725 352 L680 332 L652 358 L624 330 L590 356 L555 348 Z" fill="#ffffff" />
-              <!-- Left Sakura Tree -->
-              <g transform="translate(80, 360)">
-                <path d="M72 250 Q82 180 80 115 L45 80 L58 72 L90 102 L126 74 L136 86 L104 118 Q106 180 118 250 Z" fill="#5b341e" />
-                <circle cx="48" cy="86" r="40" fill="#f472b6" />
-                <circle cx="136" cy="84" r="38" fill="#f472b6" />
-                <circle cx="92" cy="58" r="48" fill="#fbcfe8" />
-                <circle cx="62" cy="70" r="30" fill="#fce7f3" />
-                <circle cx="122" cy="68" r="30" fill="#fce7f3" />
-                <circle cx="96" cy="42" r="20" fill="#fff1f2" />
-              </g>
-              <!-- Right Torii Gate & Pagoda -->
-              <g transform="translate(1015, 425)">
-                <rect x="26" y="34" width="14" height="146" fill="#dc2626" />
-                <rect x="96" y="34" width="14" height="146" fill="#dc2626" />
-                <rect x="10" y="48" width="116" height="12" fill="#dc2626" />
-                <path d="M0 24 Q68 34 136 24 L131 38 Q68 45 5 38 Z" fill="#dc2626" />
-                <path d="M-2 19 Q68 29 138 19 L136 25 Q68 34 0 25 Z" fill="#0f172a" />
-                <rect x="58" y="38" width="20" height="24" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
-              </g>
-              <!-- Rolling Meadow Hills -->
-              <path d="M0 595 Q320 520 640 570 Q960 615 1280 545 L1280 720 L0 720 Z" fill="#4aa348" />
-              <path d="M0 625 Q420 555 840 610 Q1080 638 1280 595 L1280 720 L0 720 Z" fill="url(#homeHill)" />
-              <!-- Drifting Sakura Petals -->
-              <g fill="#fbcfe8">
-                <ellipse cx="290" cy="240" rx="8" ry="4" transform="rotate(24 290 240)" />
-                <ellipse cx="350" cy="310" rx="7" ry="3.5" transform="rotate(-18 350 310)" />
-                <ellipse cx="960" cy="270" rx="8" ry="4" transform="rotate(35 960 270)" />
-                <ellipse cx="1090" cy="330" rx="7" ry="3.5" transform="rotate(-25 1090 330)" />
-                <ellipse cx="220" cy="480" rx="6" ry="3" transform="rotate(15 220 480)" />
-              </g>
-            </svg>
+          <div class="home-hero-bg" aria-hidden="true">
+            <img src="./assets/art/backgrounds/world01/title-hero.webp" alt="" class="home-hero-img" />
+            <div class="home-vignette"></div>
+            <div class="home-petals">
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
           </div>
 
-          <div class="parchment-card home-card">
-            <div class="home-badge">WORLD 1 · HIRAGANA MEADOW</div>
-            <h1 class="home-title">
-              <span class="home-title__en">KOTO QUEST</span>
-              <span class="home-title__ja" data-i18n="app.subtitle">失われた文字の世界</span>
-            </h1>
-            <p class="home-tagline" data-i18n="app.tagline">
-              冒険の続きを楽しむために、日本語を覚えよう。
-            </p>
-            <p class="home-progress-pill" id="home-progress-pill" hidden></p>
-
-            <div class="home-preview-chars" aria-label="あ い う え お" lang="ja">
-              <span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>
+          <div class="home-overlay">
+            <div class="home-emblem">
+              <div class="home-crest-seal" aria-hidden="true">言</div>
+              <p class="home-world-tag">WORLD 1 · HIRAGANA MEADOW</p>
+              <h1 class="home-title">
+                <span class="home-title__en">KOTO QUEST</span>
+                <span class="home-title__ja" data-i18n="app.subtitle">失われた文字の世界</span>
+              </h1>
+              <p class="home-tagline" data-i18n="app.tagline">
+                冒険の続きを楽しむために、日本語を覚えよう。
+              </p>
+              <p class="home-progress-pill" id="home-progress-pill" hidden></p>
             </div>
 
-            <div class="home-actions">
-              <button type="button" class="btn btn--primary btn--lg" id="btn-home-start" data-i18n="nav.start">
+            <nav class="home-menu" aria-label="Title menu">
+              <button
+                type="button"
+                class="btn btn--hero-start"
+                id="btn-home-start"
+                data-i18n="nav.start"
+              >
                 冒険をはじめる
               </button>
               <button
                 type="button"
-                class="btn btn--gold btn--lg"
+                class="btn btn--hero-continue"
                 id="btn-home-continue"
                 hidden
                 data-i18n="nav.continue"
               >
                 つづきから
               </button>
-              <div class="home-sub-actions">
-                <button type="button" class="btn btn--secondary" id="btn-home-stages" data-i18n="nav.stages">
+              <div class="home-sub-row">
+                <button
+                  type="button"
+                  class="btn btn--washi-nav"
+                  id="btn-home-stages"
+                  data-i18n="nav.stages"
+                >
                   ステージ選択
                 </button>
-                <button type="button" class="btn btn--secondary" id="btn-home-codex" data-i18n="nav.codex">
+                <button
+                  type="button"
+                  class="btn btn--washi-nav"
+                  id="btn-home-codex"
+                  data-i18n="nav.codex"
+                >
                   文字図鑑
                 </button>
               </div>
-            </div>
+            </nav>
           </div>
         </section>
 
-        <!-- WORLD_SELECT Screen -->
-        <section id="view-world-select" class="screen-panel" hidden>
-          <div class="parchment-card world-card">
-            <div class="world-header">
-              <div>
-                <h1 class="world-title" data-i18n="world.1.name">ワールド1：ひらがなの草原</h1>
-                <p class="muted-text" data-i18n="world.1.subtitle">基本ひらがな46文字の旅</p>
-              </div>
-              <button type="button" class="btn btn--ghost" id="btn-world-back" data-i18n="nav.back">
-                もどる
-              </button>
-            </div>
-
-            <fieldset class="mode-selector">
-              <legend data-i18n="mode.label">あそび方モード</legend>
-              <div class="mode-grid" id="mode-grid">
-                <label class="mode-option">
-                  <input type="radio" name="play-mode" value="standard" checked />
-                  <span class="mode-option__title" data-i18n="mode.standard">標準</span>
-                  <span class="mode-option__desc" data-i18n="mode.standard.desc">HP5・解答中は移動停止</span>
-                </label>
-                <label class="mode-option">
-                  <input type="radio" name="play-mode" value="practice" />
-                  <span class="mode-option__title" data-i18n="mode.practice">練習</span>
-                  <span class="mode-option__desc" data-i18n="mode.practice.desc">HPが減らない安心モード</span>
-                </label>
-                <label class="mode-option">
-                  <input type="radio" name="play-mode" value="challenge" />
-                  <span class="mode-option__title" data-i18n="mode.challenge">挑戦</span>
-                  <span class="mode-option__desc" data-i18n="mode.challenge.desc">8秒制限のスピード勝負</span>
-                </label>
-              </div>
-            </fieldset>
-
-            <ul class="stage-grid" id="stage-grid" role="list"></ul>
-          </div>
-        </section>
-
-        <!-- GAMEPLAY Viewport + Bottom Interaction Deck -->
-        <section id="view-game" class="game-layout" hidden>
-          <div class="canvas-stage" id="phaser-container" aria-label="KOTO QUEST 2D Game World"></div>
-
-          <!-- Bottom Deck: either movement controls OR combat quiz panel -->
-          <div class="bottom-deck" id="bottom-deck">
-            <!-- Exploration Controls -->
-            <div class="controls-bar" id="controls-bar">
-              <p class="desktop-hint" data-i18n="hud.controls.desktop">
-                移動: ← → / A D　ジャンプ: Space / ↑ / W　解答: 1〜4 またはクリック　一時停止: Esc
-              </p>
-              <div class="touch-controls" id="touch-controls">
-                <div class="touch-dpad">
-                  <button
-                    type="button"
-                    class="touch-btn"
-                    id="btn-touch-left"
-                    aria-label="Move Left"
-                  >
-                    ◀
-                  </button>
-                  <button
-                    type="button"
-                    class="touch-btn"
-                    id="btn-touch-right"
-                    aria-label="Move Right"
-                  >
-                    ▶
-                  </button>
+        <!-- WORLD_SELECT Screen (Priority 4: Illustrated Adventure Overworld Map!) -->
+        <section id="view-world-select" class="screen-panel world-map-screen" hidden>
+          <div class="world-map-frame">
+            <!-- Top Floating World Header Bar -->
+            <div class="world-map-topbar">
+              <div class="world-map-heading">
+                <button type="button" class="lacquer-btn" id="btn-world-back" data-i18n="nav.back">
+                  もどる
+                </button>
+                <div class="world-map-title-plate">
+                  <h1 class="world-map-title" data-i18n="world.1.name">ワールド1：ひらがなの草原</h1>
+                  <span class="world-map-sub" data-i18n="world.1.subtitle">基本ひらがな46文字の旅</span>
                 </div>
+              </div>
+
+              <!-- Compact Play Mode Pill Selector -->
+              <fieldset class="mode-pills" aria-label="Play Mode">
+                <legend class="visually-hidden" data-i18n="mode.label">あそび方モード</legend>
+                <label class="mode-pill">
+                  <input type="radio" name="play-mode" value="standard" checked />
+                  <span data-i18n="mode.standard">標準</span>
+                </label>
+                <label class="mode-pill">
+                  <input type="radio" name="play-mode" value="practice" />
+                  <span data-i18n="mode.practice">練習</span>
+                </label>
+                <label class="mode-pill">
+                  <input type="radio" name="play-mode" value="challenge" />
+                  <span data-i18n="mode.challenge">挑戦</span>
+                </label>
+              </fieldset>
+            </div>
+
+            <!-- Interactive Illustrated Island Map Stage -->
+            <div class="overworld-canvas" id="overworld-canvas">
+              <img
+                src="./assets/art/maps/world01-map.webp"
+                alt="Hiragana Meadow Adventure Map"
+                class="overworld-img"
+              />
+
+              <!-- Hanging Vertical Scroll Ribbon (Reference 3 homage) -->
+              <div class="map-vertical-scroll" aria-hidden="true" lang="ja">
+                ひらがなの草原
+              </div>
+
+              <!-- Winding Dashed Gold Adventure Trail SVG -->
+              <svg class="overworld-paths" id="overworld-paths" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+              <!-- Interactive Stage Nodes (1-1 .. 1-10) -->
+              <div class="overworld-nodes" id="stage-map-nodes" role="list"></div>
+            </div>
+
+            <!-- Floating Washi × Gold Selected Stage Callout Bubble -->
+            <div class="map-callout" id="map-callout">
+              <div class="map-callout__info">
+                <div class="map-callout__head">
+                  <span class="map-callout__badge" id="callout-stage-num">STAGE 1-1</span>
+                  <span class="map-callout__medal" id="callout-medal" hidden></span>
+                </div>
+                <h2 class="map-callout__title" id="callout-stage-name">1-1 はじまりの草原（あ〜お）</h2>
+                <div class="map-callout__chars" id="callout-chars" lang="ja"></div>
+              </div>
+              <div class="map-callout__cta">
+                <p class="map-callout__mode-desc" id="callout-mode-desc"></p>
                 <button
                   type="button"
-                  class="touch-btn touch-btn--jump"
-                  id="btn-touch-jump"
-                  aria-label="Jump"
+                  class="btn btn--hero-start btn--callout"
+                  id="btn-map-enter-stage"
+                  data-i18n="nav.playStage"
                 >
-                  ▲ <span data-i18n="hud.controls.jump">ジャンプ</span>
+                  このステージへ出発
                 </button>
               </div>
             </div>
+          </div>
+        </section>
 
-            <!-- Combat / Gate Quiz Panel -->
-            <div class="combat-panel" id="combat-panel" hidden>
+        <!-- GAMEPLAY Viewport (Priority 1: Full-Bleed Immersive Stage + Floating Fantasy HUD & Washi Deck!) -->
+        <section id="view-game" class="game-immersive" hidden>
+          <!-- Maximized 16:9 Game World Container -->
+          <div class="canvas-stage" id="phaser-container" aria-label="KOTO QUEST 2D Game World"></div>
+
+          <!-- Top-Left Diegetic Fantasy HUD Plate -->
+          <div class="hud-plate hud-plate--left" id="hud-left">
+            <button
+              type="button"
+              class="hud-crest-btn"
+              id="btn-brand-home"
+              aria-label="Pause or Return Home"
+            >
+              <span aria-hidden="true">言</span>
+            </button>
+            <div class="hud-vitals">
+              <div class="hud-hp-row" id="hud-hp" aria-label="HP">
+                <span class="hud-hearts" id="hud-hearts" aria-hidden="true"></span>
+                <span class="hud-hp-num" id="hud-hp-text">5/5</span>
+              </div>
+              <div class="hud-sub-row">
+                <span class="hud-stage-label" id="hud-stage-name"></span>
+                <span class="hud-seal-pill" id="hud-progress"></span>
+                <span class="hud-scroll-pill" id="hud-scrolls"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top-Right Luminous Star Score & Combo Plate (Reference 2 inspired) -->
+          <div class="hud-plate hud-plate--right" id="hud-right">
+            <div class="hud-star-score">
+              <span class="hud-star-icon" aria-hidden="true">✦</span>
+              <strong id="hud-score-value">0</strong>
+            </div>
+            <div class="hud-combo-badge" id="hud-combo-wrap" hidden>
+              <strong id="hud-combo-value">0x</strong>
+              <span data-i18n="hud.combo">コンボ</span>
+            </div>
+          </div>
+
+          <!-- Bottom Floating Exploration Overlay (Minimal Key Pill + Floating Touch Controls) -->
+          <div class="explore-overlay" id="controls-bar">
+            <p class="desktop-key-pill" data-i18n="hud.controls.desktop">
+              移動: ← → / A D　ジャンプ: Space / ↑ / W　解答: 1〜4　発音: R　一時停止: Esc
+            </p>
+            <div class="touch-controls" id="touch-controls">
+              <div class="touch-dpad">
+                <button type="button" class="touch-btn" id="btn-touch-left" aria-label="Move Left">
+                  ◀
+                </button>
+                <button type="button" class="touch-btn" id="btn-touch-right" aria-label="Move Right">
+                  ▶
+                </button>
+              </div>
+              <button
+                type="button"
+                class="touch-btn touch-btn--jump"
+                id="btn-touch-jump"
+                aria-label="Jump"
+              >
+                ▲ <span data-i18n="hud.controls.jump">ジャンプ</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom Floating Washi × Gold Combat Command Deck (Priority 1 & Design Guide Section 8!) -->
+          <div class="washi-combat-dock" id="combat-panel" hidden>
+            <div class="washi-combat-card">
               <div class="combat-header">
                 <div class="combat-target">
-                  <div class="combat-char-box" id="combat-char" lang="ja">あ</div>
+                  <div class="combat-char-medallion" id="combat-char" lang="ja">あ</div>
                   <div class="combat-meta">
-                    <span class="combat-ghost-tag" id="combat-ghost-tag" hidden>GHOST</span>
+                    <span class="combat-ghost-tag" id="combat-ghost-tag" hidden>✦ MEMORY GHOST</span>
                     <p class="combat-prompt" id="combat-prompt"></p>
                     <p class="combat-hint-text" id="combat-hint-text" hidden></p>
                   </div>
                 </div>
                 <div class="combat-tools">
                   <span class="combat-timer" id="combat-timer" hidden></span>
-                  <button type="button" class="btn btn--small btn--ghost" id="btn-combat-listen" data-i18n="combat.listen">
+                  <button type="button" class="btn btn--silk" id="btn-combat-listen" data-i18n="combat.listen">
                     発音をきく
                   </button>
-                  <button type="button" class="btn btn--small btn--secondary" id="btn-combat-hint" data-i18n="combat.hint">
+                  <button type="button" class="btn btn--silk-gold" id="btn-combat-hint" data-i18n="combat.hint">
                     ヒント
                   </button>
                 </div>
@@ -305,9 +294,8 @@
         </section>
       </main>
 
-      <!-- Native <dialog> Modals (per Modern Web Guidance: no redundant role="dialog" / aria-modal) -->
+      <!-- Native <dialog> Modals (Modern Web Guidance compliant, Washi × Gold Fantasy Skin) -->
 
-      <!-- PAUSED Dialog -->
       <dialog id="dialog-pause" class="game-dialog" aria-labelledby="pause-title">
         <div class="dialog-body">
           <h1 id="pause-title" data-i18n="pause.title">一時停止</h1>
@@ -329,7 +317,6 @@
         </div>
       </dialog>
 
-      <!-- SETTINGS Dialog -->
       <dialog id="dialog-settings" class="game-dialog" aria-labelledby="settings-title">
         <div class="dialog-body">
           <h1 id="settings-title" data-i18n="settings.title">設定</h1>
@@ -378,7 +365,6 @@
         </div>
       </dialog>
 
-      <!-- CODEX Dialog -->
       <dialog id="dialog-codex" class="game-dialog game-dialog--wide" aria-labelledby="codex-title">
         <div class="dialog-body">
           <div class="dialog-header-row">
@@ -394,7 +380,6 @@
         </div>
       </dialog>
 
-      <!-- RESULT Dialog -->
       <dialog id="dialog-result" class="game-dialog" aria-labelledby="result-title">
         <div class="dialog-body result-body">
           <h1 id="result-title" data-i18n="result.title">ステージクリア！</h1>
@@ -442,7 +427,6 @@
         </div>
       </dialog>
 
-      <!-- GAME OVER Dialog -->
       <dialog id="dialog-gameover" class="game-dialog" aria-labelledby="gameover-title">
         <div class="dialog-body">
           <h1 id="gameover-title" data-i18n="gameover.title">たいりょくが尽きました</h1>
