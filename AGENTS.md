@@ -1,0 +1,2 @@
+# 開発エージェント指示
+実装前に docs/spec/KQ-SDS-001.md と関連仕様を読む。仕様変更は先に文書化する。MVP優先、個人情報・秘密鍵・未許諾素材禁止。TypeScript strict、依存固定、純粋な学習ロジックを描画から分離。変更ごとに lint/typecheck/unit/build を実行し結果を記録。未実施試験を成功と報告しない。既存作業を破壊せず feature branch で作業。本番公開は明示承認後。
