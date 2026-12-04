@@ -17,6 +17,7 @@ export const POINTS_CORRECT_WITH_HINT = 50;
 export const COMBO_STEP = 3;
 export const COMBO_BONUS = 50;
 export const COLLECTIBLE_POINTS = 20;
+export const SCROLL_POINTS = 50;
 export const INPUT_LOCK_MS = 500;
 export const MAX_GHOSTS_PER_STAGE = 4;
 export const GHOST_MIN_GAP = 3;
@@ -140,11 +141,21 @@ export class StageSession {
     return this.collectedIds.has(collectibleId);
   }
 
-  public collectItem(collectibleId: string): boolean {
+  public collectItem(collectibleId: string, kind: 'coin' | 'scroll' = 'coin'): boolean {
     if (this.collectedIds.has(collectibleId)) return false;
     this.collectedIds.add(collectibleId);
-    this.score += COLLECTIBLE_POINTS;
+    this.score += kind === 'scroll' ? SCROLL_POINTS : COLLECTIBLE_POINTS;
     return true;
+  }
+
+  public getTotalScrolls(): number {
+    return (this.stage.collectibles ?? []).filter((c) => c.kind === 'scroll').length;
+  }
+
+  public getScrollsCollected(): number {
+    return (this.stage.collectibles ?? []).filter(
+      (c) => c.kind === 'scroll' && this.collectedIds.has(c.id),
+    ).length;
   }
 
   public getEncounterAssignedItemId(encounterIndex: number): string {
@@ -389,6 +400,8 @@ export class StageSession {
       accuracyPercent,
       medal: calculateMedal(accuracyPercent),
       maxCombo: this.maxCombo,
+      scrollsCollected: this.getScrollsCollected(),
+      totalScrolls: this.getTotalScrolls(),
       practicedItemIds: Array.from(this.practicedItemIds),
       carryOverGhostItemIds: this.reviewQueue.map((g) => g.itemId),
     };

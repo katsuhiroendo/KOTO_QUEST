@@ -107,6 +107,8 @@ export interface StageClearSummary {
   readonly accuracyPercent: number;
   readonly medal: MedalTier;
   readonly maxCombo: number;
+  readonly scrollsCollected: number;
+  readonly totalScrolls: number;
   readonly practicedItemIds: readonly string[];
   readonly carryOverGhostItemIds: readonly string[];
 }

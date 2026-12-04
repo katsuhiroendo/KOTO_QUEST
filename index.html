@@ -31,6 +31,7 @@
             </div>
             <div class="hud-chip hud-stage" id="hud-stage-name"></div>
             <div class="hud-chip hud-progress" id="hud-progress"></div>
+            <div class="hud-chip hud-scrolls" id="hud-scrolls"></div>
             <div class="hud-chip hud-score">
               <span data-i18n="hud.score">スコア</span>
               <strong id="hud-score-value">0</strong>
@@ -93,13 +94,70 @@
         <!-- HOME Screen -->
         <section id="view-home" class="screen-panel home-screen" hidden>
           <div class="home-backdrop" aria-hidden="true">
-            <div class="home-sun"></div>
-            <div class="home-mountain"></div>
-            <div class="home-hills"></div>
+            <svg class="home-scene-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice">
+              <defs>
+                <linearGradient id="homeSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#2563eb" />
+                  <stop offset="40%" stop-color="#38bdf8" />
+                  <stop offset="76%" stop-color="#bae6fd" />
+                  <stop offset="100%" stop-color="#fef3c7" />
+                </linearGradient>
+                <radialGradient id="homeSun" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="35%" stop-color="#fef9c3" stop-opacity="0.8" />
+                  <stop offset="100%" stop-color="#fde047" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="homeHill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#69c456" />
+                  <stop offset="100%" stop-color="#2d7a3a" />
+                </linearGradient>
+              </defs>
+              <rect width="1280" height="720" fill="url(#homeSky)" />
+              <circle cx="1050" cy="125" r="150" fill="url(#homeSun)" />
+              <!-- Painted clouds -->
+              <g fill="#ffffff" fill-opacity="0.88">
+                <circle cx="190" cy="145" r="34" /><circle cx="230" cy="132" r="42" /><circle cx="275" cy="145" r="32" />
+                <circle cx="880" cy="165" r="28" /><circle cx="915" cy="154" r="36" /><circle cx="955" cy="166" r="26" />
+              </g>
+              <!-- Distant ridges & Snow-capped Peak -->
+              <path d="M0 540 Q210 420 420 510 Q640 430 890 505 Q1080 435 1280 520 L1280 720 L0 720 Z" fill="#93c5fd" opacity="0.6" />
+              <path d="M360 610 Q540 380 605 265 L675 265 Q740 380 920 610 Z" fill="#5278a8" />
+              <path d="M605 265 L675 265 L725 352 L680 332 L652 358 L624 330 L590 356 L555 348 Z" fill="#ffffff" />
+              <!-- Left Sakura Tree -->
+              <g transform="translate(80, 360)">
+                <path d="M72 250 Q82 180 80 115 L45 80 L58 72 L90 102 L126 74 L136 86 L104 118 Q106 180 118 250 Z" fill="#5b341e" />
+                <circle cx="48" cy="86" r="40" fill="#f472b6" />
+                <circle cx="136" cy="84" r="38" fill="#f472b6" />
+                <circle cx="92" cy="58" r="48" fill="#fbcfe8" />
+                <circle cx="62" cy="70" r="30" fill="#fce7f3" />
+                <circle cx="122" cy="68" r="30" fill="#fce7f3" />
+                <circle cx="96" cy="42" r="20" fill="#fff1f2" />
+              </g>
+              <!-- Right Torii Gate & Pagoda -->
+              <g transform="translate(1015, 425)">
+                <rect x="26" y="34" width="14" height="146" fill="#dc2626" />
+                <rect x="96" y="34" width="14" height="146" fill="#dc2626" />
+                <rect x="10" y="48" width="116" height="12" fill="#dc2626" />
+                <path d="M0 24 Q68 34 136 24 L131 38 Q68 45 5 38 Z" fill="#dc2626" />
+                <path d="M-2 19 Q68 29 138 19 L136 25 Q68 34 0 25 Z" fill="#0f172a" />
+                <rect x="58" y="38" width="20" height="24" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+              </g>
+              <!-- Rolling Meadow Hills -->
+              <path d="M0 595 Q320 520 640 570 Q960 615 1280 545 L1280 720 L0 720 Z" fill="#4aa348" />
+              <path d="M0 625 Q420 555 840 610 Q1080 638 1280 595 L1280 720 L0 720 Z" fill="url(#homeHill)" />
+              <!-- Drifting Sakura Petals -->
+              <g fill="#fbcfe8">
+                <ellipse cx="290" cy="240" rx="8" ry="4" transform="rotate(24 290 240)" />
+                <ellipse cx="350" cy="310" rx="7" ry="3.5" transform="rotate(-18 350 310)" />
+                <ellipse cx="960" cy="270" rx="8" ry="4" transform="rotate(35 960 270)" />
+                <ellipse cx="1090" cy="330" rx="7" ry="3.5" transform="rotate(-25 1090 330)" />
+                <ellipse cx="220" cy="480" rx="6" ry="3" transform="rotate(15 220 480)" />
+              </g>
+            </svg>
           </div>
 
           <div class="parchment-card home-card">
-            <div class="home-badge">WORLD 1 · MVP PROTOTYPE</div>
+            <div class="home-badge">WORLD 1 · HIRAGANA MEADOW</div>
             <h1 class="home-title">
               <span class="home-title__en">KOTO QUEST</span>
               <span class="home-title__ja" data-i18n="app.subtitle">失われた文字の世界</span>
@@ -107,6 +165,7 @@
             <p class="home-tagline" data-i18n="app.tagline">
               冒険の続きを楽しむために、日本語を覚えよう。
             </p>
+            <p class="home-progress-pill" id="home-progress-pill" hidden></p>
 
             <div class="home-preview-chars" aria-label="あ い う え お" lang="ja">
               <span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>
@@ -353,11 +412,22 @@
               <dt data-i18n="result.maxCombo">最大コンボ</dt>
               <dd id="result-max-combo">0</dd>
             </div>
+            <div>
+              <dt data-i18n="result.scrolls">言霊の巻物</dt>
+              <dd id="result-scrolls">0/3</dd>
+            </div>
           </dl>
           <div class="result-practiced">
-            <p class="muted-text" data-i18n="result.practiced">今回の学習文字</p>
+            <p class="muted-text" data-i18n="result.practiced">文字の習得レベル変化</p>
             <div class="result-chars" id="result-chars" lang="ja"></div>
           </div>
+          <div class="result-words-wrap">
+            <p class="muted-text" data-i18n="result.wordsUnlocked">あ〜おで作れる言葉（タップで発音）</p>
+            <div class="result-words" id="result-words"></div>
+          </div>
+          <p class="result-next-preview" data-i18n="result.nextPreview">
+            つぎの冒険：1-2 風のかきくけこ（か・き・く・け・こ）
+          </p>
           <div class="dialog-actions">
             <button type="button" class="btn btn--primary" id="btn-result-retry" autofocus data-i18n="nav.retry">
               もう一度挑戦

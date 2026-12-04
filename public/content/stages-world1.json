@@ -67,18 +67,25 @@
             }
           ],
           "collectibles": [
-            { "id": "coin-1", "x": 350, "y": 332 },
-            { "id": "coin-2", "x": 395, "y": 332 },
-            { "id": "coin-3", "x": 630, "y": 314 },
-            { "id": "coin-4", "x": 900, "y": 348 },
-            { "id": "coin-5", "x": 1190, "y": 326 },
-            { "id": "coin-6", "x": 1440, "y": 302 },
-            { "id": "coin-7", "x": 1760, "y": 400 },
-            { "id": "coin-8", "x": 2175, "y": 328 },
-            { "id": "coin-9", "x": 2495, "y": 306 },
-            { "id": "coin-10", "x": 2845, "y": 344 },
-            { "id": "coin-11", "x": 3095, "y": 324 },
-            { "id": "coin-12", "x": 3480, "y": 412 }
+            { "id": "coin-1", "x": 350, "y": 332, "kind": "coin" },
+            { "id": "coin-2", "x": 395, "y": 332, "kind": "coin" },
+            { "id": "scroll-1", "x": 650, "y": 248, "kind": "scroll" },
+            { "id": "coin-3", "x": 615, "y": 314, "kind": "coin" },
+            { "id": "coin-4", "x": 900, "y": 348, "kind": "coin" },
+            { "id": "coin-5", "x": 1190, "y": 326, "kind": "coin" },
+            { "id": "coin-6", "x": 1440, "y": 302, "kind": "coin" },
+            { "id": "scroll-2", "x": 1455, "y": 236, "kind": "scroll" },
+            { "id": "coin-7", "x": 1760, "y": 400, "kind": "coin" },
+            { "id": "coin-8", "x": 2175, "y": 328, "kind": "coin" },
+            { "id": "coin-9", "x": 2495, "y": 306, "kind": "coin" },
+            { "id": "scroll-3", "x": 2510, "y": 234, "kind": "scroll" },
+            { "id": "coin-10", "x": 2845, "y": 344, "kind": "coin" },
+            { "id": "coin-11", "x": 3095, "y": 324, "kind": "coin" },
+            { "id": "coin-12", "x": 3480, "y": 412, "kind": "coin" }
+          ],
+          "bouncePads": [
+            { "id": "pad-1", "x": 540, "y": 444, "boostVelocity": -860 },
+            { "id": "pad-2", "x": 2370, "y": 444, "boostVelocity": -860 }
           ],
           "goal": { "x": 3640, "y": 460 }
         },

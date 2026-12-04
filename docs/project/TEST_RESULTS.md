@@ -10,6 +10,7 @@
 |---|---|---|---|---|---|---|---|
 | 2026-12-04 | `feat/phase0-phase1-prototype` (Phase 1 初回) | 合格 (0 errors) | 合格 (0 errors) | 合格 (3 files / 8 tests) | 合格 (gzip計約386KB) | 失敗 (再開時FEEDBACK停止検出) | Phaser起動同期・hidden CSS・足場・エンカウント配置を修正 |
 | 2026-12-04 | `feat/phase0-phase1-prototype` (Phase 1 最終) | 合格 (0 errors) | 合格 (0 errors) | 合格 (3 files / 8 tests) | 合格 (177ms, gzip計約386KB) | 合格 (1/1 passed, 33.5s, console/page errors 0) | デスクトップ1280×800・モバイル360×740で全9画面スクリーンショット評価済み |
+| 2026-12-04 | `feat/phase0-phase1-prototype` (5項目品質強化版) | 合格 (0 errors) | 合格 (0 errors) | 合格 (3 files / 8 tests) | 合格 (194ms, gzip計約391KB) | 合格 (1/1 passed, 37.2s, console/page errors 0) | 2倍Hi-DPIアート・バネ提灯・言霊の巻物3種・コンボ上昇SE・単語リンク・習得レベルUP表示・SVGタイトル背景を追加し全画面再評価済み |
 
 ## 2. 受入試験（`docs/spec/test-specification.md`）実施状況
 

@@ -82,6 +82,14 @@ export interface CollectiblePlacement {
   readonly id: string;
   readonly x: number;
   readonly y: number;
+  readonly kind?: 'coin' | 'scroll';
+}
+
+export interface BouncePadPlacement {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly boostVelocity?: number;
 }
 
 export interface StageConfig {
@@ -100,6 +108,7 @@ export interface StageConfig {
   readonly platforms?: readonly PlatformDef[];
   readonly encounters?: readonly EncounterPlacement[];
   readonly collectibles?: readonly CollectiblePlacement[];
+  readonly bouncePads?: readonly BouncePadPlacement[];
   readonly goal?: Point2D;
 }
 

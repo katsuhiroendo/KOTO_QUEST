@@ -315,11 +315,17 @@ describe('Learning Engine (T02-T07)', () => {
     expect(lastRes?.hpAfter).toBe(0);
     expect(lastRes?.isGameOver).toBe(true);
 
-    // Medal thresholds
+    // Medal thresholds & Secret Word Scrolls scoring
     expect(calculateMedal(100)).toBe('gold');
     expect(calculateMedal(80)).toBe('gold');
     expect(calculateMedal(79)).toBe('silver');
     expect(calculateMedal(60)).toBe('silver');
     expect(calculateMedal(59)).toBe('bronze');
+
+    expect(practice.getTotalScrolls()).toBe(3);
+    expect(practice.collectItem('scroll-1', 'scroll')).toBe(true);
+    expect(practice.collectItem('scroll-1', 'scroll')).toBe(false);
+    expect(practice.getScrollsCollected()).toBe(1);
+    expect(practice.buildClearSummary().scrollsCollected).toBe(1);
   });
 });

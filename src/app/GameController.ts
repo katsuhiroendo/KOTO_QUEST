@@ -69,11 +69,13 @@ export class GameController {
   private challengeTimerId: number | null = null;
   private challengeRemainingMs = 0;
   private toastTimerId: number | null = null;
+  private masteryBoxBeforeStage = new Map<string, number>();
 
   // DOM References
   private readonly viewError = getEl<HTMLElement>('view-error');
   private readonly errorMessage = getEl<HTMLElement>('error-message');
   private readonly viewHome = getEl<HTMLElement>('view-home');
+  private readonly homeProgressPill = getEl<HTMLElement>('home-progress-pill');
   private readonly viewWorld = getEl<HTMLElement>('view-world-select');
   private readonly viewGame = getEl<HTMLElement>('view-game');
   private readonly phaserContainer = getEl<HTMLElement>('phaser-container');
@@ -83,6 +85,7 @@ export class GameController {
   private readonly hudHpText = getEl<HTMLElement>('hud-hp-text');
   private readonly hudStageName = getEl<HTMLElement>('hud-stage-name');
   private readonly hudProgress = getEl<HTMLElement>('hud-progress');
+  private readonly hudScrolls = getEl<HTMLElement>('hud-scrolls');
   private readonly hudScoreValue = getEl<HTMLElement>('hud-score-value');
   private readonly hudComboWrap = getEl<HTMLElement>('hud-combo-wrap');
   private readonly hudComboValue = getEl<HTMLElement>('hud-combo-value');
@@ -371,6 +374,12 @@ export class GameController {
         } else if (e.key.toLowerCase() === 'h') {
           e.preventDefault();
           this.useHint();
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          const q = this.session?.getActiveQuestion();
+          if (q) {
+            this.audio.speakJapanese(q.surface);
+          }
         }
       }
     });
@@ -496,7 +505,19 @@ export class GameController {
     this.state = 'HOME';
     this.hideAllViews();
     this.btnContinue.hidden = this.checkpoint === null;
+    this.updateHomeProgressPill();
     this.viewHome.hidden = false;
+  }
+
+  private updateHomeProgressPill(): void {
+    const seen = Object.keys(this.progress.masteryByItem).length;
+    const best = this.progress.stageRecords['stage-1-1']?.bestScore ?? 0;
+    if (seen > 0 || best > 0) {
+      this.homeProgressPill.textContent = this.i18n.t('home.masterySummary', { seen, best });
+      this.homeProgressPill.hidden = false;
+    } else {
+      this.homeProgressPill.hidden = true;
+    }
   }
 
   private showWorldSelect(): void {
@@ -636,6 +657,11 @@ export class GameController {
     this.stopChallengeTimer();
     this.teardownGame();
 
+    this.masteryBoxBeforeStage.clear();
+    for (const item of this.content.contentPack.items) {
+      this.masteryBoxBeforeStage.set(item.id, this.progress.masteryByItem[item.id]?.box ?? 0);
+    }
+
     const cp = useCheckpoint && this.checkpoint?.stageId === stage.id ? this.checkpoint : undefined;
     const nowUtcIso = new Date().toISOString();
     const seed = cp?.seed ?? ((Date.now() ^ 0x5f3759df) >>> 0);
@@ -674,9 +700,19 @@ export class GameController {
         onEncounterTriggered: (enc: EncounterPlacement, idx: number) => {
           this.handleEncounterTriggered(enc, idx);
         },
-        onCollectiblePicked: (collectibleId: string) => {
-          if (this.session?.collectItem(collectibleId)) {
-            this.audio.playCoin();
+        onCollectiblePicked: (collectibleId: string, kind: 'coin' | 'scroll') => {
+          if (this.session?.collectItem(collectibleId, kind)) {
+            if (kind === 'scroll') {
+              this.audio.playScroll();
+              this.showToast(
+                this.i18n.t('toast.scrollFound', {
+                  found: this.session.getScrollsCollected(),
+                  total: this.session.getTotalScrolls(),
+                }),
+              );
+            } else {
+              this.audio.playCoin();
+            }
             this.updateHud();
           }
         },
@@ -692,6 +728,9 @@ export class GameController {
         },
         onJumpSound: () => {
           this.audio.playJump();
+        },
+        onBounceSound: () => {
+          this.audio.playBounce();
         },
         getSurfaceForEncounter: (_enc: EncounterPlacement, idx: number) => {
           const itemId = this.session?.getEncounterAssignedItemId(idx) ?? 'hiragana-a';
@@ -737,6 +776,7 @@ export class GameController {
     this.hudHpText.textContent = isPractice ? this.i18n.t('mode.practice') : `${hp}/${INITIAL_HP}`;
     this.hudStageName.textContent = this.i18n.t(this.session.stage.nameKey);
     this.hudProgress.textContent = `${this.i18n.t('hud.progress')} ${this.session.getSolvedCount()}/${this.session.getTotalEncounters()}`;
+    this.hudScrolls.textContent = `${this.i18n.t('hud.scrolls')} ${this.session.getScrollsCollected()}/${this.session.getTotalScrolls()}`;
     this.hudScoreValue.textContent = String(this.session.getScore());
 
     const combo = this.session.getCombo();
@@ -939,7 +979,7 @@ export class GameController {
     if (result.isCorrect) {
       const encounter = this.session.stage.encounters?.find((e) => e.id === question.encounterId);
       const isGate = encounter?.kind === 'gate';
-      const msg =
+      const baseMsg =
         result.comboBonus > 0
           ? this.i18n.t('combat.correctCombo', {
               surface: result.surface,
@@ -953,8 +993,16 @@ export class GameController {
               points: result.pointsAwarded,
             });
 
-      this.showCombatFeedback(msg, true);
-      this.audio.playCorrect();
+      const linkedWord = this.content?.contentPack.words.find((w) => w.itemIds.includes(result.itemId));
+      const wordSuffix = linkedWord
+        ? ` — ${this.i18n.t('combat.wordLink', {
+            word: linkedWord.surface,
+            meaning: this.i18n.t(linkedWord.meaningKey),
+          })}`
+        : '';
+
+      this.showCombatFeedback(`${baseMsg}${wordSuffix}`, true);
+      this.audio.playCorrect(result.comboAfter);
       this.audio.playMagic();
       this.audio.speakJapanese(result.surface);
 
@@ -1070,15 +1118,42 @@ export class GameController {
     getEl<HTMLElement>('result-score').textContent = String(summary.score);
     getEl<HTMLElement>('result-accuracy').textContent = `${summary.accuracyPercent}%`;
     getEl<HTMLElement>('result-max-combo').textContent = String(summary.maxCombo);
+    getEl<HTMLElement>('result-scrolls').textContent = `${summary.scrollsCollected}/${summary.totalScrolls}`;
 
     const charsWrap = getEl<HTMLElement>('result-chars');
     charsWrap.innerHTML = '';
     for (const id of summary.practicedItemIds) {
       const item = this.content?.itemMap.get(id);
       if (!item) continue;
-      const chip = document.createElement('span');
-      chip.textContent = item.surface;
-      charsWrap.appendChild(chip);
+      const beforeBox = this.masteryBoxBeforeStage.get(id) ?? 0;
+      const afterBox = this.progress.masteryByItem[id]?.box ?? beforeBox;
+      const leveledUp = afterBox > beforeBox;
+
+      const card = document.createElement('div');
+      card.className = `result-char-card ${leveledUp ? 'result-char-card--up' : ''}`;
+
+      const glyph = document.createElement('span');
+      glyph.className = 'result-char-card__glyph';
+      glyph.textContent = item.surface;
+
+      const boxMeta = document.createElement('span');
+      boxMeta.className = 'result-char-card__box';
+      boxMeta.textContent = leveledUp ? `Box ${beforeBox}→${afterBox}` : `Box ${afterBox}/5`;
+
+      card.append(glyph, boxMeta);
+      charsWrap.appendChild(card);
+    }
+
+    const wordsWrap = getEl<HTMLElement>('result-words');
+    wordsWrap.innerHTML = '';
+    for (const word of this.content?.contentPack.words ?? []) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'result-word-btn';
+      btn.lang = 'ja';
+      btn.textContent = `🔊 ${word.surface} · ${this.i18n.t(word.meaningKey)}`;
+      btn.addEventListener('click', () => this.audio.speakJapanese(word.surface));
+      wordsWrap.appendChild(btn);
     }
 
     window.setTimeout(() => {
