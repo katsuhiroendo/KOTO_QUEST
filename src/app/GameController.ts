@@ -1,5 +1,10 @@
 import type Phaser from 'phaser';
 import { AudioManager } from '../audio/audioManager';
+import {
+  resolveBossBgmTrack,
+  resolveWorldBgmTrack,
+  type BgmTrackId,
+} from '../audio/bgmTracks';
 import { loadGameContent, type LoadedGameContent } from '../content/loader';
 import type { EncounterPlacement, PlayMode, StageConfig, WorldConfig } from '../content/types';
 import { createPhaserGame } from '../game/createGame';
@@ -43,6 +48,7 @@ export interface DebugSnapshot {
   readonly spellReady: boolean;
   readonly combatCameraActive: boolean;
   readonly cameraZoom: number;
+  readonly activeBgmTrack: BgmTrackId;
   readonly solvedCount: number;
   readonly totalEncounters: number;
   readonly playerX: number;
@@ -216,6 +222,7 @@ export class GameController {
         spellReady: this.spellGauge.ready,
         combatCameraActive: this.activeStageScene?.isCombatCameraActive() ?? false,
         cameraZoom: this.activeStageScene?.getCameraZoom() ?? 2,
+        activeBgmTrack: this.audio.getCurrentBgmTrack(),
         solvedCount: this.session?.getSolvedCount() ?? 0,
         totalEncounters: this.session?.getTotalEncounters() ?? 0,
         playerX: this.activeStageScene?.getPlayerPosition().x ?? 0,
@@ -1040,7 +1047,15 @@ export class GameController {
     }, 4500);
 
     this.updateHud();
-    this.audio.startBgm();
+    const initialBossTrack =
+      bossSpawn ||
+      (cp?.activeQuestion &&
+        stage.encounters?.some(
+          (encounter) => encounter.id === cp.activeQuestion?.encounterId && encounter.bossRound !== undefined,
+        ))
+        ? resolveBossBgmTrack(stage)
+        : null;
+    this.audio.startBgm(initialBossTrack ?? resolveWorldBgmTrack(stage));
 
     const spawn = bossSpawn ?? stage.spawn ?? { x: 96, y: 380 };
     const initData = {
@@ -1053,6 +1068,10 @@ export class GameController {
       callbacks: {
         onBossCharge: (percent: number | null) => this.updateBossCharge(percent),
         onBossWarning: (art: string, windupMs: number) => {
+          const bossTrack = resolveBossBgmTrack(stage);
+          if (bossTrack) {
+            this.audio.startBgm(bossTrack);
+          }
           this.updateBossCharge(0);
           this.showArcadeCallout(this.i18n.t(`boss.${art}`), this.i18n.t('boss.warning'), 'boss', windupMs);
         },
@@ -1332,6 +1351,12 @@ export class GameController {
     this.combatFeedback.hidden = true;
     this.combatFeedback.className = 'combat-feedback';
 
+    if (bossRound && this.session) {
+      const bossTrack = resolveBossBgmTrack(this.session.stage);
+      if (bossTrack) {
+        this.audio.startBgm(bossTrack);
+      }
+    }
     this.updateHud();
     if (question.isGhost) {
       this.showArcadeCallout(

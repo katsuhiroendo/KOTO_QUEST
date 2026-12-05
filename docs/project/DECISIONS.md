@@ -57,3 +57,11 @@
   3. **4領域戦闘レイアウト & 1.18倍戦闘カメラ（Part B）**: 遭遇時に1.18倍戦闘ズーム＆中段対峙フレーミング・非対象敵減光・重複頭上文字非表示へ移行し、画面上部中央に76px学習文字紋章、画面下部に斜角黒鉄バトルコマンドデッキを配置。終了時に探索カメラへ確実復帰。
   4. **高品位日本語音声＆Suno BGM差し替え対応（Part D）**: 48kHz正規化日本語音声（`AivisSpeech:まお ノーマル`暫定収録・9ファイル）とBGMダッキング（約30%）、`public/assets/audio/bgm/world01-meadow.mp3` 自動読込ローダー、および `docs/audio/SUNO_BGM_PROMPTS.md` を整備。
 - **影響範囲**: `docs/art/ARCADE_VISUAL_DESIGN_V2.md`, `docs/art/ARCADE_V2_COMPARISON_AND_REVIEW.md`, `src/ui/arcadeState.ts`, `src/game/StageScene.ts`, `src/app/GameController.ts`, `src/audio/audioManager.ts`, `src/styles/main.css`, `index.html`, `public/assets/art/*`, `public/assets/audio/voice/*`, `tests/unit/arcadeState.test.ts`, `tests/e2e/stage1.spec.ts`。
+
+## ADR-008: マルチトラック・全8ボス個別BGM基盤と Cloudflare Pages 無料枠公開前整備
+- **日付**: 2026-12-05
+- **決定**:
+  1. **全7ワールド探索＋全8ボスステージ個別BGM (`src/audio/bgmTracks.ts`)**: 1-5中ボスおよび各ワールド最終ボス（1-10桜鐘〜7-10星冠の龍）の全8ボス戦へ固有のBGMトラックIDと専用MP3パスを割り当て、ボス予兆／ボスラウンド開始時に自動切替する。MP3未配置時は各ボス固有の音階・BPM・太鼓リズムを持つシンセフォールバックを再生する。
+  2. **ゼロ404 BGMマニフェスト & Suno取り込み自動化**: `public/assets/audio/bgm/manifest.json` 登録済みファイルのみをフェッチすることで静的配信時の404コンソールエラーを完全に防止し、`npm run bgm:import`（`scripts/import-suno-bgm.mjs`）で音量正規化と自動登録を行える構成とする。
+  3. **Cloudflare Pages 無料枠公開前整備**: `public/_headers`（CSP・セキュリティヘッダ・アセット別キャッシュ制御）、`public/favicon.svg`（favicon 404解消）、および `npm run package:pages`（`scripts/package-pages.mjs`：無料枠制限チェック＆Direct Upload用ZIP生成）を整備する。本番公開は Suno BGM 組み込みおよび所有者承認まで保留する。
+- **影響範囲**: `src/audio/bgmTracks.ts`, `src/audio/audioManager.ts`, `src/app/GameController.ts`, `public/assets/audio/bgm/manifest.json`, `public/_headers`, `public/favicon.svg`, `index.html`, `package.json`, `scripts/import-suno-bgm.mjs`, `scripts/package-pages.mjs`, `docs/audio/SUNO_BGM_PROMPTS.md`, `docs/release/README.md`, `tests/unit/bgmTracks.test.ts`。

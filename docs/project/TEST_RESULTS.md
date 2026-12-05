@@ -56,3 +56,10 @@
 ボスのアニメーション追加後、`npm run check` に合格（単体16件）。全7体の待機・充填・発射画像を確認し、第1・2・7ワールドは Chromium でポーズ切替、正解時のひるみ、ジャンプ回避を確認した。
 
 ワールド2最終ボスの1問目を「りゃ」に固定し、Chromium で 1911×869、770×710、360×800、844×390 の4条件を検証。複数文字用のクラスを外しても1行で枠内に収まった。同じ試遊で青白い光弾の発射と被弾処理、回答待ち中のボスの横移動を確認し、`npm run check`（単体16件）も通過した。
+
+## マルチトラック・全8ボス個別BGM基盤 ＋ Cloudflare Pages 公開前整備（2026-12-05）
+
+- `npm run package:pages`（`npm run check` ＋ Cloudflare Pages 上限チェック＆ZIP生成）合格：ESLint 0 errors / `tsc --noEmit` 0 errors / Vitest **5ファイル・18テスト全通過**（全8ボスステージの固有BGMトラック＆MP3パス重複なし、全7ワールド探索トラック解決を検証）/ Vite本番ビルド 199ms。
+- 出力パッケージ検証：`release/koto-quest-cloudflare-pages.zip`（2.23 MB、全71ファイル / 上限20,000、最大ファイル `assets/phaser-*.js` 1.30 MB / 上限25 MB）。ZIP直下に `index.html`, `_headers`, `favicon.svg`, `assets/`, `content/`, `i18n/` を確認。
+- Playwright E2E（`tests/e2e/bgm-and-pages.spec.ts`）合格（1/1 passed, 3.2s）：`favicon.svg`・`_headers`（CSP）・`assets/audio/bgm/manifest.json` の HTTP 200 配信、およびホーム→マップ→第1面遷移で 404・Console・Page エラー **0件** を確認。
+- 本番公開は Suno BGM 組み込みおよび所有者承認まで保留中。

@@ -1,0 +1,27 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/assets/art/*
+  Cache-Control: public, max-age=86400
+
+/assets/flags/*
+  Cache-Control: public, max-age=86400
+
+/assets/audio/voice/*
+  Cache-Control: public, max-age=86400
+
+/assets/audio/bgm/manifest.json
+  Cache-Control: public, max-age=60, must-revalidate
+
+/assets/audio/bgm/*
+  Cache-Control: public, max-age=86400
+
+/content/*
+  Cache-Control: public, max-age=3600
+
+/i18n/*
+  Cache-Control: public, max-age=3600

@@ -1,4 +1,9 @@
 import type { UserSettings } from '../learning/types';
+import { BGM_TRACKS, type BgmTrackId } from './bgmTracks';
+
+interface BgmManifest {
+  readonly tracks?: Readonly<Record<string, string>>;
+}
 
 export class AudioManager {
   private ctx: AudioContext | null = null;
@@ -7,9 +12,11 @@ export class AudioManager {
   private bgmPlaying = false;
   private bgmStep = 0;
   private bgmDucked = false;
+  private bgmTrackId: BgmTrackId = 'world-1';
+  private bgmPlaySerial = 0;
   private bgmBufferSource: AudioBufferSourceNode | null = null;
-  private bgmBufferLoaded: AudioBuffer | null | undefined = undefined;
-  private readonly bgmFileUrl = './assets/audio/bgm/world01-meadow.mp3';
+  private bgmManifestPromise: Promise<Readonly<Record<string, string>>> | null = null;
+  private readonly bgmBufferCache = new Map<string, AudioBuffer | null>();
 
   private bgmVolume = 0.45;
   private sfxVolume = 0.75;
@@ -32,30 +39,6 @@ export class AudioManager {
     うえ: './assets/audio/voice/word-ue.mp3?v=2',
     あおい: './assets/audio/voice/word-aoi.mp3?v=2',
   };
-
-  // Lush Japanese pastoral pentatonic melody (D major / Yo-scale feel: D5, E5, F#5, A5, B5, D6)
-  private readonly melodyHz: readonly number[] = [
-    587.33, 659.25, 739.99, 880.0,
-    987.77, 880.0, 739.99, 659.25,
-    587.33, 739.99, 880.0, 1174.66,
-    987.77, 880.0, 739.99, 0,
-    659.25, 739.99, 880.0, 739.99,
-    659.25, 587.33, 493.88, 587.33,
-    739.99, 880.0, 987.77, 880.0,
-    739.99, 659.25, 587.33, 0,
-  ];
-  private readonly kotoArpHz: readonly number[] = [
-    293.66, 440.0, 587.33, 440.0,
-    329.63, 493.88, 659.25, 493.88,
-    369.99, 554.37, 739.99, 554.37,
-    293.66, 440.0, 587.33, 440.0,
-  ];
-  private readonly bassHz: readonly number[] = [
-    146.83, 0, 0, 0,
-    196.0, 0, 0, 0,
-    220.0, 0, 0, 0,
-    146.83, 0, 220.0, 0,
-  ];
 
   // Musical pentatonic pitch ratios for escalating combo satisfaction
   private readonly comboPitchRatios: readonly number[] = [1.0, 1.06, 1.12, 1.19, 1.26, 1.34, 1.42, 1.5];
@@ -99,80 +82,130 @@ export class AudioManager {
     this.updateBgmGain();
   }
 
-  private async tryStartRecordedBgm(): Promise<boolean> {
-    if (!this.ctx || !this.bgmGain) return false;
-    if (this.bgmBufferLoaded === null) return false;
+  private async loadBgmManifest(): Promise<Readonly<Record<string, string>>> {
+    if (!this.bgmManifestPromise) {
+      this.bgmManifestPromise = fetch('./assets/audio/bgm/manifest.json')
+        .then(async (res) => {
+          if (!res.ok) return {};
+          const parsed = (await res.json()) as BgmManifest;
+          return parsed.tracks ?? {};
+        })
+        .catch(() => ({}));
+    }
+    return this.bgmManifestPromise;
+  }
 
+  private async decodeBgmUrl(url: string): Promise<AudioBuffer | null> {
+    if (!this.ctx) return null;
+    if (this.bgmBufferCache.has(url)) {
+      return this.bgmBufferCache.get(url) ?? null;
+    }
     try {
-      if (this.bgmBufferLoaded === undefined) {
-        const res = await fetch(this.bgmFileUrl);
-        if (!res.ok) {
-          this.bgmBufferLoaded = null;
-          return false;
-        }
-        const buf = await res.arrayBuffer();
-        this.bgmBufferLoaded = await this.ctx.decodeAudioData(buf.slice(0));
+      const res = await fetch(url);
+      if (!res.ok) {
+        this.bgmBufferCache.set(url, null);
+        return null;
       }
-      if (!this.bgmPlaying || !this.bgmBufferLoaded || !this.ctx || !this.bgmGain) return false;
-
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.bgmBufferLoaded;
-      src.loop = true;
-      src.connect(this.bgmGain);
-      this.bgmBufferSource = src;
-      this.updateBgmGain();
-      src.start();
-      return true;
+      const contentType = res.headers.get('content-type') ?? '';
+      if (contentType.includes('text/html')) {
+        this.bgmBufferCache.set(url, null);
+        return null;
+      }
+      const buf = await res.arrayBuffer();
+      const decoded = await this.ctx.decodeAudioData(buf.slice(0));
+      this.bgmBufferCache.set(url, decoded);
+      return decoded;
     } catch {
-      this.bgmBufferLoaded = null;
-      return false;
+      this.bgmBufferCache.set(url, null);
+      return null;
     }
   }
 
-  public startBgm(): void {
-    if (this.bgmPlaying) return;
+  private async tryStartRecordedBgm(trackId: BgmTrackId, serial: number): Promise<boolean> {
+    if (!this.ctx || !this.bgmGain) return false;
+    const spec = BGM_TRACKS[trackId];
+    const manifestTracks = await this.loadBgmManifest();
+    if (!this.bgmPlaying || serial !== this.bgmPlaySerial) return false;
+
+    // Zero-404 manifest check: only fetch MP3 files registered in public/assets/audio/bgm/manifest.json
+    const primaryUrl = manifestTracks[trackId];
+    const fallbackUrl = !spec.isBoss && spec.fallbackFileUrl ? manifestTracks['world-1'] : undefined;
+    const targetUrl = primaryUrl ?? fallbackUrl;
+    if (!targetUrl) return false;
+
+    const decoded = await this.decodeBgmUrl(targetUrl);
+    if (!decoded || !this.bgmPlaying || serial !== this.bgmPlaySerial || !this.ctx || !this.bgmGain) {
+      return false;
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = decoded;
+    src.loop = true;
+    src.connect(this.bgmGain);
+    this.bgmBufferSource = src;
+    this.updateBgmGain();
+    src.start();
+    return true;
+  }
+
+  public getCurrentBgmTrack(): BgmTrackId {
+    return this.bgmTrackId;
+  }
+
+  public startBgm(trackId?: BgmTrackId): void {
+    const nextTrack = trackId ?? this.bgmTrackId;
+    if (this.bgmPlaying && nextTrack === this.bgmTrackId) return;
+
+    if (this.bgmPlaying) {
+      this.stopBgm();
+    }
+
+    this.bgmTrackId = nextTrack;
     this.unlock();
     this.bgmPlaying = true;
     this.bgmStep = 0;
+    this.bgmPlaySerial += 1;
+    const serial = this.bgmPlaySerial;
 
-    // Prefer studio / Suno BGM file (public/assets/audio/bgm/world01-meadow.mp3) when present
-    void this.tryStartRecordedBgm().then((startedFile) => {
-      if (!startedFile && this.bgmPlaying && this.bgmTimer === null) {
-        this.startFallbackSynthBgm();
+    // Prefer Suno studio MP3 registered in public/assets/audio/bgm/manifest.json; fall back to distinct per-track synth
+    void this.tryStartRecordedBgm(nextTrack, serial).then((startedFile) => {
+      if (!startedFile && this.bgmPlaying && serial === this.bgmPlaySerial && this.bgmTimer === null) {
+        this.startFallbackSynthBgm(nextTrack);
       }
     });
   }
 
-  private startFallbackSynthBgm(): void {
+  private startFallbackSynthBgm(trackId: BgmTrackId): void {
+    const profile = BGM_TRACKS[trackId].synth;
     const tick = (): void => {
       if (!this.bgmPlaying || !this.ctx || !this.bgmGain || this.bgmVolume <= 0.001) return;
       if (this.ctx.state !== 'running') return;
 
       const now = this.ctx.currentTime;
-      const mHz = this.melodyHz[this.bgmStep % this.melodyHz.length] ?? 0;
-      const kHz = this.kotoArpHz[this.bgmStep % this.kotoArpHz.length] ?? 0;
-      const bHz = this.bassHz[this.bgmStep % this.bassHz.length] ?? 0;
+      const mHz = profile.melodyHz[this.bgmStep % profile.melodyHz.length] ?? 0;
+      const kHz = profile.arpHz[this.bgmStep % profile.arpHz.length] ?? 0;
+      const bHz = profile.bassHz[this.bgmStep % profile.bassHz.length] ?? 0;
 
-      // 1. Airy Japanese flute melody (soft low-passed sine + gentle harmonic)
+      // 1. Lead melody (airy Japanese flute in exploration / bright shamisen-lead in boss fights)
       if (mHz > 0) {
         const osc = this.ctx.createOscillator();
         const filter = this.ctx.createBiquadFilter();
         const env = this.ctx.createGain();
-        osc.type = 'sine';
+        osc.type = profile.percussive ? 'sawtooth' : 'sine';
         osc.frequency.setValueAtTime(mHz, now);
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(2200, now);
+        filter.frequency.setValueAtTime(profile.percussive ? 2600 : 2200, now);
         env.gain.setValueAtTime(0.001, now);
-        env.gain.linearRampToValueAtTime(0.36, now + 0.055);
-        env.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+        env.gain.linearRampToValueAtTime(profile.percussive ? 0.2 : 0.36, now + (profile.percussive ? 0.014 : 0.055));
+        env.gain.exponentialRampToValueAtTime(0.001, now + (profile.percussive ? 0.24 : 0.44));
         osc.connect(filter);
         filter.connect(env);
         env.connect(this.bgmGain);
         osc.start(now);
-        osc.stop(now + 0.46);
+        osc.stop(now + (profile.percussive ? 0.26 : 0.46));
       }
 
-      // 2. Plucked koto harp arpeggio
+      // 2. Plucked koto / shamisen arpeggio
       if (kHz > 0) {
         const osc = this.ctx.createOscillator();
         const filter = this.ctx.createBiquadFilter();
@@ -180,42 +213,46 @@ export class AudioManager {
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(kHz, now);
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(1900, now);
-        filter.frequency.exponentialRampToValueAtTime(520, now + 0.28);
+        filter.frequency.setValueAtTime(profile.percussive ? 2400 : 1900, now);
+        filter.frequency.exponentialRampToValueAtTime(520, now + 0.2);
         env.gain.setValueAtTime(0.001, now);
-        env.gain.linearRampToValueAtTime(0.28, now + 0.012);
-        env.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        env.gain.linearRampToValueAtTime(0.26, now + 0.01);
+        env.gain.exponentialRampToValueAtTime(0.001, now + (profile.percussive ? 0.2 : 0.34));
         osc.connect(filter);
         filter.connect(env);
         env.connect(this.bgmGain);
         osc.start(now);
-        osc.stop(now + 0.36);
+        osc.stop(now + (profile.percussive ? 0.22 : 0.36));
       }
 
-      // 3. Warm sustained acoustic bass pad
+      // 3. Bass pulse / Taiko drum accent on boss tracks
       if (bHz > 0) {
         const osc = this.ctx.createOscillator();
         const env = this.ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(bHz, now);
+        if (profile.percussive) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(55, bHz * 0.65), now + 0.16);
+        }
         env.gain.setValueAtTime(0.001, now);
-        env.gain.linearRampToValueAtTime(0.34, now + 0.09);
-        env.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+        env.gain.linearRampToValueAtTime(profile.percussive ? 0.42 : 0.34, now + (profile.percussive ? 0.01 : 0.09));
+        env.gain.exponentialRampToValueAtTime(0.001, now + (profile.percussive ? 0.22 : 1.35));
         osc.connect(env);
         env.connect(this.bgmGain);
         osc.start(now);
-        osc.stop(now + 1.4);
+        osc.stop(now + (profile.percussive ? 0.24 : 1.4));
       }
 
       this.bgmStep += 1;
     };
 
     tick();
-    this.bgmTimer = window.setInterval(tick, 385);
+    this.bgmTimer = window.setInterval(tick, profile.stepMs);
   }
 
   public stopBgm(): void {
     this.bgmPlaying = false;
+    this.bgmPlaySerial += 1;
     if (this.bgmBufferSource) {
       try {
         this.bgmBufferSource.stop();
