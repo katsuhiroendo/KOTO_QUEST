@@ -2,7 +2,7 @@
 
 ## 公開前前提（2026-12-05 時点）
 
-- **公開ステータス**: **保留中**（Suno BGM 組み込み完了＋所有者の明示承認後に公開）
+- **公開ステータス**: **公開済み**（2026-12-05、所有者の承認による）。`https://koto-quest.pages.dev`（Cloudflare Pages 無料枠、プロジェクト `koto-quest`、本番ブランチ `main`、コミット 8152e8d）。JLS 側の反映は未実施のため、まだ JLS から起動できない。
 - **起動元**: JLS からのみ（ADR-009）。ゲームを先に公開し、URL を確かめてから JLS 側を公開する（`docs/spec/deployment.md`）。
 - **配信先**: Cloudflare Pages 無料枠（Direct Upload または GitHub 連携）
 - **セキュリティ・配信設定**:
@@ -35,3 +35,13 @@
 4. 対象コミット、教材データのバージョン、確認結果を `docs/project/TEST_RESULTS.md` へ記録する。問題発生時は Pages のデプロイ履歴から直前の正常デプロイへロールバックする。
 
 独自ドメインや有料プランは不要。本番公開は必ず所有者の明示承認後に実施する。
+
+## wrangler で公開する（2026-12-05 の実績）
+- wrangler 4.157 の `pages` コマンドは Workers への移行に回そうとして失敗し、そのとき `package.json` に `@cloudflare/vite-plugin` と `wrangler` を勝手に追加した。追加された分は元に戻した。
+- プロジェクトの作成だけ `--force` を付けた（従来の Pages に作るため）。作成後は付けない。
+```bash
+npm run build
+wrangler pages deploy dist --project-name koto-quest --branch main --commit-hash <コミット>
+```
+- 公開後に `git status` を見て、`package.json` が変わっていないか確かめる。
+

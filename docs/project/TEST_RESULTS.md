@@ -91,3 +91,8 @@
 - `npm run package:pages` 合格：ZIP 9.72 MB、101 ファイル / 上限 20,000、最大 1.30 MB / 上限 25 MB。
 - 未確認：耳での試聴（歌声が入っていないか、ループのつなぎ目、発音音声との重なり）。自動テストでは音の中身は判定できない。
 
+## 本番公開（2026-12-05）
+- 所有者の承認を得て、コミット 8152e8d を `VITE_JLS_URL` なしでビルドし、Cloudflare Pages（プロジェクト `koto-quest`、本番ブランチ `main`）に公開。100 ファイル＋`_headers`。
+- `https://koto-quest.pages.dev` で確認：トップ HTTP 200、CSP・`X-Frame-Options: DENY` が付く、BGM 17曲すべて HTTP 200（各 200 KB 超）。Chromium で直接アクセスと偽造チケットの両方で「JLSから開いてください」画面が出て、URL からチケットが消え、コンソールエラー・ページエラー・HTTP 4xx/5xx は 0 件。
+- 未確認：JLS からの起動（JLS 本番が未反映のため）、実機。
+
