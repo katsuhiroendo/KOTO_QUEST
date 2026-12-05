@@ -232,3 +232,27 @@ describe('ContentPack & StagePack Validator', () => {
     expect(() => validateContentPack(brokenPack)).toThrow(ContentValidationError);
   });
 });
+
+describe('Encounter queue without repeated words', () => {
+  it('asks a different word in every encounter of every stage except the very first', () => {
+    const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
+    const baseStages = loadPublicJson<StagePack>('content/stages-world1.json');
+    const expansion = buildExpansion(baseContent.items);
+    const items = validateContentPack({ ...baseContent, items: [...baseContent.items, ...expansion.items] });
+    const stages = [...baseStages.worlds, ...expansion.worlds].flatMap((world) => world.stages);
+    for (const seed of [1234, 98765]) {
+      for (const stage of stages) {
+        const queue = buildEncounterItemQueue(stage, items, createInitialProgress(), seed, '2026-12-05T00:00:00Z');
+        const words = queue.slice(0, (stage.encounters ?? []).filter((e) => !e.bossRound).length);
+        for (const id of stage.newItemIds) expect(words, stage.id).toContain(id);
+        if (stage.id === 'stage-1-1') {
+          // Only 5 kana exist yet: each is asked exactly twice, never twice in a row.
+          expect(new Set(words).size).toBe(5);
+          for (let i = 1; i < words.length; i += 1) expect(words[i]).not.toBe(words[i - 1]);
+        } else {
+          expect(new Set(words).size, `${stage.id}: ${words.join(' ')}`).toBe(words.length);
+        }
+      }
+    }
+  });
+});

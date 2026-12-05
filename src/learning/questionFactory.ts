@@ -10,6 +10,7 @@ import type { Choice, LearningProgress, Question } from './types';
  * 1. Every new item appears at least once.
  * 2. Remaining slots prioritize: overdue -> wrongCount desc -> unmastered -> oldest lastSeenAt.
  * 3. Avoid consecutive identical itemIds whenever pool size > 1.
+ *    No item repeats until every pool item has been used (repeats spread evenly).
  * 4. Deterministic via seeded PRNG.
  */
 export function buildEncounterItemQueue(
@@ -32,6 +33,17 @@ export function buildEncounterItemQueue(
   } else {
     for (const [id, item] of itemMap.entries()) {
       if (item.stage <= stage.stageNumber) poolSet.add(id);
+    }
+  }
+  // Too few items for the slots: top up with items learned in earlier stages,
+  // most recent first, so the stage does not keep asking the same few words.
+  if (poolSet.size < slotCount) {
+    const learned = [...itemMap.values()]
+      .filter((item) => item.stage < stage.stageNumber && !poolSet.has(item.id))
+      .sort((a, b) => b.stage - a.stage);
+    for (const item of learned) {
+      if (poolSet.size >= slotCount) break;
+      poolSet.add(item.id);
     }
   }
   const candidatePool = Array.from(poolSet);
@@ -99,24 +111,27 @@ export function buildEncounterItemQueue(
     }
   }
 
+  // Fill the rest without repeating: an item already in the queue comes back only
+  // once every item in the pool has been used as often (spread repeats evenly).
+  const useCount = new Map<string, number>();
+  for (const id of queue) useCount.set(id, (useCount.get(id) ?? 0) + 1);
   let cursor = 0;
   while (queue.length < slotCount) {
     const last = queue[queue.length - 1];
+    const eligible = prioritizedPool.filter((id) => id !== last || prioritizedPool.length === 1);
+    const fewestUses = Math.min(...eligible.map((id) => useCount.get(id) ?? 0));
     let picked: string | undefined;
-
     for (let attempt = 0; attempt < prioritizedPool.length; attempt += 1) {
       const candidate = prioritizedPool[(cursor + attempt) % prioritizedPool.length]!;
-      if (candidate !== last || prioritizedPool.length === 1) {
+      if (eligible.includes(candidate) && (useCount.get(candidate) ?? 0) === fewestUses) {
         picked = candidate;
         cursor = (cursor + attempt + 1) % prioritizedPool.length;
         break;
       }
     }
-
-    if (stage.stageNumber === 100 && picked && queue.includes(picked)) {
-      picked = prioritizedPool.find((id) => !queue.includes(id)) ?? picked;
-    }
-    queue.push(picked ?? prioritizedPool[0]!);
+    const id = picked ?? prioritizedPool[0]!;
+    queue.push(id);
+    useCount.set(id, (useCount.get(id) ?? 0) + 1);
   }
 
   // Final pass to guarantee no consecutive duplicates when pool > 1
