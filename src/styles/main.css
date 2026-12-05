@@ -1386,7 +1386,8 @@ input:focus-visible {
 .arcade-callout {
   position: fixed;
   left: 50%;
-  top: 55%;
+  /* Over the answered question card, so the hero's attack below stays in view. */
+  top: 21%;
   transform: translate(-50%, -50%);
   z-index: 44;
   pointer-events: none;
@@ -2586,7 +2587,8 @@ dialog.game-dialog .btn:focus {
   }
 
   .arcade-callout {
-    top: 34%;
+    /* Below the battle view, in the empty space above the question, so the fighters stay in view. */
+    top: 52%;
   }
 
   .arcade-fighter-plate {

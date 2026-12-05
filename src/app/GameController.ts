@@ -1769,9 +1769,13 @@ export class GameController {
             this.showToast(this.i18n.t(`combat.gateOpened.${encounter.gimmickType}`));
           }
           window.setTimeout(() => {
-            if (this.state !== 'FEEDBACK') return;
+            if (this.state !== 'FEEDBACK') {
+              this.activeStageScene?.endCombatFocus();
+              return;
+            }
             this.combatPanel.hidden = true;
             this.controlsBar.hidden = false;
+            this.activeStageScene?.endCombatFocus();
             this.state = 'PLAYING';
             this.answerBusy = false;
             this.updateHud();

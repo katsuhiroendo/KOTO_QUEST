@@ -907,6 +907,16 @@ export class StageScene extends Phaser.Scene {
     }
   }
 
+  private hideRingsOnly(): void {
+    this.targetRingOuter?.setVisible(false);
+    this.targetRingInner?.setVisible(false);
+  }
+
+  /** Ends the combat close-up after a correct answer, once the answer panel has closed. */
+  public endCombatFocus(): void {
+    if (this.combatCameraActive) this.hideTargetRings();
+  }
+
   public hideTargetRings(): void {
     this.activeCombatEncounterId = null;
     this.combatCameraActive = false;
@@ -1155,11 +1165,13 @@ export class StageScene extends Phaser.Scene {
             alpha: 0,
             duration: 260,
             ease: 'Cubic.easeOut',
-            onComplete: () => this.hideTargetRings(),
+            onComplete: () => this.hideRingsOnly(),
           });
         } else {
-          this.hideTargetRings();
+          this.hideRingsOnly();
         }
+        // The combat camera stays on the hero and the enemy until the answer panel closes
+        // (GameController calls endCombatFocus), so the knockback is not hidden behind the panel.
 
         // 4. Arcade-v2 Special-Move Impact: 65ms Hit-Stop White Flash -> Dual Cross-Slash + Double Shockwave + Knockback!
         const executeImpact = (): void => {
