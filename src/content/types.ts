@@ -19,6 +19,8 @@ export interface LearningItem {
   readonly stage: number;
   readonly readingType: string | null;
   readonly context?: string;
+  /** Text the voice reads instead of the kana, so homophones get the right accent (しろ → 白). */
+  readonly speech?: string;
 }
 
 export interface WordEntry {
@@ -27,6 +29,8 @@ export interface WordEntry {
   readonly romaji: string;
   readonly itemIds: readonly string[];
   readonly meaningKey: string;
+  /** Text the voice reads when there is no recording (かき → 柿). */
+  readonly speech?: string;
 }
 
 export interface ContentPack {

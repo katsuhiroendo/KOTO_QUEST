@@ -94,8 +94,13 @@ export function buildExpansion(baseItems: readonly LearningItem[]): {
 } {
   const lessonRows = EXPANSION_CURRICULUM.map((world, worldIndex) =>
     world.map((lesson, stageIndex) => lesson.split('|').map((entry, index): LearningItem => {
-      const [written, context] = entry.split('~');
+      const [entryText, speechMark] = entry.split('@');
+      const [written, context] = entryText!.split('~');
       const [surface, reading = surface!] = written!.split(' ');
+      // Voice text: `@表記`, `@` = the surface itself, a context sentence is read whole.
+      const speech = context
+        ? context.replace(/[［］]/g, '')
+        : speechMark === undefined ? undefined : speechMark || surface!;
       const spec = WORLD_SPECS[worldIndex]!;
       return {
         id: `lesson-${spec.start + stageIndex}-${index + 1}`,
@@ -114,6 +119,7 @@ export function buildExpansion(baseItems: readonly LearningItem[]): {
         stage: spec.start + stageIndex,
         readingType: null,
         ...(context ? { context } : {}),
+        ...(speech ? { speech } : {}),
       };
     })),
   );

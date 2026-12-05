@@ -445,7 +445,11 @@ export class AudioManager {
     });
   }
 
-  public speakJapanese(text: string, audioPath?: string | null): void {
+  /**
+   * Plays the recorded voice for `text` when there is one; otherwise the speech
+   * synthesizer reads `speechText` (e.g. 白 for しろ, so homophones get the right accent).
+   */
+  public speakJapanese(text: string, audioPath?: string | null, speechText?: string): void {
     if (this.voiceVolume <= 0.001) return;
     if (typeof window === 'undefined') return;
 
@@ -457,7 +461,7 @@ export class AudioManager {
       return;
     }
 
-    this.speakWithSpeechSynthesis(text);
+    this.speakWithSpeechSynthesis(speechText ?? text);
   }
 
   private resolveVoiceUrl(text: string, audioPath?: string | null): string | null {

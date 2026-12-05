@@ -256,3 +256,44 @@ describe('Encounter queue without repeated words', () => {
     }
   });
 });
+
+describe('Voice text for homophones', () => {
+  // Kana with common homophones whose accent differs (しろ 白/城, あめ 雨/飴, はな 花/鼻 …).
+  // A word or kanji read with one of these must give the voice a spelling that fixes the accent.
+  const HOMOPHONES = [
+    'しろ', 'あめ', 'はし', 'かき', 'もも', 'あか', 'くろ', 'いま', 'あさ', 'ひる', 'よる', 'はち', 'きゅう',
+    'じゅう', 'いち', 'に', 'ご', 'ぶどう', 'ほし', 'いえ', 'うえ', 'した', 'はな', 'め', 'くも', 'かわ',
+    'ゆき', 'もり', 'えき', 'きく', 'とり', 'さけ', 'くも', 'うみ', 'かみ', 'あい', 'みる', 'かぜ', 'はれ',
+    'つき', 'ちち', 'はは', 'みみ', 'くち', 'て', 'あし', 'そと', 'にし', 'きた', 'まえ', 'いし', 'くさ',
+    'ひ', 'き', 'こ', 'た', 'かね', 'とし', 'つち', 'なか', 'あと',
+  ];
+  // Single kanji that a voice reads on'yomi when shown alone (日 → にち, 金 → きん), so they stay kana.
+  // Their accent is NOT fixed yet: a teacher must listen to them (docs/spec/learning-content.md).
+  const KANA_ONLY = ['日', '火', '木', '子', '田', '金', '年', '土', '中', '後'];
+  const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
+  const expansionItems = buildExpansion(baseContent.items).items;
+
+  it('every word or kanji read as a homophone has voice text', () => {
+    const missing = expansionItems
+      .filter((item) => item.script === 'word' || item.script === 'kanji')
+      .filter((item) => !item.context && HOMOPHONES.includes(item.kana) && !item.speech)
+      .filter((item) => !KANA_ONLY.includes(item.surface))
+      .map((item) => `${item.surface} (${item.kana})`);
+    const missingWords = baseContent.words
+      .filter((word) => HOMOPHONES.includes(word.surface) && !word.speech)
+      .map((word) => word.surface);
+    expect([...missing, ...missingWords]).toEqual([]);
+  });
+
+  it('reads しろ as 白, keeps the screen text, and reads context items as the whole sentence', () => {
+    const shiro = expansionItems.find((item) => item.surface === 'しろ')!;
+    expect(shiro).toMatchObject({ kana: 'しろ', speech: '白' });
+    expect(expansionItems.find((item) => item.surface === '花')).toMatchObject({ kana: 'はな', speech: '花' });
+    const sun = expansionItems.find((item) => item.context === '［日］に当たると暖かい。')!;
+    expect(sun.speech).toBe('日に当たると暖かい。');
+    for (const item of expansionItems) {
+      if (item.speech) expect(item.speech, item.id).not.toMatch(/[［］@~]/);
+    }
+    expect(baseContent.words.find((word) => word.surface === 'かき')?.speech).toBe('柿');
+  });
+});

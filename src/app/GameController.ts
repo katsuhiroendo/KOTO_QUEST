@@ -1054,7 +1054,7 @@ export class GameController {
       speakBtn.type = 'button';
       speakBtn.className = 'btn btn--ghost btn--small';
       speakBtn.textContent = this.i18n.t('combat.listen');
-      speakBtn.addEventListener('click', () => this.audio.speakJapanese(item.kana, item.audio));
+      speakBtn.addEventListener('click', () => this.audio.speakJapanese(item.kana, item.audio, item.speech));
 
       li.append(head, pron, stats, speakBtn);
       list.appendChild(li);
@@ -1073,7 +1073,7 @@ export class GameController {
       wordSpeakBtn.type = 'button';
       wordSpeakBtn.className = 'btn btn--ghost btn--small';
       wordSpeakBtn.textContent = `🔊 ${this.i18n.t('combat.listen')}`;
-      wordSpeakBtn.addEventListener('click', () => this.audio.speakJapanese(word.surface));
+      wordSpeakBtn.addEventListener('click', () => this.audio.speakJapanese(word.surface, null, word.speech));
       li.append(strong, mean, wordSpeakBtn);
       wordsList.appendChild(li);
     }
@@ -1435,7 +1435,7 @@ export class GameController {
 
   private speakQuestion(question: Question): void {
     const item = this.content?.itemMap.get(question.itemId);
-    this.audio.speakJapanese(item?.kana ?? question.surface, question.audio);
+    this.audio.speakJapanese(item?.kana ?? question.surface, question.audio, item?.speech);
   }
 
   private enterEncounterUi(question: Question): void {
@@ -1949,7 +1949,7 @@ export class GameController {
       btn.className = 'result-word-btn';
       btn.lang = 'ja';
       btn.textContent = `🔊 ${word.surface} · ${this.i18n.t(word.meaningKey)}`;
-      btn.addEventListener('click', () => this.audio.speakJapanese(word.surface));
+      btn.addEventListener('click', () => this.audio.speakJapanese(word.surface, null, word.speech));
       wordsWrap.appendChild(btn);
     }
 
