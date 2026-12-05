@@ -3,8 +3,9 @@ import { launchFromJls } from '../jlsTicket';
 
 interface Snapshot { stageId: string | null; state: string; activeQuestion: { surface: string } | null }
 
-// Stage 4-5 teaches あか・しろ・くろ・きいろ. The voice must get the kanji, or しろ is read with the accent of 城.
-test('the voice reads the colour しろ as 白, not as 城', async ({ page }) => {
+// Stage 4-3 teaches ごはん・さかな・たまご・やさい. A lone kanji is misread by the voice (卵 → らん, 魚 → うお),
+// so these words must reach the voice as kana.
+test('the voice reads たまご and さかな from kana, not from a lone kanji', async ({ page }) => {
   await page.addInitScript(() => {
     const spoken: string[] = [];
     (window as unknown as { __spoken: string[] }).__spoken = spoken;
@@ -22,7 +23,7 @@ test('the voice reads the colour しろ as 白, not as 城', async ({ page }) =>
       request.onerror = () => reject(new Error('The save could not be opened'));
     });
     const tx = db.transaction('stageRecords', 'readwrite');
-    for (const id of ids.slice(0, 39)) {
+    for (const id of ids.slice(0, 37)) {
       tx.objectStore('stageRecords').put({
         stageId: id, cleared: true, bestScore: 100, bestAccuracy: 90, bestMedal: null, clearCount: 1,
         updatedAtUtc: '2026-12-05T00:00:00Z',
@@ -38,11 +39,11 @@ test('the voice reads the colour しろ as 白, not as 城', async ({ page }) =>
     page.evaluate(() =>
       (window as unknown as { __KOTO_DEBUG__: { getSnapshot: () => Snapshot } }).__KOTO_DEBUG__.getSnapshot(),
     );
-  await expect.poll(async () => (await snapshot()).stageId).toBe('stage-4-5');
+  await expect.poll(async () => (await snapshot()).stageId).toBe('stage-4-3');
   await expect.poll(async () => (await snapshot()).state).toBe('PLAYING');
   await page.waitForTimeout(800);
 
-  const expected: Record<string, string> = { あか: '赤', しろ: '白', くろ: '黒', きいろ: '黄色' };
+  const expected: Record<string, string> = { ごはん: 'ごはん', さかな: 'さかな', たまご: 'たまご', やさい: 'やさい' };
   const heard: string[] = [];
   for (let n = 0; n < 4; n += 1) {
     const deadline = Date.now() + 15000;
@@ -67,5 +68,5 @@ test('the voice reads the colour しろ as 白, not as 城', async ({ page }) =>
     await page.click(`button.choice-btn[data-choice-id="${correct}"]`);
     await expect.poll(async () => (await snapshot()).state, { timeout: 4500 }).toBe('PLAYING');
   }
-  expect(heard.map((h) => h.split('→')[0]).sort()).toEqual(['あか', 'きいろ', 'くろ', 'しろ']);
+  expect(heard.map((h) => h.split('→')[0]).sort()).toEqual(['ごはん', 'さかな', 'たまご', 'やさい']);
 });

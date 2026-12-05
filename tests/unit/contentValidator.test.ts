@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildExpansion } from '../../src/content/expansion';
@@ -258,8 +258,7 @@ describe('Encounter queue without repeated words', () => {
 });
 
 describe('Voice text for homophones', () => {
-  // Kana with common homophones whose accent differs (しろ 白/城, あめ 雨/飴, はな 花/鼻 …).
-  // A word or kanji read with one of these must give the voice a spelling that fixes the accent.
+  // Kana with common homophones whose accent differs (しろ 白/城, ぶどう 葡萄/武道, きく 聞く/菊 …).
   const HOMOPHONES = [
     'しろ', 'あめ', 'はし', 'かき', 'もも', 'あか', 'くろ', 'いま', 'あさ', 'ひる', 'よる', 'はち', 'きゅう',
     'じゅう', 'いち', 'に', 'ご', 'ぶどう', 'ほし', 'いえ', 'うえ', 'した', 'はな', 'め', 'くも', 'かわ',
@@ -267,44 +266,29 @@ describe('Voice text for homophones', () => {
     'つき', 'ちち', 'はは', 'みみ', 'くち', 'て', 'あし', 'そと', 'にし', 'きた', 'まえ', 'いし', 'くさ',
     'ひ', 'き', 'こ', 'た', 'かね', 'とし', 'つち', 'なか', 'あと',
   ];
-  // Single kanji that a voice reads on'yomi when shown alone (日 → にち, 金 → きん), so they stay kana.
-  // Their accent is NOT fixed yet: a teacher must listen to them (docs/spec/learning-content.md).
-  const KANA_ONLY = ['日', '火', '木', '子', '田', '金', '年', '土', '中', '後'];
   const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
   const expansionItems = buildExpansion(baseContent.items).items;
+  const voiced = [
+    ...expansionItems.filter((item) => item.speech && !item.context),
+    ...baseContent.words.filter((word) => word.speech),
+  ];
 
-  it('every word or kanji read as a homophone has voice text', () => {
-    const missing = expansionItems
-      .filter((item) => item.script === 'word' || item.script === 'kanji')
-      .filter((item) => !item.context && HOMOPHONES.includes(item.kana) && !item.speech)
-      .filter((item) => !KANA_ONLY.includes(item.surface))
-      .map((item) => `${item.surface} (${item.kana})`);
-    // Words with a recorded voice (public/assets/audio/voice/<id>.mp3) never reach the synthesizer.
-    const recorded = (id: string): boolean => existsSync(resolve('public/assets/audio/voice', `${id}.mp3`));
-    const missingWords = baseContent.words
-      .filter((word) => HOMOPHONES.includes(word.surface) && !word.speech && !recorded(word.id))
-      .map((word) => word.surface);
-    expect([...missing, ...missingWords]).toEqual([]);
+  it('never gives the voice a lone kanji (卵 → らん, 雲 → うん, 雨 → あま, 魚 → うお, 車 → しゃ)', () => {
+    const lone = voiced.filter((entry) => [...entry.speech!].length < 2);
+    expect(lone.map((entry) => `${entry.surface} → ${entry.speech}`)).toEqual([]);
+    for (const surface of ['たまご', 'くも', 'あめ', 'さかな', 'くるま', 'しろ', '魚', '雲', '雨', '車']) {
+      expect(expansionItems.find((item) => item.surface === surface)?.speech, surface).toBeUndefined();
+    }
   });
 
-  it('gives voice text only to homophones: a kanji alone can be misread (卵 → らん)', () => {
-    const extra = [
-      ...expansionItems.filter((item) => item.speech && !item.context && !HOMOPHONES.includes(item.kana)),
-      ...baseContent.words.filter((word) => word.speech && !HOMOPHONES.includes(word.surface)),
-    ].map((entry) => `${entry.surface} → ${entry.speech}`);
-    expect(extra).toEqual([]);
-    expect(expansionItems.find((item) => item.surface === 'たまご')?.speech).toBeUndefined();
-  });
-
-  it('reads しろ as 白, keeps the screen text, and reads context items as the whole sentence', () => {
-    const shiro = expansionItems.find((item) => item.surface === 'しろ')!;
-    expect(shiro).toMatchObject({ kana: 'しろ', speech: '白' });
-    expect(expansionItems.find((item) => item.surface === '花')).toMatchObject({ kana: 'はな', speech: '花' });
+  it('gives voice text only to homophones, and reads context items as the whole sentence', () => {
+    const extra = voiced.filter((entry) => !HOMOPHONES.includes('kana' in entry ? entry.kana : entry.surface));
+    expect(extra.map((entry) => `${entry.surface} → ${entry.speech}`)).toEqual([]);
+    expect(expansionItems.find((item) => item.surface === 'ぶどう')?.speech).toBe('葡萄');
     const sun = expansionItems.find((item) => item.context === '［日］に当たると暖かい。')!;
     expect(sun.speech).toBe('日に当たると暖かい。');
     for (const item of expansionItems) {
       if (item.speech) expect(item.speech, item.id).not.toMatch(/[［］@~]/);
     }
-    expect(baseContent.words.find((word) => word.surface === 'かき')?.speech).toBe('柿');
   });
 });

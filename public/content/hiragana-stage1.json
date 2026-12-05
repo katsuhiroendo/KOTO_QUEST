@@ -819,8 +819,7 @@
       "surface": "かき",
       "romaji": "kaki",
       "itemIds": ["hiragana-ka", "hiragana-ki"],
-      "meaningKey": "word.kaki",
-      "speech": "柿"
+      "meaningKey": "word.kaki"
     },
     {
       "id": "sakura",
@@ -848,8 +847,7 @@
       "surface": "ほし",
       "romaji": "hoshi",
       "itemIds": ["hiragana-ho", "hiragana-shi"],
-      "meaningKey": "word.hoshi",
-      "speech": "星"
+      "meaningKey": "word.hoshi"
     },
     {
       "id": "yama",

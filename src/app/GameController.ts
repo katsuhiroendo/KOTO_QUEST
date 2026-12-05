@@ -59,6 +59,7 @@ export interface DebugSnapshot {
   readonly totalEncounters: number;
   readonly playerX: number;
   readonly autoWalkToGoal: boolean;
+  readonly hero: ReturnType<StageScene['getHeroMotion']> | null;
   readonly badges: ReturnType<StageScene['getBadges']>;
   readonly activeQuestion: Question | null;
 }
@@ -263,6 +264,7 @@ export class GameController {
         totalEncounters: this.session?.getTotalEncounters() ?? 0,
         playerX: this.activeStageScene?.getPlayerPosition().x ?? 0,
         autoWalkToGoal: this.activeStageScene?.isAutoWalkingToGoal() ?? false,
+        hero: this.activeStageScene?.getHeroMotion() ?? null,
         badges: this.activeStageScene?.getBadges() ?? [],
         activeQuestion: this.session?.getActiveQuestion() ?? null,
       }),

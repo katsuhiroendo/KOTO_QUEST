@@ -13,6 +13,8 @@ export const ENCOUNTER_TRIGGER_DIST = 160; // docs/spec/game-design.md
 
 // 2x crisp power-of-two sprite scales (256px hero & enemies -> strong presence per KQ-ARCADE-002 Section 16)
 const HERO_ART_SCALE = 0.345;
+/** Hero hitbox in source pixels of the 256×256 art: 86×186 from (85, 52); its bottom is 110px below the centre. */
+const HERO_BODY = { width: 86, height: 186, offsetX: 85, offsetY: 52, feetBelowCentre: 110 } as const;
 const SLIME_ART_SCALE = 0.295;
 const SPIRIT_ART_SCALE = 0.31;
 const GHOST_ART_SCALE = 0.32;
@@ -454,8 +456,8 @@ export class StageScene extends Phaser.Scene {
     this.player.setCollideWorldBounds(true);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     if (useHandPaintedHero) {
-      body.setSize(86, 186);
-      body.setOffset(85, 52);
+      body.setSize(HERO_BODY.width, HERO_BODY.height);
+      body.setOffset(HERO_BODY.offsetX, HERO_BODY.offsetY);
     } else {
       body.setSize(52, 96);
       body.setOffset(30, 24);
@@ -822,6 +824,17 @@ export class StageScene extends Phaser.Scene {
 
   public setVirtualInput(partial: Partial<VirtualInputState>): void {
     this.virtualInput = { ...this.virtualInput, ...partial };
+  }
+
+  /** Exact hero pose and camera scroll, for tests that look for jitter. */
+  public getHeroMotion(): { x: number; y: number; scaleX: number; scaleY: number; scrollX: number; scrollY: number; onFloor: boolean } {
+    const body = this.player?.body as Phaser.Physics.Arcade.Body | undefined;
+    const cam = this.cameras.main;
+    return {
+      x: this.player?.x ?? 0, y: this.player?.y ?? 0,
+      scaleX: this.player?.scaleX ?? 0, scaleY: this.player?.scaleY ?? 0,
+      scrollX: cam.scrollX, scrollY: cam.scrollY, onFloor: Boolean(body?.blocked.down),
+    };
   }
 
   public getPlayerPosition(): { x: number; y: number; checkpointX: number; checkpointY: number } {
@@ -1512,7 +1525,21 @@ export class StageScene extends Phaser.Scene {
     return true;
   }
 
+  /**
+   * Pose squash/stretch changes the hero's scale, and Phaser scales the hitbox with it. Without this the
+   * feet moved ~2px with each pose, so the hero left the floor, took the jump pose, sank back in and landed,
+   * every other frame — a fine shake while standing. Keep the hitbox bottom fixed for any scale.
+   */
+  private keepHeroFeetPlanted(): void {
+    if (!this.player?.body || this.player.texture.key !== 'art-player-hero') return;
+    const scaleY = Math.abs(this.player.scaleY) || HERO_ART_SCALE;
+    const offsetY = (HERO_ART_SCALE * HERO_BODY.feetBelowCentre) / scaleY - (HERO_BODY.height - 128);
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    if (Math.abs(body.offset.y - offsetY) > 0.001) body.setOffset(HERO_BODY.offsetX, offsetY);
+  }
+
   public update(time: number, delta: number): void {
+    this.keepHeroFeetPlanted();
     // Multi-layer Parallax + Foreground 2.5D depth (1.28x!)
     const camX = this.cameras.main.worldView.x;
     if (this.valleyParallaxLayer) {
@@ -1709,6 +1736,7 @@ export class StageScene extends Phaser.Scene {
       } else {
         this.player.setScale(HERO_ART_SCALE, HERO_ART_SCALE);
       }
+      this.keepHeroFeetPlanted();
     } else if (!onFloor) {
       this.player.setTexture('koto-jump');
     } else if (Math.abs(body.velocity.x) > 10) {
