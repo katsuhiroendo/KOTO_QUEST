@@ -59,7 +59,13 @@ function txDone(tx: IDBTransaction): Promise<void> {
 export class KotoStorage {
   private db: IDBDatabase | null = null;
   private writeChain: Promise<void> = Promise.resolve();
-  private readonly dbName: string;
+  readonly dbName: string;
+  /** Another tab plays this save: nothing is written (docs/spec/data-design.md「複数タブ」). */
+  private readOnly = false;
+
+  public setReadOnly(): void {
+    this.readOnly = true;
+  }
 
   constructor(dbName: string = DB_NAME) {
     this.dbName = dbName;
@@ -172,6 +178,7 @@ export class KotoStorage {
     mastery: MasteryRecord;
     checkpoint: SavedCheckpoint | null;
   }): Promise<void> {
+    if (this.readOnly) return Promise.resolve();
     return this.enqueue(async () => {
       const db = await this.open();
       const tx = db.transaction(['attempts', 'mastery', 'checkpoint'], 'readwrite');
@@ -193,6 +200,7 @@ export class KotoStorage {
   }
 
   public saveCheckpoint(checkpoint: SavedCheckpoint | null): Promise<void> {
+    if (this.readOnly) return Promise.resolve();
     return this.enqueue(async () => {
       const db = await this.open();
       const tx = db.transaction(['checkpoint'], 'readwrite');
@@ -209,6 +217,7 @@ export class KotoStorage {
     stageRecord: StageRecord;
     pendingGhostItemIds: readonly string[];
   }): Promise<void> {
+    if (this.readOnly) return Promise.resolve();
     return this.enqueue(async () => {
       const db = await this.open();
       const tx = db.transaction(['stageRecords', 'meta', 'checkpoint'], 'readwrite');
@@ -220,6 +229,7 @@ export class KotoStorage {
   }
 
   public saveSettings(settings: UserSettings): Promise<void> {
+    if (this.readOnly) return Promise.resolve();
     return this.enqueue(async () => {
       const db = await this.open();
       const tx = db.transaction(['settings'], 'readwrite');

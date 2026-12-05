@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { playEnding } from '../ui/endingPlayer';
+import { claimTab, showOtherTabNotice, takeOverTab } from './tabLock';
 import { AudioManager } from '../audio/audioManager';
 import {
   resolveBossBgmTrack,
@@ -237,6 +238,17 @@ export class GameController {
         this.settings = DEFAULT_SETTINGS;
       }
 
+      // One playing tab per save: a second tab waits instead of overwriting the first one's progress.
+      if (this.bossWorld === undefined) {
+        const claim = await claimTab(this.storage.dbName, () => this.yieldToOtherTab());
+        if (claim === 'busy') {
+          this.storage.setReadOnly();
+          this.i18n.setLanguage(this.launchLanguage ?? this.settings.language);
+          this.showOtherTabNotice();
+          return;
+        }
+      }
+
       // The language chosen in JLS wins at launch and is kept as the player's setting.
       if (this.launchLanguage) {
         this.updateSettings({ language: this.launchLanguage });
@@ -248,6 +260,22 @@ export class GameController {
     } catch (err) {
       this.showError(err instanceof Error ? err.message : String(err));
     }
+  }
+
+  private showOtherTabNotice(): void {
+    showOtherTabNotice(
+      { title: this.i18n.t('tab.otherTitle'), body: this.i18n.t('tab.otherBody'), playHere: this.i18n.t('tab.playHere') },
+      () => takeOverTab(this.storage.dbName),
+    );
+  }
+
+  /** Another tab took over: stop writing, stop the game, and say so. */
+  private yieldToOtherTab(): void {
+    this.storage.setReadOnly();
+    this.stopChallengeTimer();
+    this.audio.stopBgm();
+    this.activeStageScene?.setMovementFrozen(true);
+    this.showOtherTabNotice();
   }
 
   private installDebugHook(): void {

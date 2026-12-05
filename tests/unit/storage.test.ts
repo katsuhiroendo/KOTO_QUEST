@@ -71,4 +71,20 @@ describe('KotoStorage IndexedDB persistence (T08 foundation)', () => {
 
     storage.close();
   });
+
+  it('writes nothing once another tab has taken over (read-only)', async () => {
+    const dbName = `koto-readonly-${Math.random()}`;
+    const playing = new KotoStorage(dbName);
+    await playing.saveSettings({ ...DEFAULT_SETTINGS, bgmVolume: 0.2 });
+    const other = new KotoStorage(dbName);
+    other.setReadOnly();
+    await other.saveSettings({ ...DEFAULT_SETTINGS, bgmVolume: 0.9 });
+    await other.commitStageClear({
+      stageRecord: { stageId: 'stage-1-1', cleared: true, bestScore: 1, bestAccuracy: 1, bestMedal: null, clearCount: 1, updatedAtUtc: '2026-12-05T00:00:00Z' },
+      pendingGhostItemIds: [],
+    });
+    const state = await new KotoStorage(dbName).loadState();
+    expect(state.settings.bgmVolume).toBe(0.2);
+    expect(state.progress.stageRecords['stage-1-1']).toBeUndefined();
+  });
 });

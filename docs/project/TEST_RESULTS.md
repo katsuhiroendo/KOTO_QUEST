@@ -245,3 +245,8 @@
 - 所有者の承認後に koto-quest.pages.dev を更新（デプロイ https://e7086dae.koto-quest.pages.dev ）。配信中の JS（index-DlodalWZ.js）がこのビルドと一致。動画のプレイリスト・init・各片が正しい種類で配信されることを確認。
 - 本番に対して Playwright：`ending.spec.ts`（7-10 クリア→エンディング再生→スキップで結果）、`items.spec.ts`（2-1・7-8 の巻物3本と宝玉をキーボードで取得）が合格。
 - 未確認：Safari・iPhone での動画再生、動画の制作元と利用条件。
+
+## 複数タブの保存保護（2026-12-05、KI-003 の一部）
+- 同じ利用者のゲームを2つのタブで開くと、後のタブは「別のタブで遊んでいます」を出して始まらず、保存に書かない。「このタブで遊ぶ」で引き継ぐと、前のタブは保存を止めて同じ案内を出す（Web Locks）。
+- 検査：Playwright `tabs.spec.ts`（同じブラウザの2タブで、待機→引き継ぎ→元に戻す）、Vitest（読み取り専用の保存先は設定・クリア記録を書かない）。Vitest **71 合格**、Playwright **20/20 合格**、lint・typecheck・build 合格。未公開。
+- 未確認：iPhone Safari でのエンディング再生（iOS Simulator は Xcode 未導入のため使えず、WebKit も未導入）。
