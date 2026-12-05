@@ -43,6 +43,8 @@ export class StageSession {
   private reviewQueue: GhostQueueEntry[] = [];
   /** Words missed in earlier stages: asked once here as Memory Ghosts (never a second time in a stage). */
   private readonly pendingGhostIds: ReadonlySet<string>;
+  /** Written form + reading of each pending ghost: the same word may exist as another item (日・にち in W5 and W6). */
+  private readonly pendingGhostWords: ReadonlyMap<string, readonly string[]>;
   private ghostsInjectedCount = 0;
 
   private hp: number = INITIAL_HP;
@@ -70,6 +72,12 @@ export class StageSession {
   }) {
     this.closeDistractors = params.closeDistractors ?? 3;
     this.pendingGhostIds = new Set(params.progress.pendingGhostItemIds);
+    const ghostWords = new Map<string, string[]>();
+    for (const id of params.progress.pendingGhostItemIds) {
+      const key = this.wordKey(id, params.itemMap);
+      ghostWords.set(key, [...(ghostWords.get(key) ?? []), id]);
+    }
+    this.pendingGhostWords = ghostWords;
     this.stage = params.stage;
     this.itemMap = params.itemMap;
     this.playMode = params.checkpoint?.playMode ?? params.playMode;
@@ -171,8 +179,13 @@ export class StageSession {
     ).length;
   }
 
+  private wordKey(itemId: string, itemMap: ReadonlyMap<string, LearningItem> = this.itemMap): string {
+    const item = itemMap.get(itemId);
+    return item ? `${item.surface}|${item.kana}` : itemId;
+  }
+
   public isPendingGhost(itemId: string): boolean {
-    return this.pendingGhostIds.has(itemId);
+    return this.pendingGhostIds.has(itemId) || this.pendingGhostWords.has(this.wordKey(itemId));
   }
 
   public getEncounterAssignedItemId(encounterIndex: number): string {
@@ -411,9 +424,9 @@ export class StageSession {
       totalScrolls: this.getTotalScrolls(),
       practicedItemIds: Array.from(this.practicedItemIds),
       carryOverGhostItemIds: this.reviewQueue.map((g) => g.itemId),
-      reviewedGhostItemIds: [...this.practicedItemIds].filter(
-        (id) => this.pendingGhostIds.has(id) && !this.reviewQueue.some((g) => g.itemId === id),
-      ),
+      reviewedGhostItemIds: [...this.practicedItemIds]
+        .filter((id) => this.isPendingGhost(id) && !this.reviewQueue.some((g) => g.itemId === id))
+        .flatMap((id) => this.pendingGhostWords.get(this.wordKey(id)) ?? [id]),
     };
   }
 

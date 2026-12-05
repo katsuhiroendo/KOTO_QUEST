@@ -234,6 +234,23 @@ describe('ContentPack & StagePack Validator', () => {
 });
 
 describe('Encounter queue without repeated words', () => {
+  it('never puts the same kanji with the same reading twice in a stage that draws from every word', () => {
+    const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
+    const baseStages = loadPublicJson<StagePack>('content/stages-world1.json');
+    const expansion = buildExpansion(baseContent.items);
+    const items = validateContentPack({ ...baseContent, items: [...baseContent.items, ...expansion.items] });
+    const finale = expansion.worlds.at(-1)!.stages.at(-1)!;
+    // Without the rule both 日（にち） items could be drawn into the finale.
+    const twins = [...items.values()].filter((item) => item.surface === '日' && item.kana === 'にち');
+    expect(twins).toHaveLength(2);
+    for (let seed = 1; seed <= 400; seed += 1) {
+      const queue = buildEncounterItemQueue(finale, items, createInitialProgress(), seed, '2026-12-05T00:00:00Z');
+      const written = queue.map((id) => `${items.get(id)!.surface}|${items.get(id)!.kana}`);
+      expect(new Set(written).size, `seed ${seed}`).toBe(written.length);
+    }
+    expect(baseStages.worlds).toHaveLength(1);
+  });
+
   it('asks a different word in every encounter of every stage except the very first', () => {
     const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
     const baseStages = loadPublicJson<StagePack>('content/stages-world1.json');
@@ -252,6 +269,9 @@ describe('Encounter queue without repeated words', () => {
         } else {
           expect(new Set(words).size, `${stage.id}: ${words.join(' ')}`).toBe(words.length);
         }
+        // Same kanji + same reading counts as the same word, even as two items (日・にち in W5 and W6).
+        const written = queue.map((id) => `${items.get(id)!.surface}|${items.get(id)!.kana}`);
+        if (stage.id !== 'stage-1-1') expect(new Set(written).size, `${stage.id}: ${written.join(' ')}`).toBe(written.length);
       }
     }
   });

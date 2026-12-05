@@ -41,12 +41,25 @@ export function buildEncounterItemQueue(
     const learned = [...itemMap.values()]
       .filter((item) => item.stage < stage.stageNumber && !poolSet.has(item.id))
       .sort((a, b) => b.stage - a.stage);
+    const wordsInPool = new Set([...poolSet].map((id) => `${itemMap.get(id)?.surface}|${itemMap.get(id)?.kana}`));
     for (const item of learned) {
       if (poolSet.size >= slotCount) break;
+      const key = `${item.surface}|${item.kana}`;
+      if (wordsInPool.has(key)) continue;
+      wordsInPool.add(key);
       poolSet.add(item.id);
     }
   }
-  const candidatePool = Array.from(poolSet);
+  // One question per written form + reading: 日（にち） exists in World 5 and World 6, but is asked once.
+  // poolSet starts with the stage's new items, so those are the ones kept.
+  const seenWord = new Set<string>();
+  const candidatePool = Array.from(poolSet).filter((id) => {
+    const item = itemMap.get(id);
+    const key = item ? `${item.surface}|${item.kana}` : id;
+    if (seenWord.has(key)) return false;
+    seenWord.add(key);
+    return true;
+  });
   if (candidatePool.length === 0) {
     return [];
   }
