@@ -791,32 +791,28 @@
       "surface": "あい",
       "romaji": "ai",
       "itemIds": ["hiragana-a", "hiragana-i"],
-      "meaningKey": "word.ai",
-      "speech": "愛"
+      "meaningKey": "word.ai"
     },
     {
       "id": "word-ie",
       "surface": "いえ",
       "romaji": "ie",
       "itemIds": ["hiragana-i", "hiragana-e"],
-      "meaningKey": "word.ie",
-      "speech": "家"
+      "meaningKey": "word.ie"
     },
     {
       "id": "word-ue",
       "surface": "うえ",
       "romaji": "ue",
       "itemIds": ["hiragana-u", "hiragana-e"],
-      "meaningKey": "word.ue",
-      "speech": "上"
+      "meaningKey": "word.ue"
     },
     {
       "id": "word-aoi",
       "surface": "あおい",
       "romaji": "aoi",
       "itemIds": ["hiragana-a", "hiragana-o", "hiragana-i"],
-      "meaningKey": "word.aoi",
-      "speech": "青い"
+      "meaningKey": "word.aoi"
     },
     {
       "id": "kaki",
@@ -831,24 +827,21 @@
       "surface": "さくら",
       "romaji": "sakura",
       "itemIds": ["hiragana-sa", "hiragana-ku", "hiragana-ra"],
-      "meaningKey": "word.sakura",
-      "speech": "桜"
+      "meaningKey": "word.sakura"
     },
     {
       "id": "neko",
       "surface": "ねこ",
       "romaji": "neko",
       "itemIds": ["hiragana-ne", "hiragana-ko"],
-      "meaningKey": "word.neko",
-      "speech": "猫"
+      "meaningKey": "word.neko"
     },
     {
       "id": "inu",
       "surface": "いぬ",
       "romaji": "inu",
       "itemIds": ["hiragana-i", "hiragana-nu"],
-      "meaningKey": "word.inu",
-      "speech": "犬"
+      "meaningKey": "word.inu"
     },
     {
       "id": "hoshi",
@@ -863,24 +856,21 @@
       "surface": "やま",
       "romaji": "yama",
       "itemIds": ["hiragana-ya", "hiragana-ma"],
-      "meaningKey": "word.yama",
-      "speech": "山"
+      "meaningKey": "word.yama"
     },
     {
       "id": "sora",
       "surface": "そら",
       "romaji": "sora",
       "itemIds": ["hiragana-so", "hiragana-ra"],
-      "meaningKey": "word.sora",
-      "speech": "空"
+      "meaningKey": "word.sora"
     },
     {
       "id": "hon",
       "surface": "ほん",
       "romaji": "hon",
       "itemIds": ["hiragana-ho", "hiragana-n"],
-      "meaningKey": "word.hon",
-      "speech": "本"
+      "meaningKey": "word.hon"
     }
   ]
 }

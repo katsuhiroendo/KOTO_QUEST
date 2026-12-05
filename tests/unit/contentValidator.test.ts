@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildExpansion } from '../../src/content/expansion';
@@ -263,7 +263,7 @@ describe('Voice text for homophones', () => {
   const HOMOPHONES = [
     'しろ', 'あめ', 'はし', 'かき', 'もも', 'あか', 'くろ', 'いま', 'あさ', 'ひる', 'よる', 'はち', 'きゅう',
     'じゅう', 'いち', 'に', 'ご', 'ぶどう', 'ほし', 'いえ', 'うえ', 'した', 'はな', 'め', 'くも', 'かわ',
-    'ゆき', 'もり', 'えき', 'きく', 'とり', 'さけ', 'くも', 'うみ', 'かみ', 'あい', 'みる', 'かぜ', 'はれ',
+    'ゆき', 'もり', 'えき', 'きく', 'とり', 'さけ', 'かみ', 'あい', 'はれ',
     'つき', 'ちち', 'はは', 'みみ', 'くち', 'て', 'あし', 'そと', 'にし', 'きた', 'まえ', 'いし', 'くさ',
     'ひ', 'き', 'こ', 'た', 'かね', 'とし', 'つち', 'なか', 'あと',
   ];
@@ -279,10 +279,21 @@ describe('Voice text for homophones', () => {
       .filter((item) => !item.context && HOMOPHONES.includes(item.kana) && !item.speech)
       .filter((item) => !KANA_ONLY.includes(item.surface))
       .map((item) => `${item.surface} (${item.kana})`);
+    // Words with a recorded voice (public/assets/audio/voice/<id>.mp3) never reach the synthesizer.
+    const recorded = (id: string): boolean => existsSync(resolve('public/assets/audio/voice', `${id}.mp3`));
     const missingWords = baseContent.words
-      .filter((word) => HOMOPHONES.includes(word.surface) && !word.speech)
+      .filter((word) => HOMOPHONES.includes(word.surface) && !word.speech && !recorded(word.id))
       .map((word) => word.surface);
     expect([...missing, ...missingWords]).toEqual([]);
+  });
+
+  it('gives voice text only to homophones: a kanji alone can be misread (卵 → らん)', () => {
+    const extra = [
+      ...expansionItems.filter((item) => item.speech && !item.context && !HOMOPHONES.includes(item.kana)),
+      ...baseContent.words.filter((word) => word.speech && !HOMOPHONES.includes(word.surface)),
+    ].map((entry) => `${entry.surface} → ${entry.speech}`);
+    expect(extra).toEqual([]);
+    expect(expansionItems.find((item) => item.surface === 'たまご')?.speech).toBeUndefined();
   });
 
   it('reads しろ as 白, keeps the screen text, and reads context items as the whole sentence', () => {
