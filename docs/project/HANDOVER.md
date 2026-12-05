@@ -1,5 +1,12 @@
 # 引き継ぎ資料（HANDOVER）
 
+最終更新: 2026-12-05
+対象: Arcade-v2 `bb686d6`
+
+現行ブランチの記録は [Codex 開発引き継ぎ](CODEX_TAKEOVER.md) と [ベースラインレビュー](CODEX_BASELINE_REVIEW.md) を参照。Phase 2 の本格実装は第1面の受入評価まで保留中。
+
+## Phase 1 時点の引き継ぎ記録
+
 最終更新: 2026-12-04  
 作成者: シニア開発エージェント  
 対象ブランチ: `feat/phase0-phase1-prototype`（`main` は `2358c48` のまま保護）
