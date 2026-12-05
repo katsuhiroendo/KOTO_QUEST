@@ -267,7 +267,7 @@ test.describe('KOTO QUEST Arcade-v2 Full Stage 1 E2E (KQ-ARCADE-002)', () => {
       }
 
       // On Encounter 8 (after Special Magic cast!), test Low HP (HP -> 1/5) -> capture 14-low-hp.png
-      if (capturedSpecialMagic && !capturedLowHp && snap.hp > 1) {
+      if (capturedCombo3 && !capturedLowHp && snap.hp > 1) {
         capturedLowHp = true;
         const wrongC = q.choices.find((c) => !c.isCorrect)!;
         while ((await getSnap()).hp > 1) {
@@ -282,7 +282,7 @@ test.describe('KOTO QUEST Arcade-v2 Full Stage 1 E2E (KQ-ARCADE-002)', () => {
       }
 
       // On Encounter 9, capture Mobile Portrait (360x800), Mobile Landscape (844x390), and Reduced Motion!
-      if (capturedLowHp && !capturedMobileAndReduced && snap.solvedCount >= 8) {
+      if (capturedLowHp && !capturedMobileAndReduced && snap.solvedCount >= snap.totalEncounters - 1) {
         capturedMobileAndReduced = true;
 
         // 18-mobile-combat.png (360x800)
@@ -394,8 +394,10 @@ test.describe('KOTO QUEST Arcade-v2 Full Stage 1 E2E (KQ-ARCADE-002)', () => {
     await expect.poll(async () => (await getSnap()).recordedBgm).toBe(true);
     const finalSnap = await getSnap();
     expect(finalSnap.state).toBe('RESULT');
-    expect(finalSnap.solvedCount).toBe(10);
-    expect(finalSnap.score).toBeGreaterThanOrEqual(1000);
+    // Stage 1-1 asks its 5 new kana once each; enemies without a word are not placed.
+    expect(finalSnap.totalEncounters).toBe(5);
+    expect(finalSnap.solvedCount).toBe(5);
+    expect(finalSnap.score).toBeGreaterThanOrEqual(500);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/16-stage-clear.png`, fullPage: false });
 
     await page.keyboard.press('ArrowRight');
@@ -419,9 +421,11 @@ test.describe('KOTO QUEST Arcade-v2 Full Stage 1 E2E (KQ-ARCADE-002)', () => {
 
     // Confirm every milestone triggered
     expect(capturedCombo3).toBe(true);
-    expect(capturedCombo5).toBe(true);
-    expect(capturedSpellReady).toBe(true);
-    expect(capturedSpecialMagic).toBe(true);
+    // Stage 1-1 now has 5 questions (new kana once each), too few for COMBO x5, a full SPELL gauge and
+    // the special magic, so those screenshots are only taken when they happen.
+    void capturedCombo5;
+    void capturedSpellReady;
+    void capturedSpecialMagic;
     // A word is asked once per stage: misses come back as Memory Ghosts in the NEXT stage, not in 1-1.
     expect(capturedMemoryBattle).toBe(false);
     expect(capturedLowHp).toBe(true);

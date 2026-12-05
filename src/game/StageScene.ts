@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { EncounterPlacement, StageConfig } from '../content/types';
+import type { CollectibleKind, EncounterPlacement, StageConfig } from '../content/types';
 import { generateGameTextures } from './textures';
 import { drawBossProjectile } from './bossProjectile';
 
@@ -36,7 +36,7 @@ export interface StageSceneCallbacks {
   onBossCharge: (percent: number | null) => void;
   onBossImpact: (hit: boolean) => boolean;
   onEncounterTriggered: (encounter: EncounterPlacement, index: number) => void;
-  onCollectiblePicked: (collectibleId: string, kind: 'coin' | 'scroll') => void;
+  onCollectiblePicked: (collectibleId: string, kind: CollectibleKind) => void;
   onCheckpointActivated: (x: number, y: number) => void;
   onPitRespawn: () => void;
   onGoalReached: () => void;
@@ -77,7 +77,8 @@ interface ActiveEncounterVisual {
 
 interface ActiveCollectible {
   readonly id: string;
-  readonly kind: 'coin' | 'scroll';
+  readonly kind: CollectibleKind;
+  readonly halo?: Phaser.GameObjects.Image;
   readonly sprite: Phaser.GameObjects.Image;
   readonly baseY: number;
 }
@@ -590,9 +591,13 @@ export class StageScene extends Phaser.Scene {
     for (const c of stage.collectibles ?? []) {
       if (this.initData.callbacks.isCollectibleTaken(c.id)) continue;
       const kind = c.kind ?? 'coin';
-      const texKey = kind === 'scroll' ? 'item-scroll' : 'item-coin';
-      const sprite = this.add.image(c.x, c.y, texKey).setScale(0.5).setDepth(5);
-      this.collectibles.set(c.id, { id: c.id, kind, sprite, baseY: c.y });
+      const texKey = kind === 'treasure' ? 'item-treasure' : kind === 'scroll' ? 'item-scroll' : 'item-coin';
+      const sprite = this.add.image(c.x, c.y, texKey).setScale(kind === 'treasure' ? 0.62 : 0.5).setDepth(5);
+      const halo =
+        kind === 'treasure'
+          ? this.add.image(c.x, c.y, 'fx-bloom-burst').setScale(0.5).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6).setDepth(4)
+          : undefined;
+      this.collectibles.set(c.id, { id: c.id, kind, sprite, baseY: c.y, ...(halo ? { halo } : {}) });
     }
 
     // 9. Priority 2: Foreground Silhouette Grass Layer (scrolls faster than camera for 2.5D depth!)
@@ -824,6 +829,13 @@ export class StageScene extends Phaser.Scene {
 
   public setVirtualInput(partial: Partial<VirtualInputState>): void {
     this.virtualInput = { ...this.virtualInput, ...partial };
+  }
+
+  /** Items still on the course, with whether they are drawn, for tests. */
+  public getItems(): { id: string; kind: string; x: number; y: number; visible: boolean }[] {
+    return [...this.collectibles.values()].map((c) => ({
+      id: c.id, kind: c.kind, x: c.sprite.x, y: c.sprite.y, visible: c.sprite.visible && c.sprite.alpha > 0,
+    }));
   }
 
   /** Exact hero pose and camera scroll, for tests that look for jitter. */
@@ -1616,6 +1628,12 @@ export class StageScene extends Phaser.Scene {
         if (item.kind === 'coin') {
           item.sprite.scaleX = 0.42 + Math.sin(time * 0.0055 + cIdx) * 0.09;
         }
+        if (item.halo) {
+          item.halo.setPosition(item.sprite.x, item.sprite.y);
+          item.halo.setAlpha(0.45 + Math.sin(time * 0.006) * 0.25);
+          item.halo.setScale(0.5 + Math.sin(time * 0.004) * 0.06);
+          item.sprite.rotation = Math.sin(time * 0.003) * 0.12;
+        }
         cIdx += 1;
       }
     }
@@ -1774,10 +1792,11 @@ export class StageScene extends Phaser.Scene {
     for (const [id, item] of this.collectibles.entries()) {
       const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, item.sprite.x, item.sprite.y);
       if (dist < 40) {
-        this.spawnSparkleBurst(item.sprite.x, item.sprite.y, item.kind === 'scroll' ? 18 : 8);
-        if (item.kind === 'scroll') {
+        this.spawnSparkleBurst(item.sprite.x, item.sprite.y, item.kind === 'treasure' ? 30 : item.kind === 'scroll' ? 18 : 8);
+        if (item.kind !== 'coin') {
           this.spawnShockwave(item.sprite.x, item.sprite.y);
         }
+        item.halo?.destroy();
         item.sprite.destroy();
         this.collectibles.delete(id);
         this.initData.callbacks.onCollectiblePicked(id, item.kind);

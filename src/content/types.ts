@@ -84,11 +84,14 @@ export interface EncounterPlacement {
   readonly bossRound?: number;
 }
 
+/** coin: +20. scroll: 言霊の巻物, 3 per stage, +50. treasure: 光る宝玉, 1 per stage in the hardest spot, +300 and +1 HP. */
+export type CollectibleKind = 'coin' | 'scroll' | 'treasure';
+
 export interface CollectiblePlacement {
   readonly id: string;
   readonly x: number;
   readonly y: number;
-  readonly kind?: 'coin' | 'scroll';
+  readonly kind?: CollectibleKind;
 }
 
 export interface BouncePadPlacement {

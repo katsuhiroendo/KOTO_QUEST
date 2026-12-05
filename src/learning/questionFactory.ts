@@ -8,7 +8,8 @@ import type { Choice, LearningProgress, Question } from './types';
  * Generates an ordered list of itemIds for a stage's encounter slots.
  * Rules (docs/spec/learning-content.md):
  * 1. Every new item appears at least once.
- * 2. Remaining slots prioritize: overdue -> wrongCount desc -> unmastered -> oldest lastSeenAt.
+ * 2. Remaining slots prioritize: missed last stage -> fewest times asked -> overdue -> wrongCount desc
+ *    -> unmastered -> oldest lastSeenAt.
  * 3. Avoid consecutive identical itemIds whenever pool size > 1.
  *    No item repeats until every pool item has been used (repeats spread evenly).
  * 4. Deterministic via seeded PRNG.
@@ -66,15 +67,18 @@ export function buildEncounterItemQueue(
 
   const nowMs = Date.parse(nowUtcIso);
 
-  const scoreItemPriority = (itemId: string): [number, number, number, number] => {
+  // Review order: words missed last time, then the words asked the fewest times so far (each question
+  // runs until answered right, so correctCount = times asked), so no word is reviewed a second time
+  // while another word in range has not been reviewed yet. Then the spaced-repetition order.
+  const scoreItemPriority = (itemId: string): [number, number, number, number, number, number] => {
     const m = progress.masteryByItem[itemId];
     const isPendingGhost = progress.pendingGhostItemIds.includes(itemId) ? 1 : 0;
+    const timesAsked = m?.correctCount ?? 0;
     const isOverdue = m && Date.parse(m.dueAtUtc) <= nowMs ? 1 : 0;
-    const overdueRank = isPendingGhost || isOverdue ? 1 : 0;
     const wrongCount = m?.wrongCount ?? 0;
     const unmasteredRank = isItemMastered(m) ? 0 : 1;
     const lastSeenMs = m ? Date.parse(m.lastSeenAtUtc) : 0;
-    return [overdueRank, wrongCount, unmasteredRank, -lastSeenMs];
+    return [isPendingGhost, -timesAsked, isOverdue, wrongCount, unmasteredRank, -lastSeenMs];
   };
 
   // Start with shuffled mandatory new items
@@ -99,6 +103,10 @@ export function buildEncounterItemQueue(
     }
     return 0;
   });
+
+  if (newItems.length > 0) {
+    return planNewWordStage(stage, itemMap, progress, newItems, required, prioritizedPool);
+  }
 
   if (stage.stageNumber === 10 && newItems.length === 0) {
     const reviewedStages = new Set<number>();
@@ -169,6 +177,79 @@ export function buildEncounterItemQueue(
     }
   }
 
+  return queue;
+}
+
+/** Queue entry for an enemy slot that is not used in this stage (the enemy is not placed). */
+export const DROPPED_SLOT = '';
+
+/**
+ * A stage that teaches new words asks only its new words and the words missed earlier
+ * (pending Memory Ghosts). Earlier words that were answered right are not asked again.
+ * Enemy slots left over are DROPPED_SLOT. Gates and boss rounds always get a word; when the new
+ * words and missed words do not cover them, they take the earlier words asked the fewest times.
+ */
+function planNewWordStage(
+  stage: StageConfig,
+  itemMap: ReadonlyMap<string, LearningItem>,
+  progress: LearningProgress,
+  newItems: readonly string[],
+  shuffledNewItems: readonly string[],
+  prioritizedPool: readonly string[],
+): string[] {
+  const encounters = stage.encounters ?? [];
+  const keyOf = (id: string): string => {
+    const item = itemMap.get(id);
+    return item ? `${item.surface}|${item.kana}` : id;
+  };
+  const used = new Set<string>(newItems.map(keyOf));
+  const words = [...shuffledNewItems];
+  const pending = new Set(progress.pendingGhostItemIds);
+  for (const id of prioritizedPool) {
+    if (!pending.has(id) || used.has(keyOf(id))) continue;
+    used.add(keyOf(id));
+    words.push(id);
+  }
+
+  const requiredSlots = encounters
+    .map((enc, index) => ({ enc, index }))
+    .filter(({ enc }) => enc.kind === 'gate' || enc.bossRound)
+    .map(({ index }) => index);
+  const enemySlots = encounters
+    .map((enc, index) => ({ enc, index }))
+    .filter(({ enc }) => !(enc.kind === 'gate' || enc.bossRound))
+    .map(({ index }) => index);
+
+  // Gates and boss rounds need a word each: fill from the least-asked earlier words.
+  if (words.length < requiredSlots.length) {
+    const fillers = prioritizedPool.filter((id) => !used.has(keyOf(id)));
+    for (const id of fillers) {
+      if (words.length >= requiredSlots.length) break;
+      used.add(keyOf(id));
+      words.push(id);
+    }
+    // Pool too small even for the gates: reuse words, never twice in a row.
+    for (let i = 0; words.length < requiredSlots.length && words.length > 0; i += 1) {
+      words.push(words[i % words.length]!);
+    }
+  }
+
+  const activeEnemyCount = Math.min(enemySlots.length, Math.max(0, words.length - requiredSlots.length));
+  // Spread the used enemies evenly over the course.
+  const activeEnemies = new Set<number>();
+  for (let k = 0; k < activeEnemyCount; k += 1) {
+    activeEnemies.add(enemySlots[Math.floor((k * enemySlots.length) / activeEnemyCount)]!);
+  }
+  const queue: string[] = [];
+  let next = 0;
+  for (let index = 0; index < encounters.length; index += 1) {
+    if (requiredSlots.includes(index) || activeEnemies.has(index)) {
+      queue.push(words[next] ?? words[0] ?? DROPPED_SLOT);
+      next += 1;
+    } else {
+      queue.push(DROPPED_SLOT);
+    }
+  }
   return queue;
 }
 

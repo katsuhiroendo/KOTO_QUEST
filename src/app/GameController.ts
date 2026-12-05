@@ -8,7 +8,7 @@ import {
 import type { JlsSession } from './jlsGate';
 import { getTotalScore, syncRanking } from './ranking';
 import { loadGameContent, type LoadedGameContent } from '../content/loader';
-import type { EncounterPlacement, PlayMode, StageConfig, WorldConfig } from '../content/types';
+import type { CollectibleKind, EncounterPlacement, PlayMode, StageConfig, WorldConfig } from '../content/types';
 import { createPhaserGame } from '../game/createGame';
 import type { StageScene } from '../game/StageScene';
 import {
@@ -60,6 +60,7 @@ export interface DebugSnapshot {
   readonly playerX: number;
   readonly autoWalkToGoal: boolean;
   readonly hero: ReturnType<StageScene['getHeroMotion']> | null;
+  readonly items: ReturnType<StageScene['getItems']>;
   readonly badges: ReturnType<StageScene['getBadges']>;
   readonly activeQuestion: Question | null;
 }
@@ -266,6 +267,7 @@ export class GameController {
         playerX: this.activeStageScene?.getPlayerPosition().x ?? 0,
         autoWalkToGoal: this.activeStageScene?.isAutoWalkingToGoal() ?? false,
         hero: this.activeStageScene?.getHeroMotion() ?? null,
+        items: this.activeStageScene?.getItems() ?? [],
         badges: this.activeStageScene?.getBadges() ?? [],
         activeQuestion: this.session?.getActiveQuestion() ?? null,
       }),
@@ -1194,9 +1196,12 @@ export class GameController {
         onEncounterTriggered: (enc: EncounterPlacement, idx: number) => {
           this.handleEncounterTriggered(enc, idx);
         },
-        onCollectiblePicked: (collectibleId: string, kind: 'coin' | 'scroll') => {
+        onCollectiblePicked: (collectibleId: string, kind: CollectibleKind) => {
           if (this.session?.collectItem(collectibleId, kind)) {
-            if (kind === 'scroll') {
+            if (kind === 'treasure') {
+              this.audio.playScroll();
+              this.showToast(this.i18n.t('toast.treasureFound'));
+            } else if (kind === 'scroll') {
               this.audio.playScroll();
               this.showToast(
                 this.i18n.t('toast.scrollFound', {

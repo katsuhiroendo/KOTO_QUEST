@@ -1,5 +1,5 @@
-import type { EncounterPlacement, LearningItem, PlayMode, StageConfig } from '../content/types';
-import { buildEncounterItemQueue, createQuestion } from './questionFactory';
+import type { CollectibleKind, EncounterPlacement, LearningItem, PlayMode, StageConfig } from '../content/types';
+import { buildEncounterItemQueue, createQuestion, DROPPED_SLOT } from './questionFactory';
 import type {
   AttemptRecord,
   EvaluationResult,
@@ -18,6 +18,7 @@ export const COMBO_STEP = 3;
 export const COMBO_BONUS = 50;
 export const COLLECTIBLE_POINTS = 20;
 export const SCROLL_POINTS = 50;
+export const TREASURE_POINTS = 300;
 export const INPUT_LOCK_MS = 500;
 export const MAX_GHOSTS_PER_STAGE = 4;
 export const GHOST_MIN_GAP = 3;
@@ -37,6 +38,8 @@ export class StageSession {
   private readonly closeDistractors: number;
   private readonly encounterItemQueue: string[];
   private readonly solvedEncounterIds = new Set<string>();
+  /** Enemies with no word in this stage: not placed, and not counted in the totals. */
+  private readonly droppedEncounterIds = new Set<string>();
   private readonly collectedIds = new Set<string>();
   private readonly processedAttemptIds = new Set<string>();
   private readonly practicedItemIds = new Set<string>();
@@ -107,7 +110,13 @@ export class StageSession {
         this.seed,
         params.nowUtcIso,
       );
+      (params.stage.encounters ?? []).forEach((enc, index) => {
+        if (this.encounterItemQueue[index] === DROPPED_SLOT) this.solvedEncounterIds.add(enc.id);
+      });
     }
+    (params.stage.encounters ?? []).forEach((enc, index) => {
+      if (this.encounterItemQueue[index] === DROPPED_SLOT) this.droppedEncounterIds.add(enc.id);
+    });
   }
 
   public takeBossHit(): boolean {
@@ -146,11 +155,11 @@ export class StageSession {
   }
 
   public getSolvedCount(): number {
-    return this.solvedEncounterIds.size;
+    return [...this.solvedEncounterIds].filter((id) => !this.droppedEncounterIds.has(id)).length;
   }
 
   public getTotalEncounters(): number {
-    return this.stage.encounters?.length ?? 0;
+    return (this.stage.encounters?.length ?? 0) - this.droppedEncounterIds.size;
   }
 
   public getRemainingMandatoryCount(): number {
@@ -162,9 +171,14 @@ export class StageSession {
     return this.collectedIds.has(collectibleId);
   }
 
-  public collectItem(collectibleId: string, kind: 'coin' | 'scroll' = 'coin'): boolean {
+  public collectItem(collectibleId: string, kind: CollectibleKind = 'coin'): boolean {
     if (this.collectedIds.has(collectibleId)) return false;
     this.collectedIds.add(collectibleId);
+    if (kind === 'treasure') {
+      this.score += TREASURE_POINTS;
+      this.hp = Math.min(INITIAL_HP, this.hp + 1);
+      return true;
+    }
     this.score += kind === 'scroll' ? SCROLL_POINTS : COLLECTIBLE_POINTS;
     return true;
   }
@@ -189,7 +203,7 @@ export class StageSession {
   }
 
   public getEncounterAssignedItemId(encounterIndex: number): string {
-    return this.encounterItemQueue[encounterIndex] ?? this.stage.newItemIds[0] ?? 'hiragana-a';
+    return this.encounterItemQueue[encounterIndex] || this.stage.newItemIds[0] || 'hiragana-a';
   }
 
   /**

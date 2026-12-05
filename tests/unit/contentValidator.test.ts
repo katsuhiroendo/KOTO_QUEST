@@ -3,8 +3,9 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildExpansion } from '../../src/content/expansion';
 import { romajiFromKana } from '../../src/content/romaji';
-import { buildEncounterItemQueue, createQuestion } from '../../src/learning/questionFactory';
-import { createInitialProgress } from '../../src/learning/mastery';
+import { buildEncounterItemQueue, createQuestion, DROPPED_SLOT } from '../../src/learning/questionFactory';
+import { applyAttemptToProgress, createInitialProgress } from '../../src/learning/mastery';
+import type { LearningProgress } from '../../src/learning/types';
 import { UI_LANGUAGES, type I18nDict } from '../../src/ui/i18n';
 import type { ContentPack, StagePack } from '../../src/content/types';
 import {
@@ -67,8 +68,9 @@ describe('ContentPack & StagePack Validator', () => {
 
     for (const stage of stages) {
       expect(stage.playable).toBe(true);
-      const queue = buildEncounterItemQueue(stage, itemMap, createInitialProgress(), 42, '2026-12-05T00:00:00Z');
-      expect(queue).toHaveLength(stage.encounters!.length);
+      const fullQueue = buildEncounterItemQueue(stage, itemMap, createInitialProgress(), 42, '2026-12-05T00:00:00Z');
+      expect(fullQueue).toHaveLength(stage.encounters!.length);
+      const queue = fullQueue.filter((id) => id !== DROPPED_SLOT);
       expect(queue).toEqual(expect.arrayContaining([...stage.newItemIds]));
       expect(queue.every((id) => itemMap.get(id)!.stage <= stage.stageNumber)).toBe(true);
       if (stage.isBossStage) {
@@ -108,6 +110,7 @@ describe('ContentPack & StagePack Validator', () => {
       expect(queue).toHaveLength(stage.encounters!.length);
       expect(queue).toEqual(expect.arrayContaining([...stage.newItemIds]));
       for (const [index, itemId] of queue.entries()) {
+        if (itemId === DROPPED_SLOT) continue;
         expect(items.get(itemId)!.stage).toBeLessThanOrEqual(stage.stageNumber);
         const question = createQuestion({ encounterId: String(index), itemId, itemMap: items, seed: 4, isGhost: false });
         expect(question.choices).toHaveLength(4);
@@ -251,7 +254,7 @@ describe('Encounter queue without repeated words', () => {
     expect(baseStages.worlds).toHaveLength(1);
   });
 
-  it('asks a different word in every encounter of every stage except the very first', () => {
+  it('asks a different word in every encounter of every stage', () => {
     const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
     const baseStages = loadPublicJson<StagePack>('content/stages-world1.json');
     const expansion = buildExpansion(baseContent.items);
@@ -260,18 +263,11 @@ describe('Encounter queue without repeated words', () => {
     for (const seed of [1234, 98765]) {
       for (const stage of stages) {
         const queue = buildEncounterItemQueue(stage, items, createInitialProgress(), seed, '2026-12-05T00:00:00Z');
-        const words = queue.slice(0, (stage.encounters ?? []).filter((e) => !e.bossRound).length);
-        for (const id of stage.newItemIds) expect(words, stage.id).toContain(id);
-        if (stage.id === 'stage-1-1') {
-          // Only 5 kana exist yet: each is asked exactly twice, never twice in a row.
-          expect(new Set(words).size).toBe(5);
-          for (let i = 1; i < words.length; i += 1) expect(words[i]).not.toBe(words[i - 1]);
-        } else {
-          expect(new Set(words).size, `${stage.id}: ${words.join(' ')}`).toBe(words.length);
-        }
+        const asked = queue.filter((id) => id !== DROPPED_SLOT);
+        for (const id of stage.newItemIds) expect(asked, stage.id).toContain(id);
         // Same kanji + same reading counts as the same word, even as two items (日・にち in W5 and W6).
-        const written = queue.map((id) => `${items.get(id)!.surface}|${items.get(id)!.kana}`);
-        if (stage.id !== 'stage-1-1') expect(new Set(written).size, `${stage.id}: ${written.join(' ')}`).toBe(written.length);
+        const written = asked.map((id) => `${items.get(id)!.surface}|${items.get(id)!.kana}`);
+        expect(new Set(written).size, `${stage.id}: ${written.join(' ')}`).toBe(written.length);
       }
     }
   });
@@ -319,5 +315,98 @@ describe('Context words with okurigana', () => {
     expect(items.find((item) => item.surface === '楽しい')).toMatchObject({ kana: 'たのしい', romaji: 'tanoshi-i' });
     // No context item is answered with only the kanji part of a word that has okurigana.
     expect(items.filter((item) => ['あ', 'さ', 'おお', 'ちい', 'たの'].includes(item.kana))).toEqual([]);
+  });
+});
+
+describe('Review across stages', () => {
+  const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
+  const baseStages = loadPublicJson<StagePack>('content/stages-world1.json');
+  const expansion = buildExpansion(baseContent.items);
+  const items = validateContentPack({ ...baseContent, items: [...baseContent.items, ...expansion.items] });
+  const stages = [...baseStages.worlds, ...expansion.worlds].flatMap((world) => world.stages);
+  const keyOf = (id: string) => `${items.get(id)!.surface}|${items.get(id)!.kana}`;
+  const answer = (progress: LearningProgress, stageId: string, id: string, isCorrect: boolean, now: string) =>
+    applyAttemptToProgress(progress, {
+      attemptId: `${stageId}-${id}-${isCorrect}`, itemId: id, stageId, isFirstAttempt: isCorrect, hintUsed: false,
+      isCorrect, timedOut: false, chosenChoiceId: 'c', timestampUtc: now,
+    }, now.slice(0, 10));
+
+  it('a stage with new words asks only its new words and the words missed before; unused enemies are dropped', () => {
+    let progress = createInitialProgress();
+    const askedBefore = new Set<string>();
+    stages.forEach((stage, n) => {
+      const now = new Date(Date.UTC(2026, 0, 1 + n)).toISOString();
+      const missedBefore = new Set(progress.pendingGhostItemIds.map(keyOf));
+      const queue = buildEncounterItemQueue(stage, items, progress, 77 + n, now);
+      const encounters = stage.encounters ?? [];
+      const newWords = new Set(stage.newItemIds.map(keyOf));
+      if (stage.newItemIds.length > 0) {
+        const enemyWords = queue.filter((id, i) => id !== DROPPED_SLOT && encounters[i]!.kind !== 'gate' && !encounters[i]!.bossRound);
+        for (const id of enemyWords) {
+          expect(newWords.has(keyOf(id)) || missedBefore.has(keyOf(id)), `${stage.id}: ${items.get(id)!.surface}`).toBe(true);
+        }
+        // Gates and boss rounds always have a word; enemies only when there is a word for them.
+        encounters.forEach((enc, i) => {
+          if (enc.kind === 'gate' || enc.bossRound) expect(queue[i], `${stage.id} ${enc.id}`).not.toBe(DROPPED_SLOT);
+        });
+        // A word answered right earlier comes back only to fill a gate or a boss round.
+        const repeats = queue.filter((id) => id !== DROPPED_SLOT && askedBefore.has(keyOf(id)) && !newWords.has(keyOf(id)) && !missedBefore.has(keyOf(id)));
+        const requiredSlots = encounters.filter((enc) => enc.kind === 'gate' || enc.bossRound).length;
+        const fresh = new Set(queue.filter((id) => id !== DROPPED_SLOT).map(keyOf)).size - repeats.length;
+        if (repeats.length > 0) expect(fresh, stage.id).toBeLessThan(requiredSlots);
+      }
+      // Miss the first word of every third stage once; it must come back as a review.
+      queue.filter((id) => id !== DROPPED_SLOT).forEach((id, k) => {
+        if (k === 0 && n % 3 === 0) progress = answer(progress, stage.id, id, false, now);
+        progress = answer(progress, stage.id, id, true, now);
+        askedBefore.add(keyOf(id));
+      });
+      const missed = n % 3 === 0 ? queue.filter((id) => id !== DROPPED_SLOT).slice(0, 1) : [];
+      progress = { ...progress, pendingGhostItemIds: [...progress.pendingGhostItemIds.filter((id) => !queue.includes(id)), ...missed] };
+    });
+  });
+
+  it('brings back a word missed in the previous stage', () => {
+    const stage = stages.find((s) => s.id === 'stage-3-2')!;
+    const missed = stages.find((s) => s.id === 'stage-3-1')!.newItemIds[0]!;
+    const progress = { ...createInitialProgress(), pendingGhostItemIds: [missed] };
+    const queue = buildEncounterItemQueue(stage, items, progress, 5, '2026-12-05T00:00:00Z');
+    expect(queue).toContain(missed);
+    for (const id of stage.newItemIds) expect(queue).toContain(id);
+    expect(queue.filter((id) => id !== DROPPED_SLOT)).toHaveLength(Math.max(stage.newItemIds.length + 1, 2));
+  });
+});
+
+describe('Scrolls and treasure', () => {
+  const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
+  const baseStages = loadPublicJson<StagePack>('content/stages-world1.json');
+  const expansion = buildExpansion(baseContent.items);
+  const items = validateContentPack({ ...baseContent, items: [...baseContent.items, ...expansion.items] });
+  const stages = [...baseStages.worlds, ...expansion.worlds].flatMap((world) => world.stages);
+  // Hero centre is 38 px above the feet; a jump lifts it 117 px; pickup radius 40 px.
+  const groundApex = 460 - 38 - 117;
+
+  it('puts 3 scrolls and 1 treasure in every stage of every world', () => {
+    for (const stage of stages) {
+      const kinds = (stage.collectibles ?? []).map((c) => c.kind ?? 'coin');
+      expect(kinds.filter((k) => k === 'scroll'), stage.id).toHaveLength(3);
+      expect(kinds.filter((k) => k === 'treasure'), stage.id).toHaveLength(1);
+      expect(new Set((stage.collectibles ?? []).map((c) => c.id)).size, stage.id).toBe(stage.collectibles!.length);
+    }
+  });
+
+  it('cannot reach a World 2–7 scroll or the treasure from the ground, but can from the top of a platform', () => {
+    for (const stage of expansion.worlds.flatMap((world) => world.stages)) {
+      for (const c of (stage.collectibles ?? []).filter((c) => c.kind !== 'coin')) {
+        expect(groundApex - c.y, `${stage.id} ${c.id}`).toBeGreaterThan(40);
+        const reachable = (stage.platforms ?? []).some((p) => {
+          const apex = p.y - 38 - 117;
+          const reach = c.kind === 'treasure' ? 87 + 40 : 40; // running jump: 240 px/s × 0.36 s to the top
+          return c.x >= p.x - reach && c.x <= p.x + p.width + reach && Math.abs(c.y - apex) < 30;
+        });
+        expect(reachable, `${stage.id} ${c.id}`).toBe(true);
+      }
+    }
+    expect(items.size).toBeGreaterThan(0);
   });
 });

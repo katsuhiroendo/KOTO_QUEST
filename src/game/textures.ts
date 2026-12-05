@@ -1180,6 +1180,58 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ctx.fillRect(-3, -9, 6, 18);
     ctx.restore();
   });
+  // 光る宝玉: one per stage in the hardest spot (+300, HP +1). Drawn in code, no asset licence needed.
+  createHiDpiTexture(scene, 'item-treasure', 48, 48, (ctx) => {
+    const halo = ctx.createRadialGradient(24, 24, 4, 24, 24, 23);
+    halo.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    halo.addColorStop(0.45, 'rgba(165, 243, 252, 0.6)');
+    halo.addColorStop(1, 'rgba(192, 132, 252, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(24, 24, 23, 0, Math.PI * 2);
+    ctx.fill();
+    // Faceted gem
+    const gem = ctx.createLinearGradient(12, 10, 36, 40);
+    gem.addColorStop(0, '#f0abfc');
+    gem.addColorStop(0.5, '#a855f7');
+    gem.addColorStop(1, '#4c1d95');
+    ctx.fillStyle = gem;
+    ctx.strokeStyle = '#fef9c3';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(15, 18);
+    ctx.lineTo(21, 11);
+    ctx.lineTo(27, 11);
+    ctx.lineTo(33, 18);
+    ctx.lineTo(24, 38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(15, 18);
+    ctx.lineTo(33, 18);
+    ctx.moveTo(21, 11);
+    ctx.lineTo(19, 18);
+    ctx.lineTo(24, 38);
+    ctx.lineTo(29, 18);
+    ctx.lineTo(27, 11);
+    ctx.stroke();
+    // Sparkle
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(36, 6);
+    ctx.lineTo(37.5, 10.5);
+    ctx.lineTo(42, 12);
+    ctx.lineTo(37.5, 13.5);
+    ctx.lineTo(36, 18);
+    ctx.lineTo(34.5, 13.5);
+    ctx.lineTo(30, 12);
+    ctx.lineTo(34.5, 10.5);
+    ctx.closePath();
+    ctx.fill();
+  });
   createHiDpiTexture(scene, 'item-coin', 28, 28, (ctx) => {
     const grad = ctx.createRadialGradient(11, 10, 2, 14, 14, 12);
     grad.addColorStop(0, '#fef9c3');

@@ -111,6 +111,7 @@
   "result.worldComplete": "Bạn đã hoàn thành Đồng cỏ hiragana!",
   "home.masterySummary": "Đã gặp {seen}/{total} chữ · Kỷ lục {best}",
   "toast.scrollFound": "Tìm thấy cuộn chữ bí mật! ({found}/{total}) +50 điểm",
+  "toast.treasureFound": "Tìm thấy viên ngọc sáng! HP +1, +300 điểm",
   "combat.wordLink": "Từ liên quan: {word} ({meaning})",
   "gameover.title": "Hết HP",
   "gameover.desc": "Tiến độ học đã được lưu. Hãy thử lại!",

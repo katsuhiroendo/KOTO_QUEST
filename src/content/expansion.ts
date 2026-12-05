@@ -1,6 +1,6 @@
 import { romajiFromKana } from './romaji';
 import { EXPANSION_CURRICULUM } from './expansionCurriculum';
-import type { EncounterPlacement, LearningItem, ScriptType, StageConfig, WorldConfig } from './types';
+import type { CollectiblePlacement, EncounterPlacement, LearningItem, ScriptType, StageConfig, WorldConfig } from './types';
 
 const WORLD_SPECS: ReadonlyArray<{
   start: number;
@@ -35,6 +35,9 @@ function makeStage(
     const bridgeOffset = !finalStage && i >= 3 ? gapWidth : 0;
     return 345 + i * interval + (i % 3) * ((index % 4) * 9) + bridgeOffset;
   });
+  const platforms = [positions[1]!, positions[4]!, positions[5]!].map((x, i) => ({
+    x: x - 35, y: 365 - ((world + index + i) % 3) * 16, width: 124 + (i % 2) * 20,
+  }));
   const arena = positions[length - 1]! + 370;
   const finish = finalStage ? arena + 300 : positions[length - 1]! + 430;
   const width = finish + 145;
@@ -79,13 +82,34 @@ function makeStage(
       { x: 0, y: 460, width: gapStart },
       { x: gapStart + gapWidth, y: 460, width: width - gapStart - gapWidth },
     ],
-    platforms: [positions[1]!, positions[4]!, positions[5]!].map((x, i) => ({
-      x: x - 35, y: 365 - ((world + index + i) % 3) * 16, width: 124 + (i % 2) * 20,
-    })),
-    collectibles: positions.map((x, i) => ({ id: `coin-${i}`, x: x - 65, y: 414, kind: 'coin' })),
+    platforms,
+    collectibles: [
+      ...positions.map((x, i): CollectiblePlacement => ({ id: `coin-${i}`, x: x - 65, y: 414, kind: 'coin' })),
+      ...hiddenTreasures(platforms),
+    ],
     encounters,
     goal: { x: finish, y: 460 },
   };
+}
+
+/** Jump apex above the feet: JUMP_VELOCITY² / (2 · GRAVITY_Y) = 650² / 3600 ≈ 117 px; the hero's centre is 38 px above the feet. */
+const APEX_ABOVE_PLATFORM = 117 + 38;
+
+/**
+ * 3 言霊の巻物 and 1 光る宝玉 per stage (docs/spec/game-design.md).
+ * Each scroll floats high above a platform: it is reached only by jumping from the top of that platform
+ * (from the ground the jump peaks about 85 px too low). The treasure floats past the right edge of the
+ * highest platform, at the top of a running jump off its edge.
+ */
+export function hiddenTreasures(platforms: readonly { x: number; y: number; width: number }[]): CollectiblePlacement[] {
+  const scrolls = platforms.slice(0, 3).map((plat, i): CollectiblePlacement => ({
+    id: `scroll-${i + 1}`, x: plat.x + plat.width / 2, y: plat.y - APEX_ABOVE_PLATFORM + 10, kind: 'scroll',
+  }));
+  const highest = [...platforms].sort((a, b) => a.y - b.y)[0];
+  if (!highest) return scrolls;
+  return [...scrolls, {
+    id: 'treasure', x: highest.x + highest.width + 55, y: highest.y - APEX_ABOVE_PLATFORM + 5, kind: 'treasure',
+  }];
 }
 
 export function buildExpansion(baseItems: readonly LearningItem[]): {

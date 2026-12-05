@@ -10,7 +10,7 @@ import {
   applyStageClearToProgress,
   LEITNER_INTERVAL_DAYS,
 } from '../../src/learning/mastery';
-import { buildEncounterItemQueue, createQuestion } from '../../src/learning/questionFactory';
+import { buildEncounterItemQueue, createQuestion, DROPPED_SLOT } from '../../src/learning/questionFactory';
 import { calculateMedal, StageSession } from '../../src/learning/session';
 
 const contentPack = JSON.parse(
@@ -48,7 +48,7 @@ describe('Learning Engine (T02-T07)', () => {
     }
   });
 
-  it('includes all 5 Stage 1 characters without consecutive duplicates in encounter queue', () => {
+  it('asks each of the 5 Stage 1 characters once', () => {
     const queue = buildEncounterItemQueue(
       stage1,
       itemMap,
@@ -60,9 +60,10 @@ describe('Learning Engine (T02-T07)', () => {
     for (const reqId of stage1.newItemIds) {
       expect(queue).toContain(reqId);
     }
-    for (let i = 1; i < queue.length; i += 1) {
-      expect(queue[i]).not.toBe(queue[i - 1]);
-    }
+    // Each new kana is asked once; enemies without a word are dropped.
+    const asked = queue.filter((id) => id !== DROPPED_SLOT);
+    expect(new Set(asked).size).toBe(asked.length);
+    expect(asked).toHaveLength(5);
   });
 
   it('T03 & T04: awards score/combo, blocks rapid clicks within 500ms, and deduplicates attemptId', () => {
@@ -363,5 +364,25 @@ describe('Learning Engine (T02-T07)', () => {
     expect(practice.collectItem('scroll-1', 'scroll')).toBe(false);
     expect(practice.getScrollsCollected()).toBe(1);
     expect(practice.buildClearSummary().scrollsCollected).toBe(1);
+  });
+
+  it('the treasure gives 300 points and 1 HP, up to the maximum', () => {
+    const session = new StageSession({
+      stage: stage1,
+      itemMap,
+      progress: createInitialProgress(),
+      playMode: 'standard',
+      seed: 7,
+      nowUtcIso: '2026-12-05T00:00:00.000Z',
+    });
+    session.takeBossHit();
+    expect(session.getHp()).toBe(4);
+    const before = session.getScore();
+    expect(session.collectItem('treasure', 'treasure')).toBe(true);
+    expect(session.getHp()).toBe(5);
+    expect(session.getScore() - before).toBe(300);
+    expect(session.collectItem('treasure', 'treasure')).toBe(false);
+    expect(session.collectItem('treasure-b', 'treasure')).toBe(true);
+    expect(session.getHp()).toBe(5);
   });
 });
