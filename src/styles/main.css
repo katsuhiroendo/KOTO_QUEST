@@ -1650,8 +1650,14 @@ body:not([data-touch-ui="true"]) .touch-controls {
 .combat-char-medallion {
   display: grid;
   place-items: center;
-  width: 76px;
-  height: 76px;
+  --combat-char-size: 76px;
+  width: max-content;
+  min-width: var(--combat-char-size);
+  max-width: 66%;
+  min-height: var(--combat-char-size);
+  padding: 6px 9px;
+  text-align: center;
+  overflow-wrap: anywhere;
   border-radius: 10px;
   background: radial-gradient(circle at 35% 30%, #fffdf6 0%, #f5e6c8 100%);
   border: 3px solid var(--arcade-gold);
@@ -1664,7 +1670,7 @@ body:not([data-touch-ui="true"]) .touch-controls {
   font-size: 3.4rem;
   font-weight: 900;
   font-style: normal;
-  line-height: 1;
+  line-height: 1.2;
   flex-shrink: 0;
 }
 
@@ -2447,8 +2453,7 @@ dialog::backdrop {
     gap: 8px;
   }
   .combat-char-medallion {
-    width: 48px;
-    height: 48px;
+    --combat-char-size: 48px;
     font-size: 2.1rem;
   }
   .combat-prompt {
@@ -2602,8 +2607,7 @@ dialog::backdrop {
   }
 
   .combat-char-medallion {
-    width: 58px;
-    height: 58px;
+    --combat-char-size: 58px;
     font-size: 2.45rem;
   }
 
@@ -2744,17 +2748,7 @@ dialog::backdrop {
 }
 
 .combat-char-medallion.combat-char--multiple {
-  display: block;
-  align-content: center;
-  width: max-content;
-  max-width: 66%;
-  height: auto;
-  min-height: 48px;
-  padding: 6px 9px;
-  overflow-wrap: anywhere;
-  text-align: center;
   font-size: clamp(1.125rem, 5vw, 2rem);
-  line-height: 1.2;
 }
 
 .boss-charge {

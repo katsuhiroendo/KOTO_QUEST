@@ -737,6 +737,11 @@ export class StageScene extends Phaser.Scene {
   public setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
     if (reduced) {
+      for (const visual of this.encounterVisuals.values()) {
+        if (visual.def.bossRound && this.initData.stage.boss && !visual.solved) {
+          visual.sprite.setPosition(visual.baseX, visual.baseY).setAngle(0).setScale(0.63);
+        }
+      }
       this.destroyAmbientParticles();
     } else if (!this.petalEmitter && this.sys.isActive()) {
       this.createAmbientParticles();
@@ -1407,6 +1412,7 @@ export class StageScene extends Phaser.Scene {
     }
     if (attack.elapsed < boss.windupMs) {
       this.setBossPose(visual, 'charge');
+      visual.sprite.setAngle(0).setScale(0.63);
       const windup = Math.min(1, attack.elapsed / 230);
       visual.sprite.x = visual.baseX + (this.reducedMotion ? 0 : 15 * windup);
       this.initData.callbacks.onBossCharge(Math.floor(attack.elapsed / boss.windupMs * 100));
@@ -1483,8 +1489,14 @@ export class StageScene extends Phaser.Scene {
       for (const visual of this.encounterVisuals.values()) {
         if (visual.def.bossRound && this.initData.stage.boss) {
           if (!visual.solved && visual.sprite.visible && !this.bossAttack) {
-            const breath = Math.sin(time * 0.005);
-            visual.sprite.setScale(0.63 * (1 - breath * 0.025), 0.63 * (1 + breath * 0.055));
+            const guarding = this.activeCombatEncounterId === visual.def.id;
+            const weightShift = Math.sin(time * 0.004);
+            visual.sprite.setPosition(
+              visual.baseX + weightShift * (guarding ? 19 : 4),
+              visual.baseY - Math.abs(weightShift) * (guarding ? 10 : 2),
+            );
+            visual.sprite.setAngle(weightShift * (guarding ? 7 : 1.5));
+            visual.sprite.setScale(0.63 * (1 - weightShift * 0.035), 0.63 * (1 + weightShift * 0.075));
           }
           continue;
         }
