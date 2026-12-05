@@ -250,3 +250,7 @@
 - 同じ利用者のゲームを2つのタブで開くと、後のタブは「別のタブで遊んでいます」を出して始まらず、保存に書かない。「このタブで遊ぶ」で引き継ぐと、前のタブは保存を止めて同じ案内を出す（Web Locks）。
 - 検査：Playwright `tabs.spec.ts`（同じブラウザの2タブで、待機→引き継ぎ→元に戻す）、Vitest（読み取り専用の保存先は設定・クリア記録を書かない）。Vitest **71 合格**、Playwright **20/20 合格**、lint・typecheck・build 合格。未公開。
 - 未確認：iPhone Safari でのエンディング再生（iOS Simulator は Xcode 未導入のため使えず、WebKit も未導入）。
+
+## 本番更新（2026-12-05、コミット 43331bd）
+- 所有者の承認後に koto-quest.pages.dev を更新（デプロイ https://18e9669b.koto-quest.pages.dev ）。配信中の JS（index-BVuzxcKg.js）がこのビルドと一致。
+- 本番に対して Playwright：`tabs.spec.ts`（2タブの待機・引き継ぎ）と `auto-goal.spec.ts`（1-1 クリア）が合格。
