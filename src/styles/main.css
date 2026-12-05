@@ -2748,3 +2748,57 @@ dialog::backdrop {
   white-space: nowrap;
   font-size: clamp(1rem, 3.3vw, 1.7rem) !important;
 }
+
+.boss-charge {
+  position: absolute;
+  z-index: 24;
+  top: 34%;
+  left: 50%;
+  width: min(410px, 82%);
+  padding: 10px 24px 13px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: #ffedcc;
+  border: 2px solid #e4b975;
+  border-radius: 7px 7px 15px 15px;
+  background: linear-gradient(160deg, #4c205f, #221232 45%, #120b20 78%);
+  box-shadow: 0 0 22px #d638cd60, inset 0 1px #ffe4bb, inset 0 -4px #080611, 0 6px 0 #10091c;
+}
+
+.boss-charge__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin-bottom: 5px;
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.boss-charge__header strong {
+  margin-inline-start: auto;
+  color: #fff8dc;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 8px #fa72e6;
+}
+
+.boss-charge__track {
+  height: 17px;
+  padding: 2px;
+  border: 1px solid #7b4888;
+  border-radius: 4px;
+  background: #0b0815;
+  box-shadow: inset 0 2px 5px #000, 0 1px #edb7fb55;
+}
+
+.boss-charge__fill {
+  height: 100%;
+  width: var(--boss-charge-progress, 0%);
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(112deg, transparent 0 22px, #fff6 23px, transparent 24px 31px),
+    linear-gradient(180deg, #fff2c5 0%, #ff95eb 27%, #ac2bc0 55%, #5f167b 75%, #e36cf3);
+  box-shadow: 0 0 11px #ee5deb, inset -2px 0 #fff3c7;
+}

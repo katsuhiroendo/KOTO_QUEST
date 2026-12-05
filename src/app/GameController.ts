@@ -161,6 +161,10 @@ export class GameController {
   private readonly btnCombatHint = getEl<HTMLButtonElement>('btn-combat-hint');
   private readonly btnCombatListen = getEl<HTMLButtonElement>('btn-combat-listen');
 
+  private readonly bossCharge = getEl('boss-charge');
+  private readonly bossChargeValue = getEl('boss-charge-value');
+  private readonly bossChargeTrack = getEl('boss-charge-track');
+  private bossChargePercent: number | null = null;
   private readonly srStatus = getEl<HTMLElement>('sr-status');
   private readonly toastBanner = getEl<HTMLElement>('toast-banner');
 
@@ -1047,7 +1051,9 @@ export class GameController {
       checkpointY: cp?.checkpointY ?? spawn.y,
       reducedMotion: this.settings.reducedMotion,
       callbacks: {
+        onBossCharge: (percent: number | null) => this.updateBossCharge(percent),
         onBossWarning: (art: string, windupMs: number) => {
+          this.updateBossCharge(0);
           this.showArcadeCallout(this.i18n.t(`boss.${art}`), this.i18n.t('boss.warning'), 'boss', windupMs);
         },
         onBossWave: () => {
@@ -1155,6 +1161,7 @@ export class GameController {
   }
 
   private teardownGame(): void {
+    this.updateBossCharge(null);
     this.stopChallengeTimer();
     this.hideArcadeCallout();
     if (this.scoreDeltaTimerId !== null) {
@@ -1252,6 +1259,16 @@ export class GameController {
     this.hudComboWrap.hidden = comboTier === 'none';
     this.hudComboWrap.dataset['tier'] = comboTier;
     this.hudComboValue.textContent = `x${this.visualCombo}`;
+  }
+
+  private updateBossCharge(percent: number | null): void {
+    if (this.bossChargePercent === percent) return;
+    this.bossChargePercent = percent;
+    this.bossCharge.hidden = percent === null;
+    if (percent === null) return;
+    this.bossChargeValue.textContent = `${percent}%`;
+    this.bossChargeTrack.setAttribute('aria-valuenow', String(percent));
+    this.bossChargeTrack.style.setProperty('--boss-charge-progress', `${percent}%`);
   }
 
   private handleBossImpact(hit: boolean): boolean {

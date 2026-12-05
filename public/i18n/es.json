@@ -159,5 +159,6 @@
   "boss.scroll-serpent": "Serpiente de Pergamino de Marfil",
   "boss.star-dragon": "Dragón de la Corona Estelar",
   "boss.sakura-bell": "Guardián de la Campana Sakura",
-  "preview.bossStart": "Probar combate contra el jefe"
+  "preview.bossStart": "Probar combate contra el jefe",
+  "boss.charge": "El jefe carga magia"
 }

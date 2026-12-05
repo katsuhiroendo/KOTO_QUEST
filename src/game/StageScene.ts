@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { EncounterPlacement, StageConfig } from '../content/types';
 import { generateGameTextures } from './textures';
+import { drawBossProjectile } from './bossProjectile';
 
 export const LOGICAL_WIDTH = 960;
 export const LOGICAL_HEIGHT = 540;
@@ -30,6 +31,7 @@ export interface VirtualInputState {
 export interface StageSceneCallbacks {
   onBossWarning: (art: string, windupMs: number) => void;
   onBossWave: () => void;
+  onBossCharge: (percent: number | null) => void;
   onBossImpact: (hit: boolean) => boolean;
   onEncounterTriggered: (encounter: EncounterPlacement, index: number) => void;
   onCollectiblePicked: (collectibleId: string, kind: 'coin' | 'scroll') => void;
@@ -1387,16 +1389,17 @@ export class StageScene extends Phaser.Scene {
       this.initData.callbacks.onBossWave();
     }
     if (attack.elapsed < boss.windupMs) {
+      this.initData.callbacks.onBossCharge(Math.floor(attack.elapsed / boss.windupMs * 100));
       const width = 420 * (attack.elapsed / boss.windupMs);
       graphics.fillStyle(0xffd36a, 0.28).fillRect(visual.def.x - 420, ground - 7, 420, 7);
       graphics.fillStyle(0xffd36a, 0.9).fillRect(visual.def.x - width, ground - 7, width, 7);
       return true;
     }
 
+    this.initData.callbacks.onBossCharge(null);
     const previousX = attack.waveX;
     attack.waveX = visual.def.x - boss.waveSpeed * (attack.elapsed - boss.windupMs) / 1000;
-    graphics.fillStyle(0xf59e0b, 0.72).fillEllipse(attack.waveX, ground - 12, 66, 26);
-    graphics.lineStyle(3, 0xfff0ae, 1).strokeEllipse(attack.waveX, ground - 12, 62, 23);
+    drawBossProjectile(graphics, attack.waveX, ground, attack.elapsed, this.reducedMotion);
 
     const crossedPlayer = attack.waveX <= body.right && previousX >= body.left;
     if (crossedPlayer || attack.waveX <= visual.def.x - 440) {

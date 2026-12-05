@@ -284,6 +284,17 @@
           </div>
 
           <!-- PART B Zone D: Temporary Arcade Announcement Overlay (1 primary notice at a time) -->
+          <div class="boss-charge" id="boss-charge" hidden>
+            <div class="boss-charge__header">
+              <span id="boss-charge-label" data-i18n="boss.charge">ボスの魔力充填</span>
+              <strong>MP <span id="boss-charge-value">0%</span></strong>
+            </div>
+            <div class="boss-charge__track" id="boss-charge-track" role="progressbar"
+                 aria-labelledby="boss-charge-label" aria-valuenow="0">
+              <div class="boss-charge__fill"></div>
+            </div>
+          </div>
+
           <div class="arcade-callout" id="arcade-callout" aria-hidden="true" hidden>
             <div class="arcade-callout__inner">
               <div class="arcade-callout__main" id="arcade-callout-main">ROUND START</div>
