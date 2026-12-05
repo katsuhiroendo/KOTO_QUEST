@@ -17,6 +17,7 @@ const SLIME_ART_SCALE = 0.295;
 const SPIRIT_ART_SCALE = 0.31;
 const GHOST_ART_SCALE = 0.32;
 const COMBAT_CAMERA_ZOOM_MULT = 1.18;
+const BOSS_JUMP_LEAD_MS = 180;
 
 // Maps logical screen coords (0..960, 0..540) to scrollFactor(0) coords at camera zoom = RENDER_SCALE
 const SCREEN_OFFSET_X = (LOGICAL_WIDTH * (RENDER_SCALE - 1)) / 2;
@@ -29,7 +30,7 @@ export interface VirtualInputState {
 }
 
 export interface StageSceneCallbacks {
-  onBossWarning: (art: string, windupMs: number) => void;
+  onBossWarning: (art: string, windupMs: number, jumpPercent: number) => void;
   onBossWave: () => void;
   onBossCharge: (percent: number | null) => void;
   onBossImpact: (hit: boolean) => boolean;
@@ -1406,7 +1407,7 @@ export class StageScene extends Phaser.Scene {
     const ground = 460;
     const { graphics, visual } = attack;
     graphics.clear();
-    if (!attack.jumpPromptShown && attack.elapsed >= boss.windupMs - 180) {
+    if (!attack.jumpPromptShown && attack.elapsed >= boss.windupMs - BOSS_JUMP_LEAD_MS) {
       attack.jumpPromptShown = true;
       this.initData.callbacks.onBossWave();
     }
@@ -1422,7 +1423,7 @@ export class StageScene extends Phaser.Scene {
       return true;
     }
 
-    this.initData.callbacks.onBossCharge(null);
+    this.initData.callbacks.onBossCharge(100);
     this.setBossPose(visual, 'strike');
     const lunge = Math.max(0, 1 - (attack.elapsed - boss.windupMs) / 360);
     visual.sprite.x = visual.baseX - (this.reducedMotion ? 0 : 23 * lunge);
@@ -1434,6 +1435,7 @@ export class StageScene extends Phaser.Scene {
     if (crossedPlayer || attack.waveX <= visual.def.x - 440) {
       const hit = crossedPlayer && body.bottom > ground - 30;
       graphics.destroy();
+      this.initData.callbacks.onBossCharge(null);
       this.bossAttack = null;
       this.setBossPose(visual, 'idle');
       visual.sprite.setPosition(visual.baseX, visual.baseY);
@@ -1698,7 +1700,9 @@ export class StageScene extends Phaser.Scene {
               graphics: this.add.graphics().setDepth(14),
             };
             body.setVelocityX(0);
-            this.initData.callbacks.onBossWarning(boss.art, boss.windupMs);
+            this.initData.callbacks.onBossWarning(
+              boss.art, boss.windupMs, (1 - BOSS_JUMP_LEAD_MS / boss.windupMs) * 100,
+            );
           } else {
             this.setMovementFrozen(true);
             this.initData.callbacks.onEncounterTriggered(visual.def, visual.index);

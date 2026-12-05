@@ -1052,11 +1052,14 @@ export class GameController {
       reducedMotion: this.settings.reducedMotion,
       callbacks: {
         onBossCharge: (percent: number | null) => this.updateBossCharge(percent),
-        onBossWarning: (art: string, windupMs: number) => {
+        onBossWarning: (art: string, windupMs: number, jumpPercent: number) => {
+          this.bossCharge.dataset['phase'] = 'charging';
+          this.bossCharge.style.setProperty('--boss-jump-point', `${jumpPercent}%`);
           this.updateBossCharge(0);
           this.showArcadeCallout(this.i18n.t(`boss.${art}`), this.i18n.t('boss.warning'), 'boss', windupMs);
         },
         onBossWave: () => {
+          this.bossCharge.dataset['phase'] = 'jump';
           this.showArcadeCallout('JUMP!', this.i18n.t('boss.jump'), 'boss', 560);
         },
         onBossImpact: (hit: boolean) => this.handleBossImpact(hit),
@@ -1266,6 +1269,7 @@ export class GameController {
     this.bossChargePercent = percent;
     this.bossCharge.hidden = percent === null;
     if (percent === null) return;
+    if (percent === 100) this.bossCharge.dataset['phase'] = 'fired';
     this.bossChargeValue.textContent = `${percent}%`;
     this.bossChargeTrack.setAttribute('aria-valuenow', String(percent));
     this.bossChargeTrack.style.setProperty('--boss-charge-progress', `${percent}%`);

@@ -160,5 +160,8 @@
   "boss.star-dragon": "Star-Crowned Dragon",
   "boss.sakura-bell": "Sakura Bell Guardian",
   "preview.bossStart": "Try boss battle",
-  "boss.charge": "Boss charging"
+  "boss.charge": "Boss charging",
+  "boss.chargeJump": "Jump now!",
+  "boss.chargeFired": "Bolt fired!",
+  "boss.chargeMarker": "Jump marker"
 }

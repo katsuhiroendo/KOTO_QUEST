@@ -286,12 +286,20 @@
           <!-- PART B Zone D: Temporary Arcade Announcement Overlay (1 primary notice at a time) -->
           <div class="boss-charge" id="boss-charge" hidden>
             <div class="boss-charge__header">
-              <span id="boss-charge-label" data-i18n="boss.charge">ボスの魔力充填</span>
+              <span id="boss-charge-label">
+                <span class="boss-charge__charging" data-i18n="boss.charge">ボスの魔力充填</span>
+                <span class="boss-charge__jump" data-i18n="boss.chargeJump">今だ、ジャンプ！</span>
+                <span class="boss-charge__fired" data-i18n="boss.chargeFired">光弾発射！</span>
+              </span>
               <strong>MP <span id="boss-charge-value">0%</span></strong>
             </div>
             <div class="boss-charge__track" id="boss-charge-track" role="progressbar"
                  aria-labelledby="boss-charge-label" aria-valuenow="0">
               <div class="boss-charge__fill"></div>
+              <span class="boss-charge__marker" aria-hidden="true"></span>
+            </div>
+            <div class="boss-charge__legend" aria-hidden="true">
+              <span data-i18n="boss.chargeMarker">ジャンプ目印</span>
             </div>
           </div>
 

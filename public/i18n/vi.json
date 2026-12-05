@@ -160,5 +160,8 @@
   "boss.star-dragon": "Rồng Vương Miện Sao",
   "boss.sakura-bell": "Hộ vệ Chuông Anh Đào",
   "preview.bossStart": "Thử đấu thủ lĩnh",
-  "boss.charge": "Thủ lĩnh nạp phép"
+  "boss.charge": "Thủ lĩnh nạp phép",
+  "boss.chargeJump": "Nhảy ngay!",
+  "boss.chargeFired": "Đã bắn đạn phép!",
+  "boss.chargeMarker": "Mốc nhảy"
 }

@@ -160,5 +160,8 @@
   "boss.star-dragon": "มังกรแห่งมงกุฎดาว",
   "boss.sakura-bell": "ผู้พิทักษ์ระฆังซากุระ",
   "preview.bossStart": "ลองสู้กับบอส",
-  "boss.charge": "บอสกำลังสะสมพลังเวท"
+  "boss.charge": "บอสกำลังสะสมพลังเวท",
+  "boss.chargeJump": "กระโดดเดี๋ยวนี้!",
+  "boss.chargeFired": "ยิงกระสุนเวทแล้ว!",
+  "boss.chargeMarker": "จุดกระโดด"
 }

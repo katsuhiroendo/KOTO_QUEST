@@ -2787,7 +2787,8 @@ dialog::backdrop {
 }
 
 .boss-charge__track {
-  height: 17px;
+  position: relative;
+  height: 23px;
   padding: 2px;
   border: 1px solid #7b4888;
   border-radius: 4px;
@@ -2803,4 +2804,53 @@ dialog::backdrop {
     repeating-linear-gradient(112deg, transparent 0 22px, #fff6 23px, transparent 24px 31px),
     linear-gradient(180deg, #fff2c5 0%, #ff95eb 27%, #ac2bc0 55%, #5f167b 75%, #e36cf3);
   box-shadow: 0 0 11px #ee5deb, inset -2px 0 #fff3c7;
+}
+
+.boss-charge__header > span {
+  font-size: clamp(.9rem, 2.6vw, 1.12rem);
+}
+
+
+.boss-charge__jump,
+.boss-charge__fired,
+.boss-charge[data-phase="jump"] .boss-charge__charging,
+.boss-charge[data-phase="fired"] .boss-charge__charging {
+  display: none;
+}
+
+.boss-charge[data-phase="jump"] .boss-charge__jump,
+.boss-charge[data-phase="fired"] .boss-charge__fired {
+  display: inline;
+  color: #fff3aa;
+  text-shadow: 0 0 8px #d47510;
+}
+
+.boss-charge[data-phase="jump"] .boss-charge__fill,
+.boss-charge[data-phase="fired"] .boss-charge__fill {
+  background: linear-gradient(180deg, #fffce7, #ffda6b 32%, #db700b 65%, #73370f 88%, #ffa842);
+  box-shadow: 0 0 10px #ffc252, inset -2px 0 #fff9d6;
+}
+
+.boss-charge__marker {
+  position: absolute;
+  inset-block: -3px;
+  left: var(--boss-jump-point, 85%);
+  width: 3px;
+  background: #fff7bc;
+  box-shadow: 0 0 0 1px #381a17, 0 0 7px #ffaf37;
+}
+
+.boss-charge__legend {
+  position: relative;
+  min-height: 1.15em;
+  margin-top: 4px;
+  font-size: .72rem;
+}
+
+.boss-charge__legend span {
+  position: absolute;
+  left: var(--boss-jump-point, 85%);
+  transform: translateX(-100%);
+  color: #fff4b4;
+  white-space: nowrap;
 }

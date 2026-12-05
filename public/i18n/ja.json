@@ -160,5 +160,8 @@
   "boss.star-dragon": "星冠の龍",
   "boss.sakura-bell": "桜鐘の守り主",
   "preview.bossStart": "ボス戦を試す",
-  "boss.charge": "ボスの魔力充填"
+  "boss.charge": "ボスの魔力充填",
+  "boss.chargeJump": "今だ、ジャンプ！",
+  "boss.chargeFired": "光弾発射！",
+  "boss.chargeMarker": "ジャンプ目印"
 }

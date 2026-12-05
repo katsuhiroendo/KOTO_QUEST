@@ -160,5 +160,8 @@
   "boss.star-dragon": "Dragón de la Corona Estelar",
   "boss.sakura-bell": "Guardián de la Campana Sakura",
   "preview.bossStart": "Probar combate contra el jefe",
-  "boss.charge": "El jefe carga magia"
+  "boss.charge": "El jefe carga magia",
+  "boss.chargeJump": "¡Salta ahora!",
+  "boss.chargeFired": "¡Proyectil lanzado!",
+  "boss.chargeMarker": "Marca de salto"
 }

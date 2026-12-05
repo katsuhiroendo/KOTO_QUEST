@@ -160,5 +160,8 @@
   "boss.star-dragon": "Naga Mahkota Bintang",
   "boss.sakura-bell": "Penjaga Lonceng Sakura",
   "preview.bossStart": "Coba lawan bos",
-  "boss.charge": "Bos mengisi energi sihir"
+  "boss.charge": "Bos mengisi energi sihir",
+  "boss.chargeJump": "Lompat sekarang!",
+  "boss.chargeFired": "Peluru sihir ditembakkan!",
+  "boss.chargeMarker": "Penanda lompat"
 }
