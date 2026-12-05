@@ -36,7 +36,8 @@ function makeStage(
     return 345 + i * interval + (i % 3) * ((index % 4) * 9) + bridgeOffset;
   });
   const platforms = [positions[1]!, positions[4]!, positions[5]!].map((x, i) => ({
-    x: x - 35, y: 365 - ((world + index + i) % 3) * 16, width: 124 + (i % 2) * 20,
+    // Tops at 360–380: a jump from the ground lifts the feet to about y 348, so every platform can be landed on.
+    x: x - 35, y: 380 - ((world + index + i) % 3) * 10, width: 124 + (i % 2) * 20,
   }));
   const arena = positions[length - 1]! + 370;
   const finish = finalStage ? arena + 300 : positions[length - 1]! + 430;
@@ -92,23 +93,29 @@ function makeStage(
   };
 }
 
-/** Jump apex above the feet: JUMP_VELOCITY² / (2 · GRAVITY_Y) = 650² / 3600 ≈ 117 px; the hero's centre is 38 px above the feet. */
-const APEX_ABOVE_PLATFORM = 117 + 38;
+/**
+ * Measured in the game (Playwright, 60 Hz): a jump lifts the hero 112 px; the hero's centre is 38 px above the feet.
+ * Pickup happens within 40 px of the item's centre.
+ */
+export const JUMP_RISE = 112;
+export const HERO_CENTRE_ABOVE_FEET = 38;
+/** Item height above a platform top: 22 px below the top of a jump from that platform. */
+const ITEM_ABOVE_PLATFORM = JUMP_RISE + HERO_CENTRE_ABOVE_FEET - 22;
 
 /**
  * 3 言霊の巻物 and 1 光る宝玉 per stage (docs/spec/game-design.md).
- * Each scroll floats high above a platform: it is reached only by jumping from the top of that platform
- * (from the ground the jump peaks about 85 px too low). The treasure floats past the right edge of the
- * highest platform, at the top of a running jump off its edge.
+ * Each scroll floats above a platform: a jump from the top of that platform reaches it, a jump from the
+ * ground stops at least 58 px short. The treasure floats past the right edge of the highest platform, on
+ * the path of a running jump off that edge.
  */
 export function hiddenTreasures(platforms: readonly { x: number; y: number; width: number }[]): CollectiblePlacement[] {
   const scrolls = platforms.slice(0, 3).map((plat, i): CollectiblePlacement => ({
-    id: `scroll-${i + 1}`, x: plat.x + plat.width / 2, y: plat.y - APEX_ABOVE_PLATFORM + 10, kind: 'scroll',
+    id: `scroll-${i + 1}`, x: plat.x + plat.width / 2, y: plat.y - ITEM_ABOVE_PLATFORM, kind: 'scroll',
   }));
   const highest = [...platforms].sort((a, b) => a.y - b.y)[0];
   if (!highest) return scrolls;
   return [...scrolls, {
-    id: 'treasure', x: highest.x + highest.width + 55, y: highest.y - APEX_ABOVE_PLATFORM + 5, kind: 'treasure',
+    id: 'treasure', x: highest.x + highest.width + 45, y: highest.y - ITEM_ABOVE_PLATFORM, kind: 'treasure',
   }];
 }
 

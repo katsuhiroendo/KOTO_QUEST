@@ -112,6 +112,8 @@
   "home.masterySummary": "{seen}/{total} aksara ditemui · Rekod {best}",
   "toast.scrollFound": "Skrol rahsia ditemui! ({found}/{total}) +50 mata",
   "toast.treasureFound": "Permata bercahaya ditemui! HP +1, +300 mata",
+  "ending.skip": "Langkau",
+  "ending.play": "▶ Main",
   "combat.wordLink": "Kata berkaitan: {word} ({meaning})",
   "gameover.title": "HP habis",
   "gameover.desc": "Kemajuan pembelajaran disimpan. Cuba lagi!",

@@ -112,6 +112,8 @@
   "home.masterySummary": "พบอักษร {seen}/{total} ตัว · สถิติ {best}",
   "toast.scrollFound": "พบม้วนคัมภีร์ลับ! ({found}/{total}) +50 คะแนน",
   "toast.treasureFound": "พบอัญมณีเรืองแสง! HP +1, +300 คะแนน",
+  "ending.skip": "ข้าม",
+  "ending.play": "▶ เล่น",
   "combat.wordLink": "คำที่เกี่ยวข้อง: {word} ({meaning})",
   "gameover.title": "HP หมด",
   "gameover.desc": "บันทึกความคืบหน้าแล้ว ลองอีกครั้ง!",

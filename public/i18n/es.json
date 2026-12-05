@@ -112,6 +112,8 @@
   "home.masterySummary": "{seen}/{total} caracteres vistos · Récord {best}",
   "toast.scrollFound": "¡Pergamino secreto encontrado! ({found}/{total}) +50 puntos",
   "toast.treasureFound": "¡Joya brillante encontrada! PV +1, +300 puntos",
+  "ending.skip": "Saltar",
+  "ending.play": "▶ Reproducir",
   "combat.wordLink": "Palabra relacionada: {word} ({meaning})",
   "gameover.title": "Sin puntos de vida",
   "gameover.desc": "Tu progreso se ha guardado. ¡Inténtalo de nuevo!",

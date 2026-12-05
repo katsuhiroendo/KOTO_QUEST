@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { playEnding } from '../ui/endingPlayer';
 import { AudioManager } from '../audio/audioManager';
 import {
   resolveBossBgmTrack,
@@ -61,6 +62,7 @@ export interface DebugSnapshot {
   readonly autoWalkToGoal: boolean;
   readonly hero: ReturnType<StageScene['getHeroMotion']> | null;
   readonly items: ReturnType<StageScene['getItems']>;
+  readonly endingPlaying: boolean;
   readonly badges: ReturnType<StageScene['getBadges']>;
   readonly activeQuestion: Question | null;
 }
@@ -95,6 +97,7 @@ export class GameController {
   private previewStage: StageConfig | undefined;
 
   private readonly bossWorld: number | undefined;
+  private endingPlaying = false;
   private readonly launchLanguage: UiLanguage | undefined;
   private readonly jlsTicket: string | undefined;
 
@@ -268,6 +271,7 @@ export class GameController {
         autoWalkToGoal: this.activeStageScene?.isAutoWalkingToGoal() ?? false,
         hero: this.activeStageScene?.getHeroMotion() ?? null,
         items: this.activeStageScene?.getItems() ?? [],
+        endingPlaying: this.endingPlaying,
         badges: this.activeStageScene?.getBadges() ?? [],
         activeQuestion: this.session?.getActiveQuestion() ?? null,
       }),
@@ -1970,11 +1974,25 @@ export class GameController {
     }
 
     const clearedSession = this.session;
-    window.setTimeout(() => {
+    const showResult = () => {
       this.dialogResult.showModal();
       const next = getEl<HTMLButtonElement>('btn-result-next');
       (next.hidden ? getEl<HTMLButtonElement>('btn-result-retry') : next).focus();
-    }, 600);
+    };
+    // The last stage of the adventure: the ending video plays before the result (docs/spec/game-design.md).
+    if (!nextStage && this.bossWorld === undefined) {
+      this.endingPlaying = true;
+      window.setTimeout(() => {
+        void playEnding({ skip: this.i18n.t('ending.skip'), play: this.i18n.t('ending.play') }).then(() => {
+          this.endingPlaying = false;
+          if (this.state !== 'RESULT' || this.session !== clearedSession) return;
+          showResult();
+          this.audio.startBgm('clear');
+        });
+      }, CLEAR_BGM_DELAY_MS);
+      return;
+    }
+    window.setTimeout(showResult, 600);
     window.setTimeout(() => {
       if (this.state === 'RESULT' && this.session === clearedSession) this.audio.startBgm('clear');
     }, CLEAR_BGM_DELAY_MS);

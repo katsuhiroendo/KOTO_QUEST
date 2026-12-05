@@ -112,6 +112,8 @@
   "home.masterySummary": "{seen}/{total} aksara ditemui · Rekor {best}",
   "toast.scrollFound": "Gulungan rahasia ditemukan! ({found}/{total}) +50 poin",
   "toast.treasureFound": "Permata bercahaya ditemukan! HP +1, +300 poin",
+  "ending.skip": "Lewati",
+  "ending.play": "▶ Putar",
   "combat.wordLink": "Kata terkait: {word} ({meaning})",
   "gameover.title": "HP habis",
   "gameover.desc": "Kemajuan belajar tersimpan. Coba lagi!",

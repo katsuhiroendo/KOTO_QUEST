@@ -7,7 +7,7 @@ import { buildEncounterItemQueue, createQuestion, DROPPED_SLOT } from '../../src
 import { applyAttemptToProgress, createInitialProgress } from '../../src/learning/mastery';
 import type { LearningProgress } from '../../src/learning/types';
 import { UI_LANGUAGES, type I18nDict } from '../../src/ui/i18n';
-import type { ContentPack, StagePack } from '../../src/content/types';
+import type { ContentPack, StageConfig, StagePack } from '../../src/content/types';
 import {
   ContentValidationError,
   validateContentPack,
@@ -383,8 +383,37 @@ describe('Scrolls and treasure', () => {
   const expansion = buildExpansion(baseContent.items);
   const items = validateContentPack({ ...baseContent, items: [...baseContent.items, ...expansion.items] });
   const stages = [...baseStages.worlds, ...expansion.worlds].flatMap((world) => world.stages);
-  // Hero centre is 38 px above the feet; a jump lifts it 117 px; pickup radius 40 px.
-  const groundApex = 460 - 38 - 117;
+  // Measured in the game: a jump lifts the hero 112 px, the hero's centre is 38 px above the feet, ground is y 460,
+  // pickup radius 40 px. A platform can be landed on when its top is at least 12 px below the highest feet.
+  const RISE = 112;
+  const CENTRE = 38;
+  const groundApex = 460 - CENTRE - RISE;
+  const landable = (p: { y: number }) => p.y >= 460 - RISE + 12;
+  // Platforms the hero can stand on: from the ground, from a bounce pad nearby, or from another such platform
+  // (up to RISE − 12 px higher and at most 140 px across).
+  const standable = (stage: StageConfig) => {
+    const all = stage.platforms ?? [];
+    const pads = stage.bouncePads ?? [];
+    const ok = new Set(all.filter((p) => landable(p) || pads.some((pd) =>
+      pd.x > p.x - 200 && pd.x < p.x + p.width + 200 && 460 - RISE * ((pd.boostVelocity ?? -650) / -650) ** 2 <= p.y - 12)));
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const p of all) {
+        if (ok.has(p)) continue;
+        const gap = (q: typeof p) => Math.max(0, p.x - (q.x + q.width), q.x - (p.x + p.width));
+        if ([...ok].some((q) => q.y - p.y <= RISE - 12 && gap(q) <= 140)) { ok.add(p); changed = true; }
+      }
+    }
+    return [...ok];
+  };
+  const reachableFrom = (stage: StageConfig, c: { x: number; y: number }) => {
+    const ground = c.y >= groundApex - 30;
+    const pad = (stage.bouncePads ?? []).some((pd) =>
+      Math.abs(c.x - pd.x) < 120 && c.y >= 460 - CENTRE - RISE * ((pd.boostVelocity ?? -650) / -650) ** 2 - 30);
+    const platform = standable(stage).some((p) =>
+      c.x >= p.x - 90 && c.x <= p.x + p.width + 90 && c.y >= p.y - CENTRE - RISE - 30 + 8);
+    return { ground, pad, platform };
+  };
 
   it('puts 3 scrolls and 1 treasure in every stage of every world', () => {
     for (const stage of stages) {
@@ -395,16 +424,22 @@ describe('Scrolls and treasure', () => {
     }
   });
 
-  it('cannot reach a World 2–7 scroll or the treasure from the ground, but can from the top of a platform', () => {
+  it('every World 2–7 platform can be landed on from the ground', () => {
     for (const stage of expansion.worlds.flatMap((world) => world.stages)) {
+      for (const p of stage.platforms ?? []) expect(landable(p), `${stage.id} platform at y ${p.y}`).toBe(true);
+    }
+  });
+
+  it('every scroll and treasure can be taken; in Worlds 2–7 only from a platform, not from the ground', () => {
+    const expansionIds = new Set(expansion.worlds.flatMap((world) => world.stages).map((stage) => stage.id));
+    for (const stage of stages) {
       for (const c of (stage.collectibles ?? []).filter((c) => c.kind !== 'coin')) {
-        expect(groundApex - c.y, `${stage.id} ${c.id}`).toBeGreaterThan(40);
-        const reachable = (stage.platforms ?? []).some((p) => {
-          const apex = p.y - 38 - 117;
-          const reach = c.kind === 'treasure' ? 87 + 40 : 40; // running jump: 240 px/s × 0.36 s to the top
-          return c.x >= p.x - reach && c.x <= p.x + p.width + reach && Math.abs(c.y - apex) < 30;
-        });
-        expect(reachable, `${stage.id} ${c.id}`).toBe(true);
+        const way = reachableFrom(stage, c);
+        expect(way.ground || way.pad || way.platform, `${stage.id} ${c.id} at (${c.x}, ${c.y}) cannot be reached`).toBe(true);
+        if (expansionIds.has(stage.id)) {
+          expect(way.ground, `${stage.id} ${c.id} is reachable from the ground`).toBe(false);
+          expect(groundApex - c.y, `${stage.id} ${c.id}`).toBeGreaterThan(45);
+        }
       }
     }
     expect(items.size).toBeGreaterThan(0);
@@ -431,5 +466,23 @@ describe('Voice files with the intended accent (KI-011)', () => {
     expect(accent('あめ', 'word')).toBe('ア↘メ'); // 雨, not 飴
     expect(accent('くも', 'word')).toBe('ク↘モ'); // 雲
     expect(accent('たまご', 'word')).toBe('タ↗マ↘ゴ');
+  });
+});
+
+describe('Ending video', () => {
+  it('lists the init file and every piece, all present and under the 25 MiB Pages limit', async () => {
+    const { parseFmp4Playlist, ENDING_PLAYLIST } = await import('../../src/ui/endingPlayer');
+    const text = readFileSync(resolve('public', ENDING_PLAYLIST.replace('./', '')), 'utf8');
+    const playlist = parseFmp4Playlist(text, ENDING_PLAYLIST);
+    expect(playlist.init).toBe('./assets/video/ending/init.mp4');
+    expect(playlist.segments.length).toBeGreaterThan(30);
+    const total = [playlist.init, ...playlist.segments].reduce((sum, url) => {
+      const size = readFileSync(resolve('public', url.replace('./', ''))).length;
+      expect(size, url).toBeLessThan(25 * 1024 * 1024);
+      return sum + size;
+    }, 0);
+    expect(total).toBeGreaterThan(60_000_000); // the whole 6 min 26 s video, not re-encoded
+    const seconds = [...text.matchAll(/#EXTINF:([\d.]+)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+    expect(Math.round(seconds)).toBe(386);
   });
 });

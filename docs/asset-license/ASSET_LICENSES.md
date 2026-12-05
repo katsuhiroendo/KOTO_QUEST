@@ -26,6 +26,7 @@
 | `public/assets/art/characters/player/koto-portrait.png` | HUD顔ポートレート | `player-idle.png` からのトリミング | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-05 | HUD左上ポートレート用 |
 | `public/assets/audio/voice/*.mp3`（9ファイル計153KB） | 暫定日本語発音音声 | ローカル `AivisSpeech:まお（ノーマル）` 48kHz合成＋ffmpeg `-15 LUFS` 正規化 | 公開前にモデル商用規約・クレジット要確認 | 可 | モデル規約確認要 | 暫定収録 | 2026-12-05 | 第1面あ〜お＋4単語（正式版では監修済み音源へ差替可） |
 | `public/assets/audio/voice/items/*.mp3`（357ファイル計約3.3MB） | 問題ごとの日本語発音音声（アクセント指定） | ローカル `AivisSpeech:まお（ノーマル）` で `scripts/generate-voice.mjs` により合成、48kHz・-15 LUFS | 可（ACML 1.0：営利利用可） | 可 | 任意（ACML 1.0 ではクレジット任意） | 生成物を同梱 | 2026-12-05 | 音声モデル規約 ACML 1.0 を AivisSpeech 内のモデル情報で確認。アクセントは教師確認待ち（docs/content/VOICE_ACCENTS.md） |
+| `public/assets/video/ending/*`（エンディング動画、init＋38片、計約65MB） | エンディング動画（6分26秒、1080p H.264／AAC） | 所有者が提供した `KOTO_QUEST_Ending_352_BPM81.mp4` を再エンコードせず fMP4 に分割（ffmpeg `-c copy`） | 所有者確認要 | 所有者確認要 | 所有者確認要 | 分割のみ | 2026-12-05 | 映像・音楽の制作元と利用条件を所有者が確認する |
 | `src/game/textures.ts` | 2Dプロシージャル装飾・エフェクト | プロジェクト完全自作コード（Canvas 2D） | 可 | 可 | 不要 | 可 | 2026-12-05 | 外部流用なし |
 | `src/audio/audioManager.ts` | 暫定合成BGM・効果音＆外部BGMローダー | プロジェクト完全自作コード（Web Audio API） | 可 | 可 | 不要 | 可 | 2026-12-05 | 外部流用なし。Suno生成BGM配置時は本台帳へ追記 |
 | Web Speech API (`ja-JP`) | 暫定日本語発音 | 端末OS/ブラウザ標準API | 端末依存 | — | 不要 | 音源未同梱 | 2026-12-04 | 正式版では監修済みネイティブ音源へ差替予定 |

@@ -99,6 +99,8 @@
   "home.masterySummary": "{seen}/{total} characters seen · Best score {best}",
   "toast.scrollFound": "Secret Word Scroll found! ({found}/{total}) +50 pts",
   "toast.treasureFound": "Shining jewel found! HP +1, +300 pts",
+  "ending.skip": "Skip",
+  "ending.play": "▶ Play",
   "combat.wordLink": "Word link: {word} ({meaning})",
   "gameover.title": "Out of HP",
   "gameover.desc": "Don't worry! Your learning progress and Codex are safely saved. Try again!",

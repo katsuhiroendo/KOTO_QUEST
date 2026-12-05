@@ -99,6 +99,8 @@
   "home.masterySummary": "出会った文字 {seen}/{total} · ベストスコア {best}",
   "toast.scrollFound": "言霊の巻物を発見！ ({found}/{total}) +50点",
   "toast.treasureFound": "光る宝玉を手に入れた！ HP+1 +300点",
+  "ending.skip": "スキップ",
+  "ending.play": "▶ 再生",
   "combat.wordLink": "単語リンク: {word}（{meaning}）",
   "gameover.title": "たいりょくが尽きました",
   "gameover.desc": "心配しないで！ 学習履歴と図鑑はしっかり残っています。もう一度挑戦しよう！",
