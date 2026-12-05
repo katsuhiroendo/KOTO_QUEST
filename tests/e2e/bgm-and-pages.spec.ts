@@ -35,6 +35,28 @@ test.describe('Cloudflare Pages Static Health & BGM Manifest', () => {
     expect(headersText).toContain('Content-Security-Policy:');
     const bgmManifestRes = await request.get('/assets/audio/bgm/manifest.json');
     expect(bgmManifestRes.status()).toBe(200);
+    const bgmManifest = (await bgmManifestRes.json()) as {
+      readonly tracks?: Readonly<Record<string, string>>;
+    };
+    const expectedBossTracks = [
+      'boss-stage-1-5',
+      'boss-1-sakura-bell',
+      'boss-2-thunder-tanuki',
+      'boss-3-paper-raven',
+      'boss-4-harvest-fox',
+      'boss-5-stone-lion',
+      'boss-6-scroll-serpent',
+      'boss-7-star-dragon',
+    ];
+    for (const trackId of expectedBossTracks) {
+      const trackUrl = bgmManifest.tracks?.[trackId];
+      expect(trackUrl, `Missing ${trackId} in bgm manifest`).toBeTruthy();
+      const normalizedUrl = trackUrl!.replace(/^\.\//, '/');
+      const mp3Res = await request.get(normalizedUrl);
+      expect(mp3Res.status(), `Failed to fetch ${normalizedUrl}`).toBe(200);
+      const mp3Body = await mp3Res.body();
+      expect(mp3Body.byteLength, `MP3 too small: ${normalizedUrl}`).toBeGreaterThan(100_000);
+    }
 
     // Verify all 7 worlds' maps and gameplay panoramas are present in dist (HTTP 200)
     for (let w = 1; w <= 7; w += 1) {

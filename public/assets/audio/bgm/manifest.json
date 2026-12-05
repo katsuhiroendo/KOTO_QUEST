@@ -1,4 +1,13 @@
 {
   "version": "1.0.0",
-  "tracks": {}
+  "tracks": {
+    "boss-stage-1-5": "./assets/audio/bgm/boss-stage-1-5.mp3",
+    "boss-1-sakura-bell": "./assets/audio/bgm/boss-1-sakura-bell.mp3",
+    "boss-2-thunder-tanuki": "./assets/audio/bgm/boss-2-thunder-tanuki.mp3",
+    "boss-3-paper-raven": "./assets/audio/bgm/boss-3-paper-raven.mp3",
+    "boss-4-harvest-fox": "./assets/audio/bgm/boss-4-harvest-fox.mp3",
+    "boss-5-stone-lion": "./assets/audio/bgm/boss-5-stone-lion.mp3",
+    "boss-6-scroll-serpent": "./assets/audio/bgm/boss-6-scroll-serpent.mp3",
+    "boss-7-star-dragon": "./assets/audio/bgm/boss-7-star-dragon.mp3"
+  }
 }

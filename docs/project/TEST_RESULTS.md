@@ -71,6 +71,13 @@
 - Playwright E2E（`tests/e2e/bgm-and-pages.spec.ts`）合格（1/1 passed, 4.9s）：全7ワールドマップ＆全7背景パノラマの HTTP 200 配信、`#world-picker` によるワールド1〜7切替時の `.overworld-img[src]` 動的変更、および 404・Console・Page エラー **0件** を確認。
 - 画面目視QA：`test-results/visual-review/arcade-v2/world04-map-ui.png`（実りの街道）および `world07-map-ui.png`（星巡りの城）を確認し、縦書き巻物タイトル・ノード・破線ルート・背景色調の視認性に問題ないことを確認。
 
+## Suno 全8ボス専用BGM組み込み（2026-12-05）
+
+- ユーザー作成の Suno ボスBGM 8曲（`boss-stage-1-5.mp3`, `boss-1-sakura-bell.mp3` 〜 `boss-7-star-dragon.mp3`）を `scripts/import-suno-bgm.mjs --normalize` で `-16 LUFS` / 44.1 kHz / 128 kbps Stereo へ正規化（埋め込みカバー画像・ID3個人情報メタデータを除去し計 **2.54 MB** へ軽量化）し、`public/assets/audio/bgm/` と `manifest.json` へ登録。
+- 初回のクリック・キー入力で音を出せるようにする処理は、ADR-009 の変更に同じ働きのものがあるため、こちらの `GameController.ts` の変更は取り込んでいない。
+- `npm run package:pages` 合格：ESLint 0 errors / `tsc --noEmit` 0 errors / Vitest **5ファイル・18テスト全通過** / Vite本番ビルド 240ms / `release/koto-quest-cloudflare-pages.zip`（**7.13 MB**、全91ファイル / 上限20,000、最大ファイル `assets/phaser-*.js` 1.30 MB / 上限25 MB）。
+- Playwright E2E（`tests/e2e/bgm-and-pages.spec.ts`）：全8ボスMP3の `manifest.json` 登録・HTTP 200・100KB超の実データ配信および 404/Console/Page エラー 0件を検証。
+
 ## JLS 限定起動・TOP 3・音量設定・メニューBGM・教科書ローマ字（2026-12-05、ADR-009）
 - `npm run check` 合格：ESLint 0 errors / `tsc --noEmit` 0 errors / Vitest **8ファイル・48テスト** / Vite ビルド。
 - Playwright（Chromium）**12/12 合格**：JLS ゲート（直接アクセス・偽造・期限切れで拒否、言語、360px、再読み込みで継続・新タブで拒否）、TOP 3（表示・JLS 不通でも開始・Space で開始）、音量設定（一時停止・矢印キー・保存）、押しっぱなしキーの誤決定防止、第1面通し、ワールド2-10・4-4・5-15 の札の幅（文字幅＋20px ≦ 枠幅）と教科書ローマ字の選択肢。
