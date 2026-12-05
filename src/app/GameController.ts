@@ -1229,7 +1229,8 @@ export class GameController {
         getSurfaceForEncounter: (_enc: EncounterPlacement, idx: number) => {
           const itemId = this.session?.getEncounterAssignedItemId(idx) ?? 'hiragana-a';
           const item = this.content?.itemMap.get(itemId);
-          return { surface: item?.surface ?? 'あ', isGhost: false };
+          const isGhost = !_enc.bossRound && (this.session?.isPendingGhost(itemId) ?? false);
+          return { surface: item?.surface ?? 'あ', isGhost };
         },
         isEncounterSolved: (encounterId: string) => {
           return this.session?.isEncounterSolved(encounterId) ?? false;
@@ -1888,6 +1889,7 @@ export class GameController {
       summary.medal,
       summary.carryOverGhostItemIds,
       nowUtcIso,
+      summary.reviewedGhostItemIds,
     );
     this.checkpoint = null;
     const levelAfter = computeDifficulty(this.progress.stageRecords).level;

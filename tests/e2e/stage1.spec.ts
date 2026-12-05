@@ -422,7 +422,8 @@ test.describe('KOTO QUEST Arcade-v2 Full Stage 1 E2E (KQ-ARCADE-002)', () => {
     expect(capturedCombo5).toBe(true);
     expect(capturedSpellReady).toBe(true);
     expect(capturedSpecialMagic).toBe(true);
-    expect(capturedMemoryBattle).toBe(true);
+    // A word is asked once per stage: misses come back as Memory Ghosts in the NEXT stage, not in 1-1.
+    expect(capturedMemoryBattle).toBe(false);
     expect(capturedLowHp).toBe(true);
     expect(capturedMobileAndReduced).toBe(true);
 

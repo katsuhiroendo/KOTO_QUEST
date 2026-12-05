@@ -257,41 +257,23 @@ describe('Encounter queue without repeated words', () => {
   });
 });
 
-describe('Voice text for homophones', () => {
-  // Kana with common homophones whose accent differs (しろ 白/城, ぶどう 葡萄/武道, きく 聞く/菊 …).
-  const HOMOPHONES = [
-    'しろ', 'あめ', 'はし', 'かき', 'もも', 'あか', 'くろ', 'いま', 'あさ', 'ひる', 'よる', 'はち', 'きゅう',
-    'じゅう', 'いち', 'に', 'ご', 'ぶどう', 'ほし', 'いえ', 'うえ', 'した', 'はな', 'め', 'くも', 'かわ',
-    'ゆき', 'もり', 'えき', 'きく', 'とり', 'さけ', 'かみ', 'あい', 'はれ',
-    'つき', 'ちち', 'はは', 'みみ', 'くち', 'て', 'あし', 'そと', 'にし', 'きた', 'まえ', 'いし', 'くさ',
-    'ひ', 'き', 'こ', 'た', 'かね', 'とし', 'つち', 'なか', 'あと',
-  ];
+describe('Voice text matches the answer romaji', () => {
+  // The voice misread kanji (卵 → らん, 雲 → うん, 雨 → あま, 二 → じ) and whole sentences (雨の音),
+  // so it is given kana only, and that kana must spell exactly the romaji the player answers.
   const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
-  const expansionItems = buildExpansion(baseContent.items).items;
-  const voiced = [
-    ...expansionItems.filter((item) => item.speech && !item.context),
-    ...baseContent.words.filter((word) => word.speech),
-  ];
+  const items = [...baseContent.items, ...buildExpansion(baseContent.items).items];
 
-  it('never gives the voice a lone kanji (卵 → らん, 雲 → うん, 雨 → あま, 魚 → うお, 車 → しゃ)', () => {
-    const lone = voiced.filter((entry) => [...entry.speech!].length < 2);
-    expect(lone.map((entry) => `${entry.surface} → ${entry.speech}`)).toEqual([]);
-    for (const surface of ['たまご', 'くも', 'あめ', 'さかな', 'くるま', 'しろ', '魚', '雲', '雨', '車']) {
-      expect(expansionItems.find((item) => item.surface === surface)?.speech, surface).toBeUndefined();
-    }
-  });
-
-  it('gives voice text only to homophones, and voices context items from kana only', () => {
-    const extra = voiced.filter((entry) => !HOMOPHONES.includes('kana' in entry ? entry.kana : entry.surface));
-    expect(extra.map((entry) => `${entry.surface} → ${entry.speech}`)).toEqual([]);
-    expect(expansionItems.find((item) => item.surface === 'ぶどう')?.speech).toBe('葡萄');
-    // Sentences are not voiced: the voice misread their kanji (雨の音 → あま…, 雲 → うん).
-    expect(expansionItems.filter((item) => item.context && item.speech)).toEqual([]);
-    // Every other word reaches the voice as kana. Only these two spellings fix a reading the voice gets right.
-    expect([...new Set(voiced.map((entry) => entry.speech))].sort()).toEqual(['聞く', '葡萄']);
-    for (const item of expansionItems) {
-      if (item.speech) expect(item.speech, item.id).not.toMatch(/[［］@~]/);
-    }
+  it('every item and word reaches the voice as kana that spells its answer romaji', () => {
+    const plain = (romaji: string) => romaji.replace(/-/g, '');
+    const wrong = [
+      ...items.map((item) => ({ name: item.id, voice: item.speech ?? item.kana, romaji: item.romaji })),
+      ...baseContent.words.map((word) => ({ name: word.id, voice: word.speech ?? word.surface, romaji: word.romaji })),
+    ]
+      .filter(({ voice, romaji }) => /[\u4e00-\u9fff]/.test(voice) || plain(romajiFromKana(voice)) !== plain(romaji))
+      .map(({ name, voice, romaji }) => `${name}: ${voice} ≠ ${romaji}`);
+    expect(wrong).toEqual([]);
+    expect(items.find((item) => item.surface === 'こんにちは')?.speech).toBe('こんにちわ');
+    expect(items.filter((item) => item.speech).map((item) => item.speech)).toEqual(['こんにちわ']);
   });
 });
 

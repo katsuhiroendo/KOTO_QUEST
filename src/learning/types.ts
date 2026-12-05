@@ -113,6 +113,8 @@ export interface StageClearSummary {
   readonly totalScrolls: number;
   readonly practicedItemIds: readonly string[];
   readonly carryOverGhostItemIds: readonly string[];
+  /** Ghosts from earlier stages answered right first time here: no longer pending. */
+  readonly reviewedGhostItemIds: readonly string[];
 }
 
 export interface SavedCheckpoint {

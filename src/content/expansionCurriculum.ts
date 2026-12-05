@@ -23,20 +23,19 @@ export const EXPANSION_CURRICULUM = [
     'パ|ピ|プ|ペ|ポ', 'ケーキ|ノート|チケット|ジュース',
   ],
   [
-    // `@表記` = the text the voice reads, for a homophone with another accent (ぶどう → 葡萄, not 武道).
-    // Never a lone kanji: voices read it on'yomi (卵 → らん, 雲 → うん, 雨 → あま, 魚 → うお, 車 → しゃ).
-    'ねこ|いぬ|うさぎ|とり', 'りんご|みかん|ぶどう@葡萄|もも',
+    // The voice always gets kana that spells the answer romaji. `@かな` only where the written form is not
+    // read as spelled (こんにちは → こんにちわ). Never kanji: voices misread it (卵 → らん, 雲 → うん, 雨 → あま).
+    'ねこ|いぬ|うさぎ|とり', 'りんご|みかん|ぶどう|もも',
     'ごはん|さかな|たまご|やさい', 'みず|おちゃ|ぎゅうにゅう|コーヒー',
     'あか|しろ|くろ|きいろ', 'いち|に|さん|よん',
     'ご|ろく|なな|はち|きゅう|じゅう', 'あさ|ひる|よる|いま',
     'うみ|やま|かわ|もり', 'あめ|ゆき|くも|かぜ',
     'でんしゃ|バス|じてんしゃ|くるま', 'えき|がっこう|こうえん|としょかん',
-    'えんぴつ|つくえ|いす|かばん', 'たべる|のむ|みる|きく@聞く',
-    'おはよう|こんにちは こんにちわ|ありがとう|さようなら',
+    'えんぴつ|つくえ|いす|かばん', 'たべる|のむ|みる|きく',
+    'おはよう|こんにちは こんにちわ@こんにちわ|ありがとう|さようなら',
   ],
   [
-    // `@` alone = read the written form as shown: only for homophones written with two or more characters.
-    // A lone kanji is read from kana, because voices misread it (雲 → うん, 雨 → あま).
+    // Kanji items are voiced from their kana reading, never from the kanji.
     '一 いち|二 に|三 さん|四 よん|五 ご', '六 ろく|七 なな|八 はち|九 きゅう|十 じゅう',
     '百 ひゃく|千 せん|万 まん|円 えん', '月 げつ|日 にち|年 とし', '火 か|水 すい|木 もく|金 きん|土 ど',
     '山 やま|川 かわ|田 た|石 いし', '空 そら|雨 あめ|雪 ゆき|雲 くも', '花 はな|草 くさ|森 もり|林 はやし',
@@ -45,7 +44,7 @@ export const EXPANSION_CURRICULUM = [
     '右 みぎ|左 ひだり|東 ひがし|西 にし', '南 みなみ|北 きた|前 まえ|後 あと',
     '大きい おおき-い|小さい ちいさ-い|長い なが-い|短い みじか-い', '新しい あたらし-い|古い ふる-い|高い たか-い|安い やす-い',
     '学校 がっこう|先生 せんせい|学生 がくせい|本 ほん', '車 くるま|駅 えき|道 みち|電車 でんしゃ',
-    '見る みる|聞く きく@|読む よむ|書く かく', '食べる たべる|飲む のむ|行く いく|来る くる',
+    '見る みる|聞く きく|読む よむ|書く かく', '食べる たべる|飲む のむ|行く いく|来る くる',
   ],
   [
     '日 ひ~［日］に当たると暖かい。|日 にち~毎［日］、水を飲む。',

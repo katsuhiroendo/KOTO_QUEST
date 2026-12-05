@@ -7,6 +7,7 @@ import {
   applyAttemptToProgress,
   createInitialProgress,
   isItemMastered,
+  applyStageClearToProgress,
   LEITNER_INTERVAL_DAYS,
 } from '../../src/learning/mastery';
 import { buildEncounterItemQueue, createQuestion } from '../../src/learning/questionFactory';
@@ -148,7 +149,7 @@ describe('Learning Engine (T02-T07)', () => {
     expect(session.getScore()).toBe(350);
   });
 
-  it('T05: spawns Memory Ghost >= 3 slots after a miss and obeys Leitner box 0..5 + 2-day mastery rule', () => {
+  it('T05: a missed word is not asked again in the stage, returns once as a Memory Ghost next stage, and obeys Leitner box 0..5 + 2-day mastery rule', () => {
     const session = new StageSession({
       stage: stage1,
       itemMap,
@@ -188,9 +189,44 @@ describe('Learning Engine (T02-T07)', () => {
       });
     }
 
-    const q5 = session.startEncounter(stage1.encounters![5]!, 5);
-    expect(q5.isGhost).toBe(true);
-    expect(q5.itemId).toBe(missedItemId);
+    // The missed word is NOT asked again in this stage: it waits for the next stage as a Memory Ghost.
+    // Every question is the word already shown over the enemy (no swap when the battle starts).
+    for (let i = 5; i < stage1.encounters!.length; i += 1) {
+      const q = session.startEncounter(stage1.encounters![i]!, i);
+      expect(q.isGhost).toBe(false);
+      expect(q.itemId).toBe(session.getEncounterAssignedItemId(i));
+      session.evaluateAnswer({
+        questionId: q.questionId,
+        choiceId: q.choices.find((c) => c.isCorrect)!.id,
+        attemptId: `g-rest-${i}`,
+        nowMs: 20000 + i * 1000,
+        nowUtcIso: '2026-12-04T00:00:30.000Z',
+      });
+    }
+    const summary = session.buildClearSummary();
+    expect(summary.carryOverGhostItemIds).toEqual([missedItemId]);
+
+    // Next stage: the missed word is in the queue once, shown as a ghost, and cleared once answered right.
+    let next = applyStageClearToProgress(createInitialProgress(), 'stage-1-1', 900, 90, 'gold', summary.carryOverGhostItemIds, '2026-12-04T00:01:00.000Z');
+    expect(next.pendingGhostItemIds).toEqual([missedItemId]);
+    const stage2 = stagePack.worlds[0]!.stages[1]!;
+    const session2 = new StageSession({ stage: stage2, itemMap, progress: next, playMode: 'standard', seed: 778, nowUtcIso: '2026-12-05T00:00:00.000Z' });
+    const slot = stage2.encounters!.findIndex((_, i) => session2.getEncounterAssignedItemId(i) === missedItemId);
+    expect(slot).toBeGreaterThanOrEqual(0);
+    expect(stage2.encounters!.filter((_, i) => session2.getEncounterAssignedItemId(i) === missedItemId)).toHaveLength(1);
+    const ghostQ = session2.startEncounter(stage2.encounters![slot]!, slot);
+    expect(ghostQ.isGhost).toBe(true);
+    session2.evaluateAnswer({
+      questionId: ghostQ.questionId,
+      choiceId: ghostQ.choices.find((c) => c.isCorrect)!.id,
+      attemptId: 'ghost-ok',
+      nowMs: 1000,
+      nowUtcIso: '2026-12-05T00:00:01.000Z',
+    });
+    const summary2 = session2.buildClearSummary();
+    expect(summary2.reviewedGhostItemIds).toEqual([missedItemId]);
+    next = applyStageClearToProgress(next, 'stage-1-2', 900, 90, 'gold', summary2.carryOverGhostItemIds, '2026-12-05T00:01:00.000Z', summary2.reviewedGhostItemIds);
+    expect(next.pendingGhostItemIds).toEqual([]);
 
     // Leitner box & mastery rule check
     let progress = createInitialProgress();

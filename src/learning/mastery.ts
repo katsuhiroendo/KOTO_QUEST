@@ -108,6 +108,7 @@ export function applyStageClearToProgress(
   medal: MedalTier,
   carryOverGhostItemIds: readonly string[],
   nowUtcIso: string,
+  reviewedGhostItemIds: readonly string[] = [],
 ): LearningProgress {
   const prev = progress.stageRecords[stageId];
   const bestMedal: MedalTier =
@@ -123,7 +124,11 @@ export function applyStageClearToProgress(
     updatedAtUtc: nowUtcIso,
   };
 
-  const mergedGhosts = Array.from(new Set([...progress.pendingGhostItemIds, ...carryOverGhostItemIds]));
+  // Ghosts answered right this time are done; words missed this time wait for the next stage.
+  const reviewed = new Set(reviewedGhostItemIds);
+  const mergedGhosts = Array.from(
+    new Set([...progress.pendingGhostItemIds.filter((id) => !reviewed.has(id)), ...carryOverGhostItemIds]),
+  );
 
   return {
     ...progress,

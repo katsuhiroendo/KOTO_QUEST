@@ -41,6 +41,8 @@ export class StageSession {
   private readonly processedAttemptIds = new Set<string>();
   private readonly practicedItemIds = new Set<string>();
   private reviewQueue: GhostQueueEntry[] = [];
+  /** Words missed in earlier stages: asked once here as Memory Ghosts (never a second time in a stage). */
+  private readonly pendingGhostIds: ReadonlySet<string>;
   private ghostsInjectedCount = 0;
 
   private hp: number = INITIAL_HP;
@@ -67,6 +69,7 @@ export class StageSession {
     closeDistractors?: number;
   }) {
     this.closeDistractors = params.closeDistractors ?? 3;
+    this.pendingGhostIds = new Set(params.progress.pendingGhostItemIds);
     this.stage = params.stage;
     this.itemMap = params.itemMap;
     this.playMode = params.checkpoint?.playMode ?? params.playMode;
@@ -168,6 +171,10 @@ export class StageSession {
     ).length;
   }
 
+  public isPendingGhost(itemId: string): boolean {
+    return this.pendingGhostIds.has(itemId);
+  }
+
   public getEncounterAssignedItemId(encounterIndex: number): string {
     return this.encounterItemQueue[encounterIndex] ?? this.stage.newItemIds[0] ?? 'hiragana-a';
   }
@@ -180,25 +187,11 @@ export class StageSession {
       return this.activeQuestion;
     }
 
-    let itemId = this.getEncounterAssignedItemId(encounterIndex);
-    let isGhost = false;
-
-    // Memory Ghost injection: eligible on normal enemy encounters after new items are covered
-    const newItemCount = this.stage.newItemIds.length;
-    const reviewCoverageSlots = this.stage.stageNumber === 10 ? 9
-      : this.stage.stageNumber === 100 ? 6 : newItemCount;
-    const isSurplusSlot =
-      encounterIndex >= reviewCoverageSlots && encounter.kind === 'enemy' && !encounter.bossRound;
-    if (isSurplusSlot && this.ghostsInjectedCount < MAX_GHOSTS_PER_STAGE) {
-      const ghostIdx = this.reviewQueue.findIndex((g) => encounterIndex >= g.earliestSlotIndex);
-      if (ghostIdx !== -1) {
-        const ghostEntry = this.reviewQueue[ghostIdx]!;
-        this.reviewQueue.splice(ghostIdx, 1);
-        itemId = ghostEntry.itemId;
-        isGhost = true;
-        this.ghostsInjectedCount += 1;
-      }
-    }
+    // Each word is asked once per stage. A word missed in an earlier stage is already placed in the
+    // queue (it has priority there) and is shown as a Memory Ghost; a word missed in this stage is
+    // carried over to the next stage instead of being asked again here.
+    const itemId = this.getEncounterAssignedItemId(encounterIndex);
+    const isGhost = this.isPendingGhost(itemId) && !encounter.bossRound;
 
     let promptKeyOverride: string | undefined;
     if (encounter.kind === 'gate') {
@@ -418,6 +411,9 @@ export class StageSession {
       totalScrolls: this.getTotalScrolls(),
       practicedItemIds: Array.from(this.practicedItemIds),
       carryOverGhostItemIds: this.reviewQueue.map((g) => g.itemId),
+      reviewedGhostItemIds: [...this.practicedItemIds].filter(
+        (id) => this.pendingGhostIds.has(id) && !this.reviewQueue.some((g) => g.itemId === id),
+      ),
     };
   }
 
