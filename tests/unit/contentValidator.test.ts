@@ -289,11 +289,15 @@ describe('Weekday kanji readings', () => {
 });
 
 describe('Context words with okurigana', () => {
-  it('asks 上がる and 下がる as whole words, not the bare kanji reading あ / さ', () => {
+  it('asks 上がる・下がる・大きい・小さい・楽しい as whole words, not the bare kanji readings', () => {
     const base = loadPublicJson<ContentPack>('content/hiragana-stage1.json').items;
     const items = buildExpansion(base).items.filter((item) => item.context);
     expect(items.find((item) => item.surface === '上がる')).toMatchObject({ kana: 'あがる', romaji: 'agaru' });
     expect(items.find((item) => item.surface === '下がる')).toMatchObject({ kana: 'さがる', romaji: 'sagaru' });
-    expect(items.filter((item) => item.kana === 'あ' || item.kana === 'さ')).toEqual([]);
+    expect(items.find((item) => item.surface === '大きい')).toMatchObject({ kana: 'おおきい', romaji: 'ooki-i' });
+    expect(items.find((item) => item.surface === '小さい')).toMatchObject({ kana: 'ちいさい', romaji: 'chiisa-i' });
+    expect(items.find((item) => item.surface === '楽しい')).toMatchObject({ kana: 'たのしい', romaji: 'tanoshi-i' });
+    // No context item is answered with only the kanji part of a word that has okurigana.
+    expect(items.filter((item) => ['あ', 'さ', 'おお', 'ちい', 'たの'].includes(item.kana))).toEqual([]);
   });
 });
