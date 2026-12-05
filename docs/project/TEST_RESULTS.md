@@ -224,3 +224,8 @@
 - アクセント：しろ→シ↘ロ（白）、もも→モ↗モ（桃）、あめ→ア↘メ（雨）、くも→ク↘モ（雲）、たまご→タ↗マ↘ゴ。全一覧は `docs/content/VOICE_ACCENTS.md`（教師確認待ち）。
 - Vitest **68 合格**、lint・typecheck・build 合格。Playwright 17件中16件合格、stage1.spec がカメラ拡大率の時間判定（2.054、許容 ±0.05）で1回失敗し、単独で2回続けて再実行して合格（時間に依存する不安定な判定で、音声の変更とは無関係と判断）。`voice-homophones.spec` は 4-3 の各問で自分の音声ファイルが再生され、端末の音声合成が使われないことを確認。
 - 未確認：実際の音の聞こえ方は、人の耳ではまだ確認していない。未公開。
+
+## 本番更新（2026-12-05、コミット 6d733c9）
+- 所有者の承認後に koto-quest.pages.dev を更新（デプロイ https://09c84522.koto-quest.pages.dev ）。配信中の JS（index-ebvTcj3E.js）がこのビルドと一致。音声ファイル（例：しろ・もも・あめ）が audio/mpeg で配信されることを確認。
+- 本番に対して Playwright：`voice-homophones.spec.ts`（4-3 の各問で自分の音声ファイルを再生、端末の音声合成は不使用）と `items.spec.ts` が合格。
+- 未確認：人の耳での聞き取り確認、教師によるアクセント一覧（docs/content/VOICE_ACCENTS.md）の確認。
