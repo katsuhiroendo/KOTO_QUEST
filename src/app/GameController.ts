@@ -53,6 +53,7 @@ export interface DebugSnapshot {
   readonly combatCameraActive: boolean;
   readonly cameraZoom: number;
   readonly activeBgmTrack: BgmTrackId;
+  readonly recordedBgm: boolean;
   readonly solvedCount: number;
   readonly totalEncounters: number;
   readonly playerX: number;
@@ -253,6 +254,7 @@ export class GameController {
         combatCameraActive: this.activeStageScene?.isCombatCameraActive() ?? false,
         cameraZoom: this.activeStageScene?.getCameraZoom() ?? 2,
         activeBgmTrack: this.audio.getCurrentBgmTrack(),
+        recordedBgm: this.audio.isRecordedBgmPlaying(),
         solvedCount: this.session?.getSolvedCount() ?? 0,
         totalEncounters: this.session?.getTotalEncounters() ?? 0,
         playerX: this.activeStageScene?.getPlayerPosition().x ?? 0,

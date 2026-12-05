@@ -154,6 +154,11 @@ export class AudioManager {
     return true;
   }
 
+  /** True while a recorded MP3 is playing, false while the built-in synth stands in for it. */
+  public isRecordedBgmPlaying(): boolean {
+    return this.bgmBufferSource !== null;
+  }
+
   public getCurrentBgmTrack(): BgmTrackId {
     return this.bgmTrackId;
   }

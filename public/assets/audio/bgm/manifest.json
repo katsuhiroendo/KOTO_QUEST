@@ -1,6 +1,15 @@
 {
   "version": "1.0.0",
   "tracks": {
+    "home": "./assets/audio/bgm/home-title.mp3",
+    "clear": "./assets/audio/bgm/stage-clear.mp3",
+    "world-1": "./assets/audio/bgm/world01-meadow.mp3",
+    "world-2": "./assets/audio/bgm/world02-bamboo.mp3",
+    "world-3": "./assets/audio/bgm/world03-katakana.mp3",
+    "world-4": "./assets/audio/bgm/world04-harvest.mp3",
+    "world-5": "./assets/audio/bgm/world05-kanji.mp3",
+    "world-6": "./assets/audio/bgm/world06-scrolls.mp3",
+    "world-7": "./assets/audio/bgm/world07-kingdom.mp3",
     "boss-stage-1-5": "./assets/audio/bgm/boss-stage-1-5.mp3",
     "boss-1-sakura-bell": "./assets/audio/bgm/boss-1-sakura-bell.mp3",
     "boss-2-thunder-tanuki": "./assets/audio/bgm/boss-2-thunder-tanuki.mp3",

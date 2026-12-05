@@ -35,5 +35,6 @@
 | `public/assets/art/maps/world0{2..7}-map.webp` | ワールド2〜7専用冒険マップ6点 | プロジェクト独自プロンプトによるオリジナル生成＋WebP最適化 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-05 | 雷鳴の渓谷・折り紙の塔・実りの街道・石刻の山・文脈の水路・星巡りの城（文字・UIなし目視確認済み） |
 | `public/assets/art/backgrounds/world0{2..7}/valley-panorama.webp` | ワールド2〜7本編シームレス背景6点 | W2・W4は専用パノラマ生成＋水平シームレス結合、W3・W5・W6・W7は画像生成枠制限のため各ワールド専用マップから遠景ホライゾンを暫定加工 | 確認要（生成ツール規約準拠） | 可 | 不要 | 可（独自生成） | 2026-12-05 | W3・W5・W6・W7の専用横視点パノラマは生成枠リセット後に差し替え可能 |
 | `public/assets/audio/bgm/boss-*.mp3`（8曲計2.54MB） | 全8ボス戦専用BGM（1-5中ボス＋W1〜W7最終ボス） | プロジェクト所有者が Suno で独自プロンプト生成 → ffmpeg `-16 LUFS` 正規化・128kbps MP3変換・メタデータ/ジャケット除去済み | Suno 契約プラン規約（Pro/Premier商用権またはFree非商用）に準拠 | 可 | Suno規約確認要 | 収録済み | 2026-12-05 | `boss-stage-1-5`, `boss-1-sakura-bell`〜`boss-7-star-dragon`（`manifest.json` 登録済み） |
+| `public/assets/audio/bgm/{home-title,stage-clear,world01〜07}.mp3`（9曲計2.43MB） | ホーム・クリア・ワールド1〜7探索BGM | プロジェクト所有者が Suno で `docs/audio/SUNO_BGM_PROMPTS.md` のプロンプトから生成 → 前後の無音削除・`-16 LUFS` 正規化・128kbps MP3・メタデータ/ジャケット除去 | Suno 契約プラン規約に準拠（プラン未確認） | 可 | Suno規約確認要 | 収録済み | 2026-12-05 | `home`, `clear`, `world-1`〜`world-7`（`manifest.json` 登録済み） |
 
 ※ 本番公開前に、AI生成アセットの商用・再配布条件およびゲーム名「KOTO QUEST / ことクエスト」の商標・名称重複を所有者確認のうえ確定すること。

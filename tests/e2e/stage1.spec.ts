@@ -16,6 +16,7 @@ interface Snapshot {
   totalEncounters: number;
   playerX: number;
   activeBgmTrack: string;
+  recordedBgm: boolean;
   activeQuestion: {
     questionId: string;
     surface: string;
@@ -390,6 +391,7 @@ test.describe('KOTO QUEST Arcade-v2 Full Stage 1 E2E (KQ-ARCADE-002)', () => {
     // Clear screen by keyboard: "next stage" is selected, cursor keys move, Space decides
     await expect(page.locator('#btn-result-next')).toBeFocused();
     await expect.poll(async () => (await getSnap()).activeBgmTrack, { timeout: 4000 }).toBe('clear');
+    await expect.poll(async () => (await getSnap()).recordedBgm).toBe(true);
     const finalSnap = await getSnap();
     expect(finalSnap.state).toBe('RESULT');
     expect(finalSnap.solvedCount).toBe(10);

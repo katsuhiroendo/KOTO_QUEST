@@ -3,7 +3,7 @@
 最終更新: 2026-12-05
 対象: `src/audio/bgmTracks.ts` / `scripts/import-suno-bgm.mjs` / `public/assets/audio/bgm/`
 
-PART 1（ホーム・クリア）と PART 2（探索7曲）は未制作。PART 3（ボス8曲）は制作済みで、記録のため残している。
+全17曲を制作・組み込み済み（2026-12-05）。作り直すときの記録として残している。
 
 ---
 

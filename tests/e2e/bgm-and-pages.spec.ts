@@ -39,6 +39,15 @@ test.describe('Cloudflare Pages Static Health & BGM Manifest', () => {
       readonly tracks?: Readonly<Record<string, string>>;
     };
     const expectedBossTracks = [
+      'home',
+      'clear',
+      'world-1',
+      'world-2',
+      'world-3',
+      'world-4',
+      'world-5',
+      'world-6',
+      'world-7',
       'boss-stage-1-5',
       'boss-1-sakura-bell',
       'boss-2-thunder-tanuki',

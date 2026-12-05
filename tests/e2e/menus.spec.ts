@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { launchFromJls } from '../jlsTicket';
 
-interface Snapshot { state: string; stageId: string | null; activeBgmTrack: string; playerX: number }
+interface Snapshot { state: string; stageId: string | null; activeBgmTrack: string; recordedBgm: boolean; playerX: number }
 const snap = (page: Page): Promise<Snapshot> =>
   page.evaluate(() =>
     (window as unknown as { __KOTO_DEBUG__: { getSnapshot: () => Snapshot } }).__KOTO_DEBUG__.getSnapshot(),
@@ -22,6 +22,8 @@ test.describe('TOP 3 popup, volume menu and menu music', () => {
     expect((await snap(page)).activeBgmTrack).toBe('home');
 
     await page.click('#btn-home-start');
+    // The first click lets the browser play sound: the Suno home track starts.
+    await expect.poll(async () => snap(page)).toMatchObject({ activeBgmTrack: 'home', recordedBgm: true });
     const rows = page.locator('#ranking-rows li');
     await expect(rows).toHaveCount(3);
     await expect(rows.nth(0)).toContainText('<b>さくら</b>');
@@ -43,6 +45,8 @@ test.describe('TOP 3 popup, volume menu and menu music', () => {
     await page.keyboard.press('Space');
     await expect.poll(async () => (await snap(page)).stageId).toBe('stage-1-1');
     expect((await snap(page)).activeBgmTrack).toBe('world-1');
+    // The Suno track, not the built-in synth, is what plays.
+    await expect.poll(async () => (await snap(page)).recordedBgm).toBe(true);
   });
 
   test('the game still starts when JLS cannot be reached', async ({ page }) => {
