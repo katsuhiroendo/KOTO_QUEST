@@ -518,6 +518,13 @@ export class GameController {
       }
     });
 
+    // Ensure Web Audio unlocks on first user gesture (e.g. direct ?boss=N preview URLs)
+    const unlockOnce = (): void => {
+      this.audio.unlock();
+    };
+    window.addEventListener('pointerdown', unlockOnce, { passive: true });
+    window.addEventListener('keydown', unlockOnce, { passive: true });
+
     // Auto-pause on tab hidden (docs/spec/game-design.md)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && (this.state === 'PLAYING' || this.state === 'ENCOUNTER')) {

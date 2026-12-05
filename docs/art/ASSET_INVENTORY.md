@@ -61,4 +61,5 @@
 | ART-BOS-01 | ワールド1ボス「桜の守護龍」（512×512 アトラス） | 未制作 | Phase 3 |
 | ART-W3/5/6/7-BG | ワールド3・5・6・7 ステージ内専用横視点パノラマ（暫定版からの高度化） | 暫定版実装済み | Phase 6（画像生成枠回復後） |
 | AUD-VOX-01 | 監修済みネイティブ日本語発音音源（46文字 `.ogg`/`.mp3`） | 未制作 | Phase 2〜4 |
-| AUD-BGM-01 | Suno等によるオリジナルワールド別BGM・ボスBGM | 未制作 | Phase 3〜4 |
+| AUD-BGM-BOSS | 全8ボス戦専用 Suno BGM（`boss-stage-1-5.mp3` ＋ `boss-1-sakura-bell.mp3`〜`boss-7-star-dragon.mp3`、計 2.54 MB） | 実装済み（`-16 LUFS` 正規化・メタデータ除去・`manifest.json` 登録済み） | 完了 |
+| AUD-BGM-WORLD | ワールド1〜7 通常探索用 Suno BGM（`world01-meadow.mp3`〜`world07-kingdom.mp3`） | 未配置（現状はワールド別Web Audio和風シンセで動作） | Phase 3〜4（任意追加可） |

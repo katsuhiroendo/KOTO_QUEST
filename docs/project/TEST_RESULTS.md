@@ -70,3 +70,10 @@
 - `npm run package:pages` 合格：ESLint 0 errors / `tsc --noEmit` 0 errors / Vitest **5ファイル・18テスト全通過** / Vite本番ビルド 245ms / `release/koto-quest-cloudflare-pages.zip`（**4.66 MB**、全83ファイル / 上限20,000、最大ファイル `assets/phaser-*.js` 1.30 MB / 上限25 MB）。
 - Playwright E2E（`tests/e2e/bgm-and-pages.spec.ts`）合格（1/1 passed, 4.9s）：全7ワールドマップ＆全7背景パノラマの HTTP 200 配信、`#world-picker` によるワールド1〜7切替時の `.overworld-img[src]` 動的変更、および 404・Console・Page エラー **0件** を確認。
 - 画面目視QA：`test-results/visual-review/arcade-v2/world04-map-ui.png`（実りの街道）および `world07-map-ui.png`（星巡りの城）を確認し、縦書き巻物タイトル・ノード・破線ルート・背景色調の視認性に問題ないことを確認。
+
+## Suno 全8ボス専用BGM組み込み（2026-12-05）
+
+- ユーザー作成の Suno ボスBGM 8曲（`boss-stage-1-5.mp3`, `boss-1-sakura-bell.mp3` 〜 `boss-7-star-dragon.mp3`）を `scripts/import-suno-bgm.mjs --normalize` で `-16 LUFS` / 44.1 kHz / 128 kbps Stereo へ正規化（埋め込みカバー画像・ID3個人情報メタデータを除去し計 **2.54 MB** へ軽量化）し、`public/assets/audio/bgm/` と `manifest.json` へ登録。
+- `GameController.ts` へ初回ユーザー操作時のグローバル `AudioContext` 解除を追加し、`?boss=1..7` 直開き時でも初操作で即再生されるよう改善。
+- `npm run package:pages` 合格：ESLint 0 errors / `tsc --noEmit` 0 errors / Vitest **5ファイル・18テスト全通過** / Vite本番ビルド 240ms / `release/koto-quest-cloudflare-pages.zip`（**7.13 MB**、全91ファイル / 上限20,000、最大ファイル `assets/phaser-*.js` 1.30 MB / 上限25 MB）。
+- Playwright E2E（`tests/e2e/bgm-and-pages.spec.ts`）合格（1/1 passed, 4.9s）：全8ボスMP3の `manifest.json` 登録・HTTP 200・100KB超の実データ配信および 404/Console/Page エラー 0件を確認。
