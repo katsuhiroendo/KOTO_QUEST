@@ -786,8 +786,14 @@ export class GameController {
     getEl('world-current-subtitle').textContent = this.i18n.t(world.subtitleKey);
     getEl('world-map-scroll').textContent = this.i18n.t(world.nameKey);
     const map = getEl('overworld-canvas');
-    map.style.setProperty('--world-map-tint', world.tint
-      ? '#' + world.tint.toString(16).padStart(6, '0') : 'transparent');
+    const worldNumMatch = /^world-(\d+)$/.exec(world.id);
+    const worldNum = Math.max(1, Math.min(7, worldNumMatch ? Number(worldNumMatch[1]) : 1));
+    const mapImg = map.querySelector<HTMLImageElement>('.overworld-img');
+    if (mapImg) {
+      mapImg.src = `./assets/art/maps/world0${worldNum}-map.webp`;
+      mapImg.alt = this.i18n.t(world.nameKey);
+    }
+    map.style.setProperty('--world-map-tint', 'transparent');
     this.mapNodesContainer.innerHTML = '';
 
     // Draw winding dashed golden adventure path connecting nodes 1-1 -> 1-10

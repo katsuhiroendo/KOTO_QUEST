@@ -63,3 +63,10 @@
 - 出力パッケージ検証：`release/koto-quest-cloudflare-pages.zip`（2.23 MB、全71ファイル / 上限20,000、最大ファイル `assets/phaser-*.js` 1.30 MB / 上限25 MB）。ZIP直下に `index.html`, `_headers`, `favicon.svg`, `assets/`, `content/`, `i18n/` を確認。
 - Playwright E2E（`tests/e2e/bgm-and-pages.spec.ts`）合格（1/1 passed, 3.2s）：`favicon.svg`・`_headers`（CSP）・`assets/audio/bgm/manifest.json` の HTTP 200 配信、およびホーム→マップ→第1面遷移で 404・Console・Page エラー **0件** を確認。
 - 本番公開は Suno BGM 組み込みおよび所有者承認まで保留中。
+
+## 全7ワールド専用マップ・ステージ背景画像整備（2026-12-05）
+
+- ワールド2〜7の専用オーバーワールドマップ6種（`public/assets/art/maps/world02-map.webp` 〜 `world07-map.webp`）およびステージ内シームレス背景パノラマ6種（`public/assets/art/backgrounds/world02/valley-panorama.webp` 〜 `world07/valley-panorama.webp`、うちワールド2・4は専用横視点手描き、ワールド3・5・6・7は画像生成枠上限到達のため専用マップ由来遠景ぼかし＋霧調合の暫定シームレス版）を追加し、`GameController.ts` と `StageScene.ts` の動的切替を実装。
+- `npm run package:pages` 合格：ESLint 0 errors / `tsc --noEmit` 0 errors / Vitest **5ファイル・18テスト全通過** / Vite本番ビルド 245ms / `release/koto-quest-cloudflare-pages.zip`（**4.66 MB**、全83ファイル / 上限20,000、最大ファイル `assets/phaser-*.js` 1.30 MB / 上限25 MB）。
+- Playwright E2E（`tests/e2e/bgm-and-pages.spec.ts`）合格（1/1 passed, 4.9s）：全7ワールドマップ＆全7背景パノラマの HTTP 200 配信、`#world-picker` によるワールド1〜7切替時の `.overworld-img[src]` 動的変更、および 404・Console・Page エラー **0件** を確認。
+- 画面目視QA：`test-results/visual-review/arcade-v2/world04-map-ui.png`（実りの街道）および `world07-map-ui.png`（星巡りの城）を確認し、縦書き巻物タイトル・ノード・破線ルート・背景色調の視認性に問題ないことを確認。

@@ -35,11 +35,33 @@ test.describe('Cloudflare Pages Static Health & BGM Manifest', () => {
     const bgmManifestRes = await request.get('/assets/audio/bgm/manifest.json');
     expect(bgmManifestRes.status()).toBe(200);
 
-    // Boot Home -> World Map -> Stage 1-1 and verify world-1 track & zero 404s
+    // Verify all 7 worlds' maps and gameplay panoramas are present in dist (HTTP 200)
+    for (let w = 1; w <= 7; w += 1) {
+      const mapRes = await request.get(`/assets/art/maps/world0${w}-map.webp`);
+      expect(mapRes.status()).toBe(200);
+      const bgRes = await request.get(`/assets/art/backgrounds/world0${w}/valley-panorama.webp`);
+      expect(bgRes.status()).toBe(200);
+    }
+
+    // Boot Home -> World Map -> switch across all 7 worlds verifying unique map src loads cleanly
     await page.goto('/');
     await expect(page.locator('#view-home')).toBeVisible();
     await page.click('#btn-home-stages');
     await expect(page.locator('#view-world-select')).toBeVisible();
+
+    for (let w = 2; w <= 7; w += 1) {
+      await page.selectOption('#world-picker', `world-${w}`);
+      const imgSrc = await page.locator('.overworld-img').getAttribute('src');
+      expect(imgSrc).toBe(`./assets/art/maps/world0${w}-map.webp`);
+      if (w === 4 || w === 7) {
+        await page.waitForTimeout(220);
+        await page.screenshot({
+          path: `test-results/visual-review/arcade-v2/world0${w}-map-ui.png`,
+          fullPage: false,
+        });
+      }
+    }
+    await page.selectOption('#world-picker', 'world-1');
     await page.click('#btn-map-enter-stage');
     await expect(page.locator('#phaser-container canvas')).toBeVisible();
     await page.waitForTimeout(450);

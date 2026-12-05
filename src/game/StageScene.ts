@@ -168,10 +168,17 @@ export class StageScene extends Phaser.Scene {
     this.targetRingInner = null;
   }
 
+  private getWorldNumber(): number {
+    const match = /^stage-(\d+)-/.exec(this.initData.stage.id);
+    return Math.max(1, Math.min(7, match ? Number(match[1]) : 1));
+  }
+
   public preload(): void {
+    const worldNum = this.getWorldNumber();
+    const valleyKey = `art-world0${worldNum}-valley`;
     const assets: [string, string][] = [
       ['art-world01-sky', './assets/art/backgrounds/world01/sky.webp'],
-      ['art-world01-valley', './assets/art/backgrounds/world01/valley-panorama.webp'],
+      [valleyKey, `./assets/art/backgrounds/world0${worldNum}/valley-panorama.webp`],
       ['art-prop-sakura', './assets/art/props/sakura-tree.webp'],
       ['art-prop-cottage', './assets/art/props/shrine-cottage.webp'],
       ['art-prop-lantern', './assets/art/props/stone-lantern.webp'],
@@ -223,20 +230,21 @@ export class StageScene extends Phaser.Scene {
       .setDepth(-40)
       .setTint(stage.paletteTint ?? 0xffffff);
 
-    // Layer 1: Bespoke Hand-Painted Seamless Japanese Mountain Valley, Pagoda & Weeping Sakura Panorama
-    if (this.textures.exists('art-world01-valley')) {
+    // Layer 1: Bespoke Hand-Painted Seamless Per-World Japanese Fantasy Panorama (Worlds 1-7)
+    const worldNum = this.getWorldNumber();
+    const valleyKey = `art-world0${worldNum}-valley`;
+    if (this.textures.exists(valleyKey)) {
       this.valleyParallaxLayer = this.add
         .tileSprite(
           SCREEN_OFFSET_X + LOGICAL_WIDTH / 2,
           SCREEN_OFFSET_Y + LOGICAL_HEIGHT / 2,
           LOGICAL_WIDTH,
           LOGICAL_HEIGHT,
-          'art-world01-valley',
+          valleyKey,
         )
         .setTileScale(0.75, 0.75)
         .setScrollFactor(0)
-        .setDepth(-34)
-        .setTint(stage.paletteTint ?? 0xffffff);
+        .setDepth(-34);
       this.giantTreesLayer = null;
       this.midHillsLayer = null;
     } else {
