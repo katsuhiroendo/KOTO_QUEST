@@ -27,9 +27,11 @@ export function buildEncounterItemQueue(
   const poolSet = new Set<string>(newItems);
 
   // Include learned/pending ghost items that belong to <= current stage
-  for (const [id, item] of itemMap.entries()) {
-    if (item.stage <= stage.stageNumber) {
-      poolSet.add(id);
+  if (stage.questionPoolIds) {
+    for (const id of stage.questionPoolIds) poolSet.add(id);
+  } else {
+    for (const [id, item] of itemMap.entries()) {
+      if (item.stage <= stage.stageNumber) poolSet.add(id);
     }
   }
   const candidatePool = Array.from(poolSet);
@@ -84,6 +86,19 @@ export function buildEncounterItemQueue(
     }
   }
 
+  if (stage.stageNumber === 100) {
+    const boundaries = [10, 20, 35, 50, 70, 90];
+    let lower = 0;
+    for (const upper of boundaries) {
+      const review = prioritizedPool.find((id) => {
+        const lesson = itemMap.get(id)!.stage;
+        return lesson > lower && lesson <= upper;
+      });
+      if (review) queue.push(review);
+      lower = upper;
+    }
+  }
+
   let cursor = 0;
   while (queue.length < slotCount) {
     const last = queue[queue.length - 1];
@@ -98,6 +113,9 @@ export function buildEncounterItemQueue(
       }
     }
 
+    if (stage.stageNumber === 100 && picked && queue.includes(picked)) {
+      picked = prioritizedPool.find((id) => !queue.includes(id)) ?? picked;
+    }
     queue.push(picked ?? prioritizedPool[0]!);
   }
 
@@ -191,6 +209,7 @@ export function createQuestion(params: {
     encounterId,
     itemId: item.id,
     surface: item.surface,
+    ...(item.context ? { context: item.context } : {}),
     romaji: item.romaji,
     promptKey: promptKeyOverride ?? (isGhost ? 'prompt.ghost' : item.promptKey),
     meaningKey: item.meaningKey,

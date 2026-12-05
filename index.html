@@ -72,7 +72,7 @@
             <div class="home-emblem">
               <div class="home-arcade-topline">
                 <span class="home-crest-seal" aria-hidden="true">言</span>
-                <span class="home-world-tag">JAPANESE ARCADE FANTASY · WORLD 1</span>
+                <span class="home-world-tag">JAPANESE ARCADE FANTASY</span>
               </div>
               <h1 class="home-title">
                 <span class="home-title__en">KOTO QUEST</span>
@@ -133,10 +133,12 @@
                   もどる
                 </button>
                 <div class="world-map-title-plate">
-                  <h1 class="world-map-title" data-i18n="world.1.name">ワールド1：ひらがなの草原</h1>
-                  <span class="world-map-sub" data-i18n="world.1.subtitle">基本ひらがな46文字の旅</span>
+                  <h1 class="world-map-title" id="world-current-title">ワールド1：ひらがなの草原</h1>
+                  <span class="world-map-sub" id="world-current-subtitle">基本ひらがな46文字の旅</span>
                 </div>
               </div>
+
+              <select id="world-picker" class="select-input" aria-label="World" data-i18n-label="world.select"></select>
 
               <fieldset class="mode-pills" aria-label="Play Mode">
                 <legend class="visually-hidden" data-i18n="mode.label">あそび方モード</legend>
@@ -158,10 +160,10 @@
             <div class="overworld-canvas" id="overworld-canvas">
               <img
                 src="./assets/art/maps/world01-map.webp"
-                alt="Hiragana Meadow Adventure Map"
+                alt=""
                 class="overworld-img"
               />
-              <div class="map-vertical-scroll" aria-hidden="true" lang="ja">
+              <div class="map-vertical-scroll" id="world-map-scroll" aria-hidden="true">
                 ひらがなの草原
               </div>
               <svg class="overworld-paths" id="overworld-paths" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -335,6 +337,7 @@
               <div class="combat-deck-topbar">
                 <div class="combat-feedback" id="combat-feedback" role="status" aria-live="polite" hidden></div>
                 <div class="combat-deck-meta">
+                  <p class="combat-context" id="combat-context" lang="ja" hidden></p>
                   <p class="combat-key-hint" data-i18n="combat.keyHint">
                     ← → / A D で選択　·　Space / Enter で技発動　·　R で発音　·　H でヒント
                   </p>

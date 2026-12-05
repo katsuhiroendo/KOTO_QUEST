@@ -18,6 +18,7 @@ export interface LearningItem {
   readonly tags: readonly string[];
   readonly stage: number;
   readonly readingType: string | null;
+  readonly context?: string;
 }
 
 export interface WordEntry {
@@ -100,6 +101,13 @@ export interface StageConfig {
   readonly charactersPreview: readonly string[];
   readonly newItemIds: readonly string[];
   readonly isBossStage: boolean;
+  readonly questionPoolIds?: readonly string[];
+  readonly paletteTint?: number;
+  readonly boss?: {
+    readonly art: string;
+    readonly windupMs: number;
+    readonly waveSpeed: number;
+  };
   readonly playable: boolean;
   readonly mapPos?: Point2D;
   readonly worldWidth?: number;
@@ -119,6 +127,7 @@ export interface WorldConfig {
   readonly nameKey: string;
   readonly subtitleKey: string;
   readonly theme: string;
+  readonly tint?: number;
   readonly stages: readonly StageConfig[];
 }
 

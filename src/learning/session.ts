@@ -96,6 +96,13 @@ export class StageSession {
     }
   }
 
+  public takeBossHit(): boolean {
+    if (this.playMode === 'practice' || this.hp === 0) return false;
+    this.hp -= 1;
+    this.combo = 0;
+    return true;
+  }
+
   public getHp(): number {
     return this.hp;
   }
@@ -175,7 +182,8 @@ export class StageSession {
 
     // Memory Ghost injection: eligible on normal enemy encounters after new items are covered
     const newItemCount = this.stage.newItemIds.length;
-    const reviewCoverageSlots = this.stage.stageNumber === 10 ? 9 : newItemCount;
+    const reviewCoverageSlots = this.stage.stageNumber === 10 ? 9
+      : this.stage.stageNumber === 100 ? 6 : newItemCount;
     const isSurplusSlot =
       encounterIndex >= reviewCoverageSlots && encounter.kind === 'enemy' && !encounter.bossRound;
     if (isSurplusSlot && this.ghostsInjectedCount < MAX_GHOSTS_PER_STAGE) {

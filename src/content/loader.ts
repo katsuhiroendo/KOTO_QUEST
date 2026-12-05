@@ -1,3 +1,4 @@
+import { buildExpansion } from './expansion';
 import type { ContentPack, LearningItem, StagePack } from './types';
 import { validateContentPack, validateStagePack } from './validator';
 
@@ -16,11 +17,14 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 export async function loadGameContent(): Promise<LoadedGameContent> {
-  const [contentPack, stagePack] = await Promise.all([
+  const [baseContent, baseStages] = await Promise.all([
     fetchJson<ContentPack>('./content/hiragana-stage1.json'),
     fetchJson<StagePack>('./content/stages-world1.json'),
   ]);
 
+  const expansion = buildExpansion(baseContent.items);
+  const contentPack = { ...baseContent, items: [...baseContent.items, ...expansion.items] };
+  const stagePack = { ...baseStages, worlds: [...baseStages.worlds, ...expansion.worlds] };
   const itemMap = validateContentPack(contentPack);
   validateStagePack(stagePack, itemMap);
 

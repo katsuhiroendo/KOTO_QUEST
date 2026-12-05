@@ -133,6 +133,13 @@ export function validateStagePack(
         }
       }
 
+      for (const itemId of stage.questionPoolIds ?? []) {
+        const item = itemMap.get(itemId);
+        if (!item || item.stage > stage.stageNumber) {
+          issues.push(`Stage ${stage.id} has an unavailable review item: ${itemId}`);
+        }
+      }
+
       if (stage.playable) {
         if (!stage.spawn || !stage.goal || !stage.encounters || stage.encounters.length === 0) {
           issues.push(`Playable stage ${stage.id} is missing spawn, goal, or encounters`);

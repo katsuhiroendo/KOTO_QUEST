@@ -28,6 +28,9 @@ export interface VirtualInputState {
 }
 
 export interface StageSceneCallbacks {
+  onBossWarning: (art: string, windupMs: number) => void;
+  onBossWave: () => void;
+  onBossImpact: (hit: boolean) => boolean;
   onEncounterTriggered: (encounter: EncounterPlacement, index: number) => void;
   onCollectiblePicked: (collectibleId: string, kind: 'coin' | 'scroll') => void;
   onCheckpointActivated: (x: number, y: number) => void;
@@ -115,6 +118,14 @@ export class StageScene extends Phaser.Scene {
   private virtualInput: VirtualInputState = { left: false, right: false, jump: false };
   private prevVirtualJump = false;
 
+  private bossAttack: {
+    readonly visual: ActiveEncounterVisual;
+    readonly graphics: Phaser.GameObjects.Graphics;
+    elapsed: number;
+    waveX: number;
+    jumpPromptShown: boolean;
+  } | null = null;
+
   private encounterVisuals = new Map<string, ActiveEncounterVisual>();
   private collectibles = new Map<string, ActiveCollectible>();
   private bouncePads: ActiveBouncePad[] = [];
@@ -146,6 +157,7 @@ export class StageScene extends Phaser.Scene {
     this.movementFrozen = false;
     this.goalTriggered = false;
     this.wasOnFloor = true;
+    this.bossAttack = null;
     this.encounterVisuals.clear();
     this.collectibles.clear();
     this.bouncePads = [];
@@ -170,6 +182,8 @@ export class StageScene extends Phaser.Scene {
       ['art-enemy-lantern', './assets/art/characters/enemies/lantern-spirit.png'],
       ['art-enemy-ghost', './assets/art/characters/enemies/memory-ghost.png'],
     ];
+    const boss = this.initData.stage.boss;
+    if (boss) assets.push(['art-stage-boss', `./assets/art/bosses/${boss.art}.webp`]);
     for (const [key, path] of assets) {
       if (!this.textures.exists(key)) {
         this.load.image(key, path);
@@ -197,7 +211,8 @@ export class StageScene extends Phaser.Scene {
       .image(SCREEN_OFFSET_X + LOGICAL_WIDTH / 2, SCREEN_OFFSET_Y + LOGICAL_HEIGHT / 2, skyKey)
       .setDisplaySize(LOGICAL_WIDTH, LOGICAL_HEIGHT)
       .setScrollFactor(0)
-      .setDepth(-40);
+      .setDepth(-40)
+      .setTint(stage.paletteTint ?? 0xffffff);
 
     // Layer 1: Bespoke Hand-Painted Seamless Japanese Mountain Valley, Pagoda & Weeping Sakura Panorama
     if (this.textures.exists('art-world01-valley')) {
@@ -211,7 +226,8 @@ export class StageScene extends Phaser.Scene {
         )
         .setTileScale(0.75, 0.75)
         .setScrollFactor(0)
-        .setDepth(-34);
+        .setDepth(-34)
+        .setTint(stage.paletteTint ?? 0xffffff);
       this.giantTreesLayer = null;
       this.midHillsLayer = null;
     } else {
@@ -439,7 +455,12 @@ export class StageScene extends Phaser.Scene {
       let textureKey: string;
       let spriteScale = 0.5;
       let yPos = enc.y;
-      if (enc.kind === 'gate') {
+      const customBoss = Boolean(enc.bossRound && this.textures.exists('art-stage-boss'));
+      if (customBoss) {
+        textureKey = 'art-stage-boss';
+        spriteScale = 0.63;
+        yPos = 455;
+      } else if (enc.kind === 'gate') {
         if (enc.gimmickType === 'bridge') {
           textureKey = 'prop-bridge-pillar';
           yPos = 420;
@@ -478,8 +499,12 @@ export class StageScene extends Phaser.Scene {
         sprite.setAlpha(0.92);
       }
       if (enc.bossRound) {
-        sprite.setScale(spriteScale * 1.55);
-        sprite.setTint(enc.spriteType === 'ink' ? 0xb3a7ff : 0xffb4d6);
+        if (customBoss) {
+          sprite.setOrigin(0.53, 1);
+        } else {
+          sprite.setScale(spriteScale * 1.55);
+          sprite.setTint(enc.spriteType === 'ink' ? 0xb3a7ff : 0xffb4d6);
+        }
         sprite.setVisible(enc.id === activeBossId);
       }
       if (solved && enc.kind === 'enemy') {
@@ -507,7 +532,7 @@ export class StageScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(16);
 
-      if (solved || (enc.bossRound && enc.id !== activeBossId)) {
+      if (solved || (enc.bossRound && (customBoss || enc.id !== activeBossId))) {
         badgeBg.setVisible(false);
         badgeText.setVisible(false);
       }
@@ -849,8 +874,9 @@ export class StageScene extends Phaser.Scene {
       other.sprite.setDepth(6);
       if (!other.solved && other.sprite.visible) {
         other.sprite.setAlpha(other.isGhost ? 0.92 : 1);
-        other.badgeBg.setVisible(true).setAlpha(1);
-        other.badgeText.setVisible(true).setAlpha(1);
+        const showBadge = !other.def.bossRound || !this.initData.stage.boss;
+        other.badgeBg.setVisible(showBadge).setAlpha(1);
+        other.badgeText.setVisible(showBadge).setAlpha(1);
       }
     }
 
@@ -1254,8 +1280,10 @@ export class StageScene extends Phaser.Scene {
                     (candidate) => candidate.def.bossRound === bossRound + 1,
                   );
                   next?.sprite.setVisible(true).setAlpha(1);
-                  next?.badgeBg.setVisible(true).setAlpha(1);
-                  next?.badgeText.setVisible(true).setAlpha(1);
+                  if (!this.initData.stage.boss) {
+                    next?.badgeBg.setVisible(true).setAlpha(1);
+                    next?.badgeText.setVisible(true).setAlpha(1);
+                  }
                 }
                 this.resetPlayerPose();
                 params.onComplete();
@@ -1345,6 +1373,44 @@ export class StageScene extends Phaser.Scene {
     this.time.delayedCall(640, () => emitter.destroy());
   }
 
+  private updateBossAttack(delta: number, body: Phaser.Physics.Arcade.Body): boolean {
+    const attack = this.bossAttack;
+    const boss = this.initData.stage.boss;
+    if (!attack || !boss) return false;
+
+    attack.elapsed += delta;
+    const ground = 460;
+    const { graphics, visual } = attack;
+    graphics.clear();
+    if (!attack.jumpPromptShown && attack.elapsed >= boss.windupMs - 180) {
+      attack.jumpPromptShown = true;
+      this.initData.callbacks.onBossWave();
+    }
+    if (attack.elapsed < boss.windupMs) {
+      const width = 420 * (attack.elapsed / boss.windupMs);
+      graphics.fillStyle(0xffd36a, 0.28).fillRect(visual.def.x - 420, ground - 7, 420, 7);
+      graphics.fillStyle(0xffd36a, 0.9).fillRect(visual.def.x - width, ground - 7, width, 7);
+      return true;
+    }
+
+    const previousX = attack.waveX;
+    attack.waveX = visual.def.x - boss.waveSpeed * (attack.elapsed - boss.windupMs) / 1000;
+    graphics.fillStyle(0xf59e0b, 0.72).fillEllipse(attack.waveX, ground - 12, 66, 26);
+    graphics.lineStyle(3, 0xfff0ae, 1).strokeEllipse(attack.waveX, ground - 12, 62, 23);
+
+    const crossedPlayer = attack.waveX <= body.right && previousX >= body.left;
+    if (crossedPlayer || attack.waveX <= visual.def.x - 440) {
+      const hit = crossedPlayer && body.bottom > ground - 30;
+      graphics.destroy();
+      this.bossAttack = null;
+      this.setMovementFrozen(true);
+      if (this.initData.callbacks.onBossImpact(hit)) {
+        this.initData.callbacks.onEncounterTriggered(visual.def, visual.index);
+      }
+    }
+    return true;
+  }
+
   public update(time: number, delta: number): void {
     // Multi-layer Parallax + Foreground 2.5D depth (1.28x!)
     const camX = this.cameras.main.worldView.x;
@@ -1387,7 +1453,7 @@ export class StageScene extends Phaser.Scene {
     // Alive world animations (monster patrol + ghost pulse + collectibles)
     if (!this.reducedMotion) {
       for (const visual of this.encounterVisuals.values()) {
-        if (!visual.solved && visual.def.kind === 'enemy') {
+        if (!visual.solved && visual.def.kind === 'enemy' && !visual.def.bossRound) {
           if (!this.movementFrozen) {
             const offsetX = Math.sin(time * 0.0018 + visual.index * 1.7) * 14;
             const offsetY = Math.sin(time * 0.0048 + visual.index) * 4;
@@ -1459,7 +1525,9 @@ export class StageScene extends Phaser.Scene {
       this.jumpBufferMs = Math.max(0, this.jumpBufferMs - delta);
     }
 
-    if (moveLeft && !moveRight) {
+    if (this.bossAttack) {
+      body.setVelocityX(0);
+    } else if (moveLeft && !moveRight) {
       body.setVelocityX(-PLAYER_SPEED);
       this.player.setFlipX(true);
     } else if (moveRight && !moveLeft) {
@@ -1566,14 +1634,28 @@ export class StageScene extends Phaser.Scene {
       }
     }
 
+    if (this.updateBossAttack(delta, body)) return;
+
     // Encounter trigger check (grounded only)
     if (onFloor) {
       for (const visual of this.encounterVisuals.values()) {
         if (visual.solved || !visual.sprite.visible) continue;
         const dx = Math.abs(this.player.x - visual.def.x);
-        if (dx <= ENCOUNTER_TRIGGER_DIST && this.player.x <= visual.def.x + 36) {
-          this.setMovementFrozen(true);
-          this.initData.callbacks.onEncounterTriggered(visual.def, visual.index);
+        const boss = this.initData.stage.boss;
+        const continuingBoss = boss && (visual.def.bossRound ?? 0) > 1;
+        const range = continuingBoss ? ENCOUNTER_TRIGGER_DIST + 50 : ENCOUNTER_TRIGGER_DIST;
+        if (dx <= range && this.player.x <= visual.def.x + 36) {
+          if (boss && visual.def.bossRound) {
+            this.bossAttack = {
+              visual, elapsed: 0, waveX: visual.def.x, jumpPromptShown: false,
+              graphics: this.add.graphics().setDepth(14),
+            };
+            body.setVelocityX(0);
+            this.initData.callbacks.onBossWarning(boss.art, boss.windupMs);
+          } else {
+            this.setMovementFrozen(true);
+            this.initData.callbacks.onEncounterTriggered(visual.def, visual.index);
+          }
           return;
         }
       }

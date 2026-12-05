@@ -2715,3 +2715,36 @@ dialog::backdrop {
     overflow: hidden;
   }
 }
+
+#world-picker {
+  max-width: min(17rem, 100%);
+  min-width: 0;
+}
+
+.world-map-topbar {
+  flex-wrap: wrap;
+}
+
+.overworld-canvas::after {
+  position: absolute;
+  inset: 0;
+  background: var(--world-map-tint, transparent);
+  opacity: .26;
+  mix-blend-mode: color;
+  pointer-events: none;
+  content: "";
+}
+
+.combat-context {
+  margin: 0 0 5px;
+  color: #fff4cc;
+  font-size: clamp(.8rem, 2.2vw, 1.05rem);
+}
+
+.combat-char--long {
+  width: auto;
+  min-width: 58px;
+  padding-inline: 10px;
+  white-space: nowrap;
+  font-size: clamp(1rem, 3.3vw, 1.7rem) !important;
+}

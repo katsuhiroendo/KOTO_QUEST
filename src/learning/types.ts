@@ -23,6 +23,7 @@ export interface Choice {
 }
 
 export interface Question {
+  readonly context?: string;
   readonly questionId: string;
   readonly encounterId: string;
   readonly itemId: string;

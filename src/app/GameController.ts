@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { AudioManager } from '../audio/audioManager';
 import { loadGameContent, type LoadedGameContent } from '../content/loader';
-import type { EncounterPlacement, PlayMode, StageConfig } from '../content/types';
+import type { EncounterPlacement, PlayMode, StageConfig, WorldConfig } from '../content/types';
 import { createPhaserGame } from '../game/createGame';
 import type { StageScene } from '../game/StageScene';
 import {
@@ -239,7 +239,7 @@ export class GameController {
     getEl<HTMLButtonElement>('btn-home-start').addEventListener('click', () => {
       this.audio.unlock();
       this.audio.playMenuSelect();
-      const stages = this.content?.stagePack.worlds[0]?.stages ?? [];
+      const stages = this.getStages();
       const stage = stages.find(
         (entry) => this.isStageUnlocked(entry) && !this.progress.stageRecords[entry.id]?.cleared,
       ) ?? stages[0];
@@ -282,6 +282,18 @@ export class GameController {
       }
     });
 
+    getEl<HTMLSelectElement>('world-picker').addEventListener('change', (event) => {
+      const world = this.content?.stagePack.worlds.find(
+        (entry) => entry.id === (event.target as HTMLSelectElement).value,
+      );
+      const first = world?.stages.find((stage) =>
+        this.isStageUnlocked(stage) && !this.progress.stageRecords[stage.id]?.cleared,
+      ) ?? world?.stages[0];
+      if (!first) return;
+      this.selectedMapStageId = first.id;
+      this.renderOverworldMap();
+    });
+
     const modeRadios = document.querySelectorAll<HTMLInputElement>('input[name="play-mode"]');
     modeRadios.forEach((radio) => {
       radio.addEventListener('change', () => {
@@ -296,7 +308,7 @@ export class GameController {
     this.btnCombatListen.addEventListener('click', () => {
       const q = this.session?.getActiveQuestion();
       if (q) {
-        this.audio.speakJapanese(q.surface);
+        this.speakQuestion(q);
       }
     });
 
@@ -481,7 +493,7 @@ export class GameController {
           e.preventDefault();
           const q = this.session?.getActiveQuestion();
           if (q) {
-            this.audio.speakJapanese(q.surface);
+            this.speakQuestion(q);
           }
         }
       }
@@ -532,18 +544,34 @@ export class GameController {
     return null;
   }
 
+  private getStages(): readonly StageConfig[] {
+    return this.content?.stagePack.worlds.flatMap((world) => world.stages) ?? [];
+  }
+
+  private getWorld(stageId: string): WorldConfig | undefined {
+    return this.content?.stagePack.worlds.find((world) =>
+      world.stages.some((stage) => stage.id === stageId),
+    );
+  }
+
+  private getStageCode(stage: StageConfig): string {
+    const world = this.getWorld(stage.id);
+    const index = world?.stages.findIndex((entry) => entry.id === stage.id) ?? 0;
+    return `${world?.id.slice('world-'.length) ?? '1'}-${index + 1}`;
+  }
+
+  private getStageName(stage: StageConfig): string {
+    return this.i18n.t(stage.nameKey, { stage: this.getStageCode(stage) });
+  }
+
   private getNextStage(stage: StageConfig): StageConfig | undefined {
-    const stages = this.content?.stagePack.worlds.find(
-      (world) => world.stages.some((entry) => entry.id === stage.id),
-    )?.stages ?? [];
+    const stages = this.getStages();
     return stages[stages.findIndex((entry) => entry.id === stage.id) + 1];
   }
 
   private isStageUnlocked(stage: StageConfig): boolean {
     if (!stage.playable) return false;
-    const stages = this.content?.stagePack.worlds.find(
-      (world) => world.stages.some((entry) => entry.id === stage.id),
-    )?.stages ?? [];
+    const stages = this.getStages();
     const index = stages.findIndex((entry) => entry.id === stage.id);
     return index === 0 || Boolean(this.progress.stageRecords[stages[index - 1]?.id ?? '']?.cleared);
   }
@@ -700,7 +728,7 @@ export class GameController {
     const seen = Object.keys(this.progress.masteryByItem).length;
     const best = Math.max(0, ...Object.values(this.progress.stageRecords).map((record) => record.bestScore));
     if (seen > 0 || best > 0) {
-      this.homeProgressPill.textContent = this.i18n.t('home.masterySummary', { seen, best });
+      this.homeProgressPill.textContent = this.i18n.t('home.masterySummary', { seen, best, total: this.content?.itemMap.size ?? 0 });
       this.homeProgressPill.hidden = false;
     } else {
       this.homeProgressPill.hidden = true;
@@ -721,9 +749,23 @@ export class GameController {
    */
   private renderOverworldMap(): void {
     if (!this.content) return;
-    const world = this.content.stagePack.worlds[0];
+    const world = this.getWorld(this.selectedMapStageId) ?? this.content.stagePack.worlds[0];
     if (!world) return;
 
+    const picker = getEl<HTMLSelectElement>('world-picker');
+    picker.replaceChildren(...this.content.stagePack.worlds.map((entry) => {
+      const option = document.createElement('option');
+      option.value = entry.id;
+      option.textContent = this.i18n.t(entry.nameKey);
+      return option;
+    }));
+    picker.value = world.id;
+    getEl('world-current-title').textContent = this.i18n.t(world.nameKey);
+    getEl('world-current-subtitle').textContent = this.i18n.t(world.subtitleKey);
+    getEl('world-map-scroll').textContent = this.i18n.t(world.nameKey);
+    const map = getEl('overworld-canvas');
+    map.style.setProperty('--world-map-tint', world.tint
+      ? '#' + world.tint.toString(16).padStart(6, '0') : 'transparent');
     this.mapNodesContainer.innerHTML = '';
 
     // Draw winding dashed golden adventure path connecting nodes 1-1 -> 1-10
@@ -770,11 +812,11 @@ export class GameController {
 
       btn.setAttribute(
         'aria-label',
-        `${this.i18n.t(stage.nameKey)} (${unlocked ? this.i18n.t('stage.playable') : this.i18n.t('stage.locked')})`,
+        `${this.getStageName(stage)} (${unlocked ? this.i18n.t('stage.playable') : this.i18n.t('stage.locked')})`,
       );
       btn.setAttribute('aria-current', isSelected ? 'true' : 'false');
 
-      btn.textContent = stage.isBossStage ? `★${stage.stageNumber}` : `1-${stage.stageNumber}`;
+      btn.textContent = stage.isBossStage ? `★${this.getStageCode(stage)}` : this.getStageCode(stage);
 
       if (isSelected) {
         const pointer = document.createElement('span');
@@ -808,8 +850,8 @@ export class GameController {
     if (!stage) return;
 
     const record = this.progress.stageRecords[stage.id];
-    this.calloutStageNum.textContent = `STAGE 1-${stage.stageNumber}${stage.isBossStage ? ` · ${this.i18n.t('stage.boss')}` : ''}`;
-    this.calloutStageName.textContent = this.i18n.t(stage.nameKey);
+    this.calloutStageNum.textContent = `STAGE ${this.getStageCode(stage)}${stage.isBossStage ? ` · ${this.i18n.t('stage.boss')}` : ''}`;
+    this.calloutStageName.textContent = this.getStageName(stage);
 
     if (record?.bestMedal) {
       this.calloutMedal.hidden = false;
@@ -884,7 +926,7 @@ export class GameController {
       speakBtn.type = 'button';
       speakBtn.className = 'btn btn--ghost btn--small';
       speakBtn.textContent = this.i18n.t('combat.listen');
-      speakBtn.addEventListener('click', () => this.audio.speakJapanese(item.surface));
+      speakBtn.addEventListener('click', () => this.audio.speakJapanese(item.kana, item.audio));
 
       li.append(head, pron, stats, speakBtn);
       list.appendChild(li);
@@ -971,6 +1013,13 @@ export class GameController {
       checkpointY: cp?.checkpointY ?? spawn.y,
       reducedMotion: this.settings.reducedMotion,
       callbacks: {
+        onBossWarning: (art: string, windupMs: number) => {
+          this.showArcadeCallout(this.i18n.t(`boss.${art}`), this.i18n.t('boss.warning'), 'boss', windupMs);
+        },
+        onBossWave: () => {
+          this.showArcadeCallout('JUMP!', this.i18n.t('boss.jump'), 'boss', 560);
+        },
+        onBossImpact: (hit: boolean) => this.handleBossImpact(hit),
         onEncounterTriggered: (enc: EncounterPlacement, idx: number) => {
           this.handleEncounterTriggered(enc, idx);
         },
@@ -1031,7 +1080,7 @@ export class GameController {
         this.audio.playRoundStart();
         this.showArcadeCallout(
           'ROUND START',
-          this.i18n.t(stage.nameKey),
+          this.getStageName(stage),
           'round',
           820,
         );
@@ -1125,7 +1174,7 @@ export class GameController {
     this.hudSpellReadyPill.hidden = !this.spellGauge.ready;
 
     // Center Stage Emblem (Hexagonal / Chamfered)
-    this.hudRoundCode.textContent = `1-${this.session.stage.stageNumber}`;
+    this.hudRoundCode.textContent = this.getStageCode(this.session.stage);
     if (this.state === 'ENCOUNTER' || this.state === 'FEEDBACK') {
       const remaining = this.session.getRemainingMandatoryCount();
       this.hudRoundBanner.textContent = remaining === 1 ? 'FINAL WORD' : 'WORD BATTLE';
@@ -1137,8 +1186,8 @@ export class GameController {
 
     const solved = this.session.getSolvedCount();
     const total = Math.max(1, this.session.getTotalEncounters());
-    const fullStageName = this.i18n.t(this.session.stage.nameKey);
-    this.hudStageName.textContent = fullStageName.replace(/^1-\d+\s*/, '');
+    const fullStageName = this.getStageName(this.session.stage);
+    this.hudStageName.textContent = fullStageName.replace(/^\d+-\d+\s*/, '');
     this.hudProgress.textContent = `${this.i18n.t('hud.progress')} ${solved}/${total}`;
     this.hudSealBarFill.style.width = `${Math.min(100, Math.round((solved / total) * 100))}%`;
     this.hudScrolls.textContent = `${this.i18n.t('hud.scrolls')} ${this.session.getScrollsCollected()}/${this.session.getTotalScrolls()}`;
@@ -1171,12 +1220,40 @@ export class GameController {
     this.hudComboValue.textContent = `x${this.visualCombo}`;
   }
 
+  private handleBossImpact(hit: boolean): boolean {
+    if (!this.session || this.state !== 'PLAYING') return false;
+    if (!hit) {
+      this.showToast(this.i18n.t('boss.dodged'));
+      return true;
+    }
+    if (!this.session.takeBossHit()) return true;
+    this.visualCombo = 0;
+    this.audio.playHpDamage();
+    this.showToast(this.i18n.t('boss.hit'));
+    this.updateHud();
+    if (this.session.getHp() > 0) return true;
+
+    this.audio.stopBgm();
+    this.audio.playGameOver();
+    this.state = 'GAME_OVER';
+    this.checkpoint = null;
+    this.btnContinue.hidden = true;
+    void this.storage.saveCheckpoint(null).catch(() => undefined);
+    this.dialogGameOver.showModal();
+    return false;
+  }
+
   private handleEncounterTriggered(encounter: EncounterPlacement, index: number): void {
     if (!this.session || this.state !== 'PLAYING') return;
     const question = this.session.startEncounter(encounter, index);
     this.activeStageScene?.refreshEncounterBadge(encounter.id, question.surface, question.isGhost);
     this.persistCurrentCheckpoint();
     this.enterEncounterUi(question);
+  }
+
+  private speakQuestion(question: Question): void {
+    const item = this.content?.itemMap.get(question.itemId);
+    this.audio.speakJapanese(item?.kana ?? question.surface, question.audio);
   }
 
   private enterEncounterUi(question: Question): void {
@@ -1188,6 +1265,10 @@ export class GameController {
     this.combatPanel.hidden = false;
 
     this.combatChar.textContent = question.surface;
+    this.combatChar.classList.toggle('combat-char--long', question.surface.length > 2);
+    const context = getEl('combat-context');
+    context.textContent = question.context ?? '';
+    context.hidden = !question.context;
     this.combatGhostTag.hidden = !question.isGhost;
     this.combatBattleBadge.hidden = question.isGhost;
     const remaining = this.session?.getRemainingMandatoryCount() ?? 0;
@@ -1238,7 +1319,7 @@ export class GameController {
 
     this.renderChoiceButtons(question);
     this.startChallengeTimerIfNeeded();
-    this.audio.speakJapanese(question.surface);
+    this.speakQuestion(question);
   }
 
   private renderChoiceButtons(question: Question): void {
@@ -1496,7 +1577,7 @@ export class GameController {
       if (spellStep.justBecameReady) {
         window.setTimeout(() => this.audio.playSpellReady(), 220);
       }
-      this.audio.speakJapanese(result.surface);
+      this.speakQuestion(question);
 
       if (isGate) {
         this.audio.playGateOpen();
@@ -1542,7 +1623,7 @@ export class GameController {
       );
       this.audio.playWrong();
       this.audio.playHpDamage();
-      this.audio.speakJapanese(result.surface);
+      this.speakQuestion(question);
       this.activeStageScene?.playWrongAnimation(question.encounterId);
 
       if (result.isGameOver) {
@@ -1614,8 +1695,8 @@ export class GameController {
     if (nextStage) this.selectedMapStageId = nextStage.id;
     getEl<HTMLButtonElement>('btn-result-next').hidden = !nextStage || !this.isStageUnlocked(nextStage);
     getEl('result-next-preview').textContent = nextStage
-      ? this.i18n.t('result.nextPreview', { stage: this.i18n.t(nextStage.nameKey) })
-      : this.i18n.t('result.worldComplete');
+      ? this.i18n.t('result.nextPreview', { stage: this.getStageName(nextStage) })
+      : this.i18n.t('result.adventureComplete');
 
     const stageRecord = this.progress.stageRecords[summary.stageId];
     if (stageRecord) {

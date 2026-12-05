@@ -621,6 +621,7 @@
           "charactersPreview": ["あ", "か", "さ", "た", "な", "は", "ま", "や", "れ"],
           "newItemIds": [],
           "isBossStage": true,
+          "boss": { "art": "sakura-bell", "windupMs": 1350, "waveSpeed": 370 },
           "playable": true,
           "mapPos": {"x": 81, "y": 18},
           "worldWidth": 3120,

@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildEncounterItemQueue } from '../../src/learning/questionFactory';
+import { buildExpansion } from '../../src/content/expansion';
+import { buildEncounterItemQueue, createQuestion } from '../../src/learning/questionFactory';
 import { createInitialProgress } from '../../src/learning/mastery';
 import { UI_LANGUAGES, type I18nDict } from '../../src/ui/i18n';
 import type { ContentPack, StagePack } from '../../src/content/types';
@@ -58,6 +59,44 @@ describe('ContentPack & StagePack Validator', () => {
         expect(new Set(queue.map((id) => itemMap.get(id)!.stage))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]));
       }
     }
+  });
+
+  it('validates 100 consecutive stages and their playable question pools and bosses', () => {
+    const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
+    const baseStages = loadPublicJson<StagePack>('content/stages-world1.json');
+    const expansion = buildExpansion(baseContent.items);
+    const worlds = [...baseStages.worlds, ...expansion.worlds];
+    const stages = worlds.flatMap((world) => world.stages);
+    const items = validateContentPack({ ...baseContent, items: [...baseContent.items, ...expansion.items] });
+    expect(() => validateStagePack({ ...baseStages, worlds }, items)).not.toThrow();
+    expect(worlds.map((world) => world.stages.length)).toEqual([10, 10, 15, 15, 20, 20, 10]);
+    expect(stages.map((stage) => stage.stageNumber)).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
+    for (const world of worlds) {
+      const bossStage = world.stages.at(-1)!;
+      expect(bossStage.boss).toBeDefined();
+      expect(readFileSync(resolve('public/assets/art/bosses', `${bossStage.boss!.art}.webp`)).length).toBeGreaterThan(1000);
+      const rounds = bossStage.encounters!.filter((encounter) => encounter.bossRound);
+      expect(rounds.map((encounter) => encounter.bossRound)).toEqual([1, 2, 3, 4, 5]);
+      expect(new Set(rounds.map((encounter) => encounter.x)).size).toBe(1);
+    }
+    for (const stage of stages) {
+      const queue = buildEncounterItemQueue(stage, items, createInitialProgress(), 23, '2026-12-05T00:00:00Z');
+      expect(queue).toHaveLength(stage.encounters!.length);
+      expect(queue).toEqual(expect.arrayContaining([...stage.newItemIds]));
+      for (const [index, itemId] of queue.entries()) {
+        expect(items.get(itemId)!.stage).toBeLessThanOrEqual(stage.stageNumber);
+        const question = createQuestion({ encounterId: String(index), itemId, itemMap: items, seed: 4, isGhost: false });
+        expect(question.choices).toHaveLength(4);
+        expect(question.choices.filter((choice) => choice.isCorrect)).toHaveLength(1);
+      }
+      if (stage.stageNumber === 100) {
+        const bands = [10, 20, 35, 50, 70, 90];
+        expect(new Set(queue.slice(0, 6).map((id) => bands.find((end) => items.get(id)!.stage <= end)))).toEqual(new Set(bands));
+      }
+    }
+    const readings = expansion.items.filter((item) => item.stage === 71 && item.surface === '日');
+    expect(readings.map((item) => item.kana)).toEqual(['ひ', 'にち']);
+    expect(readings.every((item) => item.context?.includes('［日］'))).toBe(true);
   });
 
   it('ships all seven UI dictionaries with matching interpolation parameters', () => {
