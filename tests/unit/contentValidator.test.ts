@@ -287,3 +287,13 @@ describe('Weekday kanji readings', () => {
     ]);
   });
 });
+
+describe('Context words with okurigana', () => {
+  it('asks 上がる and 下がる as whole words, not the bare kanji reading あ / さ', () => {
+    const base = loadPublicJson<ContentPack>('content/hiragana-stage1.json').items;
+    const items = buildExpansion(base).items.filter((item) => item.context);
+    expect(items.find((item) => item.surface === '上がる')).toMatchObject({ kana: 'あがる', romaji: 'agaru' });
+    expect(items.find((item) => item.surface === '下がる')).toMatchObject({ kana: 'さがる', romaji: 'sagaru' });
+    expect(items.filter((item) => item.kana === 'あ' || item.kana === 'さ')).toEqual([]);
+  });
+});
