@@ -32,6 +32,8 @@ test('stage 2-1 shows 3 scrolls and a treasure high above the ground, and drops 
   await page.click('#btn-ranking-go');
   await expect.poll(async () => (await snap(page)).stageId).toBe('stage-2-1');
   await expect.poll(async () => (await snap(page)).state).toBe('PLAYING');
+  // On the live site the scene may still be loading its art: wait until the course is drawn.
+  await expect.poll(async () => (await snap(page)).items.length, { timeout: 20000 }).toBeGreaterThan(0);
 
   const s = await snap(page);
   const special = s.items.filter((item) => item.kind !== 'coin');
