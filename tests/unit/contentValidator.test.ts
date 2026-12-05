@@ -74,7 +74,10 @@ describe('ContentPack & StagePack Validator', () => {
     for (const world of worlds) {
       const bossStage = world.stages.at(-1)!;
       expect(bossStage.boss).toBeDefined();
-      expect(readFileSync(resolve('public/assets/art/bosses', `${bossStage.boss!.art}.webp`)).length).toBeGreaterThan(1000);
+      for (const pose of ['', '-charge', '-strike']) {
+        const file = `${bossStage.boss!.art}${pose}.webp`;
+        expect(readFileSync(resolve('public/assets/art/bosses', file)).length).toBeGreaterThan(1000);
+      }
       const rounds = bossStage.encounters!.filter((encounter) => encounter.bossRound);
       expect(rounds.map((encounter) => encounter.bossRound)).toEqual([1, 2, 3, 4, 5]);
       expect(new Set(rounds.map((encounter) => encounter.x)).size).toBe(1);

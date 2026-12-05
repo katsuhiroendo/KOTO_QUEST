@@ -185,7 +185,14 @@ export class StageScene extends Phaser.Scene {
       ['art-enemy-ghost', './assets/art/characters/enemies/memory-ghost.png'],
     ];
     const boss = this.initData.stage.boss;
-    if (boss) assets.push(['art-stage-boss', `./assets/art/bosses/${boss.art}.webp`]);
+    if (boss) {
+      const base = `./assets/art/bosses/${boss.art}`;
+      assets.push(
+        ['art-stage-boss', `${base}.webp`],
+        ['art-stage-boss-charge', `${base}-charge.webp`],
+        ['art-stage-boss-strike', `${base}-strike.webp`],
+      );
+    }
     for (const [key, path] of assets) {
       if (!this.textures.exists(key)) {
         this.load.image(key, path);
@@ -1265,27 +1272,30 @@ export class StageScene extends Phaser.Scene {
               params.onComplete();
             });
           } else {
+            const bossRound = visual.def.bossRound;
+            const next = bossRound ? [...this.encounterVisuals.values()].find(
+              (candidate) => candidate.def.bossRound === bossRound + 1,
+            ) : undefined;
+            const customBoss = Boolean(bossRound && this.initData.stage.boss);
+            if (customBoss) {
+              this.setBossPose(visual, 'charge');
+              visual.sprite.clearTint();
+            }
             this.tweens.add({
               targets: visual.sprite,
-              alpha: 0,
-              scale: visual.sprite.scale * 1.15,
-              x: visual.sprite.x + (this.reducedMotion ? 16 : 110),
-              y: visual.sprite.y - (this.reducedMotion ? 24 : 68),
-              angle: this.reducedMotion ? 0 : 280,
+              alpha: customBoss && next ? 1 : 0,
+              scale: customBoss ? 0.63 : visual.sprite.scale * 1.15,
+              x: visual.sprite.x + (customBoss ? (this.reducedMotion ? 0 : 28) : this.reducedMotion ? 16 : 110),
+              y: visual.sprite.y - (customBoss ? (this.reducedMotion ? 0 : 8) : this.reducedMotion ? 24 : 68),
+              angle: this.reducedMotion ? 0 : customBoss ? 9 : 280,
               duration: this.reducedMotion ? 120 : 340,
               ease: 'Cubic.easeOut',
               onComplete: () => {
                 visual.sprite.setVisible(false);
-                const bossRound = visual.def.bossRound;
-                if (bossRound) {
-                  const next = [...this.encounterVisuals.values()].find(
-                    (candidate) => candidate.def.bossRound === bossRound + 1,
-                  );
-                  next?.sprite.setVisible(true).setAlpha(1);
-                  if (!this.initData.stage.boss) {
-                    next?.badgeBg.setVisible(true).setAlpha(1);
-                    next?.badgeText.setVisible(true).setAlpha(1);
-                  }
+                next?.sprite.setVisible(true).setAlpha(1);
+                if (!customBoss) {
+                  next?.badgeBg.setVisible(true).setAlpha(1);
+                  next?.badgeText.setVisible(true).setAlpha(1);
                 }
                 this.resetPlayerPose();
                 params.onComplete();
@@ -1375,6 +1385,13 @@ export class StageScene extends Phaser.Scene {
     this.time.delayedCall(640, () => emitter.destroy());
   }
 
+  private setBossPose(visual: ActiveEncounterVisual, pose: 'idle' | 'charge' | 'strike'): void {
+    const key = pose === 'idle' ? 'art-stage-boss' : `art-stage-boss-${pose}`;
+    if (visual.sprite.texture.key !== key && this.textures.exists(key)) {
+      visual.sprite.setTexture(key);
+    }
+  }
+
   private updateBossAttack(delta: number, body: Phaser.Physics.Arcade.Body): boolean {
     const attack = this.bossAttack;
     const boss = this.initData.stage.boss;
@@ -1389,6 +1406,9 @@ export class StageScene extends Phaser.Scene {
       this.initData.callbacks.onBossWave();
     }
     if (attack.elapsed < boss.windupMs) {
+      this.setBossPose(visual, 'charge');
+      const windup = Math.min(1, attack.elapsed / 230);
+      visual.sprite.x = visual.baseX + (this.reducedMotion ? 0 : 15 * windup);
       this.initData.callbacks.onBossCharge(Math.floor(attack.elapsed / boss.windupMs * 100));
       const width = 420 * (attack.elapsed / boss.windupMs);
       graphics.fillStyle(0xffd36a, 0.28).fillRect(visual.def.x - 420, ground - 7, 420, 7);
@@ -1397,6 +1417,9 @@ export class StageScene extends Phaser.Scene {
     }
 
     this.initData.callbacks.onBossCharge(null);
+    this.setBossPose(visual, 'strike');
+    const lunge = Math.max(0, 1 - (attack.elapsed - boss.windupMs) / 360);
+    visual.sprite.x = visual.baseX - (this.reducedMotion ? 0 : 23 * lunge);
     const previousX = attack.waveX;
     attack.waveX = visual.def.x - boss.waveSpeed * (attack.elapsed - boss.windupMs) / 1000;
     drawBossProjectile(graphics, attack.waveX, ground, attack.elapsed, this.reducedMotion);
@@ -1406,6 +1429,8 @@ export class StageScene extends Phaser.Scene {
       const hit = crossedPlayer && body.bottom > ground - 30;
       graphics.destroy();
       this.bossAttack = null;
+      this.setBossPose(visual, 'idle');
+      visual.sprite.setPosition(visual.baseX, visual.baseY);
       this.setMovementFrozen(true);
       if (this.initData.callbacks.onBossImpact(hit)) {
         this.initData.callbacks.onEncounterTriggered(visual.def, visual.index);
@@ -1456,7 +1481,14 @@ export class StageScene extends Phaser.Scene {
     // Alive world animations (monster patrol + ghost pulse + collectibles)
     if (!this.reducedMotion) {
       for (const visual of this.encounterVisuals.values()) {
-        if (!visual.solved && visual.def.kind === 'enemy' && !visual.def.bossRound) {
+        if (visual.def.bossRound && this.initData.stage.boss) {
+          if (!visual.solved && visual.sprite.visible && !this.bossAttack) {
+            const breath = Math.sin(time * 0.005);
+            visual.sprite.setScale(0.63 * (1 - breath * 0.025), 0.63 * (1 + breath * 0.055));
+          }
+          continue;
+        }
+        if (!visual.solved && visual.def.kind === 'enemy') {
           if (!this.movementFrozen) {
             const offsetX = Math.sin(time * 0.0018 + visual.index * 1.7) * 14;
             const offsetY = Math.sin(time * 0.0048 + visual.index) * 4;
