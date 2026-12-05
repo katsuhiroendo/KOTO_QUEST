@@ -41,6 +41,9 @@ test.describe('JLS launch gate', () => {
     // The player's own later choice is kept on reload.
     await page.click('#language-menu summary');
     await page.click('#language-quick [data-language="es"]');
+    // Wait until the choice is applied (and saved) before reloading.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await page.waitForTimeout(300);
     await page.reload();
     await expect(page.locator('#view-home')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');

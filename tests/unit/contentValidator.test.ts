@@ -281,14 +281,27 @@ describe('Voice text for homophones', () => {
     }
   });
 
-  it('gives voice text only to homophones, and reads context items as the whole sentence', () => {
+  it('gives voice text only to homophones, and voices context items from kana only', () => {
     const extra = voiced.filter((entry) => !HOMOPHONES.includes('kana' in entry ? entry.kana : entry.surface));
     expect(extra.map((entry) => `${entry.surface} → ${entry.speech}`)).toEqual([]);
     expect(expansionItems.find((item) => item.surface === 'ぶどう')?.speech).toBe('葡萄');
-    const sun = expansionItems.find((item) => item.context === '［日］に当たると暖かい。')!;
-    expect(sun.speech).toBe('日に当たると暖かい。');
+    // Sentences are not voiced: the voice misread their kanji (雨の音 → あま…, 雲 → うん).
+    expect(expansionItems.filter((item) => item.context && item.speech)).toEqual([]);
+    // Every other word reaches the voice as kana. Only these two spellings fix a reading the voice gets right.
+    expect([...new Set(voiced.map((entry) => entry.speech))].sort()).toEqual(['聞く', '葡萄']);
     for (const item of expansionItems) {
       if (item.speech) expect(item.speech, item.id).not.toMatch(/[［］@~]/);
     }
+  });
+});
+
+describe('Weekday kanji readings', () => {
+  it('asks 日月火水木金土 with the weekday readings', () => {
+    const base = loadPublicJson<ContentPack>('content/hiragana-stage1.json').items;
+    const items = buildExpansion(base).items.filter((item) => item.script === 'kanji' && !item.context);
+    const reading = (surface: string) => items.find((item) => item.surface === surface);
+    expect(['日', '月', '火', '水', '木', '金', '土'].map((s) => `${s}:${reading(s)?.kana}:${reading(s)?.romaji}`)).toEqual([
+      '日:にち:nichi', '月:げつ:getsu', '火:か:ka', '水:すい:sui', '木:もく:moku', '金:きん:kin', '土:ど:do',
+    ]);
   });
 });

@@ -212,6 +212,7 @@ export class GameController {
   private readonly dialogRanking = getEl<HTMLDialogElement>('dialog-ranking');
 
   public async boot(): Promise<void> {
+    getEl('settings-build').textContent = `ver. ${__APP_BUILD__}`;
     this.bindEvents();
     this.installDebugHook();
 

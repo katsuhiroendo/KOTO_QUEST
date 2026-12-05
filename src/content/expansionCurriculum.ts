@@ -38,7 +38,7 @@ export const EXPANSION_CURRICULUM = [
     // `@` alone = read the written form as shown: only for homophones written with two or more characters.
     // A lone kanji is read from kana, because voices misread it (雲 → うん, 雨 → あま).
     '一 いち|二 に|三 さん|四 よん|五 ご', '六 ろく|七 なな|八 はち|九 きゅう|十 じゅう',
-    '百 ひゃく|千 せん|万 まん|円 えん', '月 つき|日 ひ|年 とし', '火 ひ|水 みず|木 き|金 かね|土 つち',
+    '百 ひゃく|千 せん|万 まん|円 えん', '月 げつ|日 にち|年 とし', '火 か|水 すい|木 もく|金 きん|土 ど',
     '山 やま|川 かわ|田 た|石 いし', '空 そら|雨 あめ|雪 ゆき|雲 くも', '花 はな|草 くさ|森 もり|林 はやし',
     '犬 いぬ|猫 ねこ|鳥 とり|魚 さかな', '人 ひと|子 こ|父 ちち|母 はは',
     '目 め|耳 みみ|口 くち|手 て|足 あし', '上 うえ|下 した|中 なか|外 そと',

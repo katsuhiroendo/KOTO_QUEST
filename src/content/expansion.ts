@@ -97,10 +97,9 @@ export function buildExpansion(baseItems: readonly LearningItem[]): {
       const [entryText, speechMark] = entry.split('@');
       const [written, context] = entryText!.split('~');
       const [surface, reading = surface!] = written!.split(' ');
-      // Voice text: `@表記`, `@` = the surface itself, a context sentence is read whole.
-      const speech = context
-        ? context.replace(/[［］]/g, '')
-        : speechMark === undefined ? undefined : speechMark || surface!;
+      // Voice text: `@表記`, `@` = the surface itself. Context items are voiced from kana only:
+      // a whole sentence lets the voice misread its kanji (雨の音 → あまのおと).
+      const speech = context || speechMark === undefined ? undefined : speechMark || surface!;
       const spec = WORLD_SPECS[worldIndex]!;
       return {
         id: `lesson-${spec.start + stageIndex}-${index + 1}`,
