@@ -136,6 +136,7 @@ export class StageScene extends Phaser.Scene {
 
   private movementFrozen = false;
   private goalTriggered = false;
+  private autoWalkToGoal = false;
   private walkAnimTimer = 0;
   private walkFrame = 0;
   private coyoteTimerMs = 0;
@@ -158,6 +159,7 @@ export class StageScene extends Phaser.Scene {
     this.currentCheckpoint = { x: data.checkpointX, y: data.checkpointY };
     this.movementFrozen = false;
     this.goalTriggered = false;
+    this.autoWalkToGoal = false;
     this.wasOnFloor = true;
     this.bossAttack = null;
     this.encounterVisuals.clear();
@@ -791,6 +793,31 @@ export class StageScene extends Phaser.Scene {
     if (!frozen) {
       this.hideTargetRings();
     }
+  }
+
+  /**
+   * After the last mandatory target is solved, walk the hero right to the
+   * goal torii on its own. Player input is ignored so the hero cannot turn back.
+   */
+  public startAutoWalkToGoal(): void {
+    this.autoWalkToGoal = true;
+    this.setMovementFrozen(false);
+  }
+
+  public isAutoWalkingToGoal(): boolean {
+    return this.autoWalkToGoal;
+  }
+
+  private hasGroundAt(x: number): boolean {
+    const stage = this.initData.stage;
+    for (const seg of stage.groundSegments ?? []) {
+      if (x >= seg.x && x <= seg.x + seg.width) return true;
+    }
+    for (const visual of this.encounterVisuals.values()) {
+      const b = visual.def.bridge;
+      if (b && visual.bridgeObj && x >= b.x && x <= b.x + b.width) return true;
+    }
+    return false;
   }
 
   public setVirtualInput(partial: Partial<VirtualInputState>): void {
@@ -1584,16 +1611,24 @@ export class StageScene extends Phaser.Scene {
       this.coyoteTimerMs = Math.max(0, this.coyoteTimerMs - delta);
     }
 
+    const auto = this.autoWalkToGoal;
     const moveLeft =
-      Boolean(this.cursors?.left?.isDown) ||
-      Boolean(this.keyA?.isDown) ||
-      this.virtualInput.left;
+      !auto &&
+      (Boolean(this.cursors?.left?.isDown) ||
+        Boolean(this.keyA?.isDown) ||
+        this.virtualInput.left);
     const moveRight =
+      auto ||
       Boolean(this.cursors?.right?.isDown) ||
       Boolean(this.keyD?.isDown) ||
       this.virtualInput.right;
 
+    // Auto-walk: hop over any break in the ground (or a wall) on the way to the goal.
+    const autoJump =
+      auto && onFloor && (!this.hasGroundAt(this.player.x + 70) || body.blocked.right);
     const jumpHeld =
+      autoJump ||
+      (auto && body.velocity.y < 0) ||
       Boolean(this.cursors?.up?.isDown) ||
       Boolean(this.keyW?.isDown) ||
       Boolean(this.keySpace?.isDown) ||
@@ -1606,7 +1641,7 @@ export class StageScene extends Phaser.Scene {
     const virtualJumpJustPressed = this.virtualInput.jump && !this.prevVirtualJump;
     this.prevVirtualJump = this.virtualInput.jump;
 
-    if (keyboardJumpPressed || virtualJumpJustPressed) {
+    if (auto ? autoJump : keyboardJumpPressed || virtualJumpJustPressed) {
       this.jumpBufferMs = 115;
     } else {
       this.jumpBufferMs = Math.max(0, this.jumpBufferMs - delta);

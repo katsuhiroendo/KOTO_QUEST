@@ -58,6 +58,7 @@ export interface DebugSnapshot {
   readonly solvedCount: number;
   readonly totalEncounters: number;
   readonly playerX: number;
+  readonly autoWalkToGoal: boolean;
   readonly badges: ReturnType<StageScene['getBadges']>;
   readonly activeQuestion: Question | null;
 }
@@ -261,6 +262,7 @@ export class GameController {
         solvedCount: this.session?.getSolvedCount() ?? 0,
         totalEncounters: this.session?.getTotalEncounters() ?? 0,
         playerX: this.activeStageScene?.getPlayerPosition().x ?? 0,
+        autoWalkToGoal: this.activeStageScene?.isAutoWalkingToGoal() ?? false,
         badges: this.activeStageScene?.getBadges() ?? [],
         activeQuestion: this.session?.getActiveQuestion() ?? null,
       }),
@@ -1250,6 +1252,9 @@ export class GameController {
           'round',
           820,
         );
+        if (this.session && this.session.getRemainingMandatoryCount() === 0) {
+          scene.startAutoWalkToGoal();
+        }
       }
     });
   }
@@ -1793,7 +1798,11 @@ export class GameController {
             if (document.activeElement instanceof HTMLElement) {
               document.activeElement.blur();
             }
-            this.activeStageScene?.setMovementFrozen(false);
+            if (this.session?.getRemainingMandatoryCount() === 0) {
+              this.activeStageScene?.startAutoWalkToGoal();
+            } else {
+              this.activeStageScene?.setMovementFrozen(false);
+            }
           }, 260);
         },
       });
