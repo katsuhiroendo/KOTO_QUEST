@@ -410,3 +410,26 @@ describe('Scrolls and treasure', () => {
     expect(items.size).toBeGreaterThan(0);
   });
 });
+
+describe('Voice files with the intended accent (KI-011)', () => {
+  const baseContent = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
+  const items = [...baseContent.items, ...buildExpansion(baseContent.items).items];
+  const report = readFileSync(resolve('docs/content/VOICE_ACCENTS.md'), 'utf8');
+  const rowOf = (id: string) => report.split('\n').find((line) => line.startsWith(`| ${id} |`))?.split('|').map((c) => c.trim());
+
+  it('every question has its own voice file on disk and a row in the accent list', () => {
+    const missing = items.filter((item) => !item.audio || readFileSync(resolve('public', item.audio)).length < 2000);
+    expect(missing.map((item) => item.id)).toEqual([]);
+    expect(new Set(items.map((item) => item.audio)).size).toBe(items.length);
+    expect(items.filter((item) => !rowOf(item.id)).map((item) => item.id)).toEqual([]);
+  });
+
+  it('speaks the reported homophones with the accent of the intended word', () => {
+    const accent = (surface: string, script: string) => rowOf(items.find((i) => i.surface === surface && i.script === script)!.id)![4];
+    expect(accent('しろ', 'word')).toBe('シ↘ロ'); // 白, not 城
+    expect(accent('もも', 'word')).toBe('モ↗モ'); // 桃, not 腿
+    expect(accent('あめ', 'word')).toBe('ア↘メ'); // 雨, not 飴
+    expect(accent('くも', 'word')).toBe('ク↘モ'); // 雲
+    expect(accent('たまご', 'word')).toBe('タ↗マ↘ゴ');
+  });
+});

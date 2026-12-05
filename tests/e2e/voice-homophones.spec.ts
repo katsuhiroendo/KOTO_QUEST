@@ -3,9 +3,14 @@ import { launchFromJls } from '../jlsTicket';
 
 interface Snapshot { stageId: string | null; state: string; activeQuestion: { surface: string } | null }
 
-// Stage 4-3 teaches ごはん・さかな・たまご・やさい. A lone kanji is misread by the voice (卵 → らん, 魚 → うお),
-// so these words must reach the voice as kana.
-test('the voice reads たまご and さかな from kana, not from a lone kanji', async ({ page }) => {
+// Stage 4-3 teaches ごはん・さかな・たまご・やさい. Each question plays its own voice file, made with the
+// intended accent (KI-011); the device voice is not used while the file loads.
+test('each question in 4-3 plays its own voice file, not the device voice', async ({ page }) => {
+  const played: string[] = [];
+  page.on('request', (request) => {
+    const match = /voice\/items\/([\w-]+)\.mp3/.exec(request.url());
+    if (match) played.push(match[1]!);
+  });
   await page.addInitScript(() => {
     const spoken: string[] = [];
     (window as unknown as { __spoken: string[] }).__spoken = spoken;
@@ -43,7 +48,7 @@ test('the voice reads たまご and さかな from kana, not from a lone kanji',
   await expect.poll(async () => (await snapshot()).state).toBe('PLAYING');
   await page.waitForTimeout(800);
 
-  const expected: Record<string, string> = { ごはん: 'ごはん', さかな: 'さかな', たまご: 'たまご', やさい: 'やさい' };
+  const expected: Record<string, string> = { ごはん: 'lesson-38-1', さかな: 'lesson-38-2', たまご: 'lesson-38-3', やさい: 'lesson-38-4' };
   const heard: string[] = [];
   for (let n = 0; n < 4; n += 1) {
     const deadline = Date.now() + 15000;
@@ -54,9 +59,8 @@ test('the voice reads たまご and さかな from kana, not from a lone kanji',
     }
     await page.keyboard.up('ArrowRight');
     const surface = (await snapshot()).activeQuestion!.surface;
-    await expect
-      .poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken.at(-1)))
-      .toBe(expected[surface]);
+    await expect.poll(() => played.at(-1)).toBe(expected[surface]);
+    expect(await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).toEqual([]);
     heard.push(`${surface}→${expected[surface]}`);
     // The screen still shows the kana.
     await expect(page.locator('#combat-char')).toHaveText(surface);

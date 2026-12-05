@@ -457,7 +457,7 @@ export class AudioManager {
 
     const resolvedUrl = this.resolveVoiceUrl(text, audioPath);
     if (resolvedUrl) {
-      void this.playRecordedVoice(resolvedUrl, text);
+      void this.playRecordedVoice(resolvedUrl, speechText ?? text);
       return;
     }
 
@@ -465,12 +465,11 @@ export class AudioManager {
   }
 
   private resolveVoiceUrl(text: string, audioPath?: string | null): string | null {
-    const mapped = this.voiceAssetBySurface[text];
-    if (mapped) return mapped;
+    // The question's own file first: words with the same kana (木/気, 三/山) have their own accent.
     if (audioPath && audioPath.trim().length > 0) {
       return audioPath.startsWith('./') || audioPath.startsWith('/') ? audioPath : `./${audioPath}`;
     }
-    return null;
+    return this.voiceAssetBySurface[text] ?? null;
   }
 
   private stopCurrentVoice(): void {

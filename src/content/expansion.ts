@@ -135,7 +135,7 @@ export function buildExpansion(baseItems: readonly LearningItem[]): {
         promptKey: context ? 'prompt.readContext' : 'prompt.readTarget',
         meaningKey: 'pronunciation.kana',
         hintKey: 'hint.kana',
-        audio: null,
+        audio: `assets/audio/voice/items/lesson-${spec.start + stageIndex}-${index + 1}.mp3`,
         image: null,
         distractorIds: [],
         tags: [],
