@@ -2,7 +2,7 @@
 
 ## 公開前前提（2026-12-05 時点）
 
-- **公開ステータス**: **公開済み**（2026-12-05、所有者の承認による）。`https://koto-quest.pages.dev`（Cloudflare Pages 無料枠、プロジェクト `koto-quest`、本番ブランチ `main`、コミット 8152e8d）。JLS 側の反映は未実施のため、まだ JLS から起動できない。
+- **公開ステータス**: **公開済み**（2026-12-05、所有者の承認による）。`https://koto-quest.pages.dev`（Cloudflare Pages 無料枠、プロジェクト `koto-quest`、本番ブランチ `main`、コミット 8152e8d）。JLS 側（PR #142、main 3d01c6b）も同日に jls-prod へ反映済みで、JLS から起動できる。
 - **起動元**: JLS からのみ（ADR-009）。ゲームを先に公開し、URL を確かめてから JLS 側を公開する（`docs/spec/deployment.md`）。
 - **配信先**: Cloudflare Pages 無料枠（Direct Upload または GitHub 連携）
 - **セキュリティ・配信設定**:

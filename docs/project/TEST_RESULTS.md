@@ -96,3 +96,8 @@
 - `https://koto-quest.pages.dev` で確認：トップ HTTP 200、CSP・`X-Frame-Options: DENY` が付く、BGM 17曲すべて HTTP 200（各 200 KB 超）。Chromium で直接アクセスと偽造チケットの両方で「JLSから開いてください」画面が出て、URL からチケットが消え、コンソールエラー・ページエラー・HTTP 4xx/5xx は 0 件。
 - 未確認：JLS からの起動（JLS 本番が未反映のため）、実機。
 
+## JLS 本番反映（2026-12-05）
+- 教師の直接指示により、JLS PR #142 を `pnpm pr:merge`（ローカル CI ゲート、5e9f2b8 合格）で main に統合（3d01c6b）。3d01c6b のローカル CI 合格後、`pnpm deploy:cf prod` で反映：バックアップ（D1 Time Travel ＋ export）→ 移行 0021 適用 → Worker 反映 → スモークテスト合格。
+- 本番で確認：`/api/v1/health` が version 3d01c6b、未ログインの SSO は 401、ゲームの origin からのプリフライトが許可される、偽チケットと存在しない利用者のチケットは 401 で名前を返さない、Web にゲームカードが入っている。
+- 未確認：本物のアカウントでログインして JLS からゲームを開く操作（パスワード入力が必要なため所有者が行う）。
+
