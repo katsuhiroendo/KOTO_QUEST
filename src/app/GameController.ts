@@ -66,7 +66,12 @@ function getEl<T extends HTMLElement>(id: string): T {
 export class GameController {
   private readonly i18n = new I18nService();
   private readonly audio = new AudioManager();
-  private readonly storage = new KotoStorage();
+  private readonly storage: KotoStorage;
+  private previewStage: StageConfig | undefined;
+
+  constructor(private readonly bossWorld?: number) {
+    this.storage = new KotoStorage(bossWorld === undefined ? undefined : 'koto-quest-boss-preview');
+  }
 
   private content: LoadedGameContent | null = null;
   private progress: LearningProgress = createInitialProgress();
@@ -172,6 +177,9 @@ export class GameController {
     try {
       await this.i18n.load();
       this.content = await loadGameContent();
+      if (this.bossWorld !== undefined) {
+        this.previewStage = this.content.stagePack.worlds[this.bossWorld - 1]?.stages.at(-1);
+      }
       try {
         const persisted = await this.storage.loadState();
         this.progress = persisted.progress;
@@ -240,7 +248,7 @@ export class GameController {
       this.audio.unlock();
       this.audio.playMenuSelect();
       const stages = this.getStages();
-      const stage = stages.find(
+      const stage = this.previewStage ?? stages.find(
         (entry) => this.isStageUnlocked(entry) && !this.progress.stageRecords[entry.id]?.cleared,
       ) ?? stages[0];
       if (stage) this.startStage(stage, false);
@@ -571,6 +579,7 @@ export class GameController {
 
   private isStageUnlocked(stage: StageConfig): boolean {
     if (!stage.playable) return false;
+    if (this.previewStage?.id === stage.id) return true;
     const stages = this.getStages();
     const index = stages.findIndex((entry) => entry.id === stage.id);
     return index === 0 || Boolean(this.progress.stageRecords[stages[index - 1]?.id ?? '']?.cleared);
@@ -673,7 +682,9 @@ export class GameController {
     document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
       const key = el.dataset['i18n'];
       if (key) {
-        el.textContent = this.i18n.t(key);
+        el.textContent = el.id === 'btn-home-start' && this.previewStage
+          ? this.i18n.t('preview.bossStart')
+          : this.i18n.t(key);
       }
     });
     document.querySelectorAll<HTMLElement>('[data-i18n-label]').forEach((el) => {
@@ -968,15 +979,38 @@ export class GameController {
     const nowUtcIso = new Date().toISOString();
     const seed = cp?.seed ?? ((Date.now() ^ 0x5f3759df) >>> 0);
 
-    this.session = new StageSession({
+    const sessionOptions = {
       stage,
       itemMap: this.content.itemMap,
       progress: this.progress,
       playMode: cp?.playMode ?? this.settings.playMode,
       seed,
       nowUtcIso,
-      ...(cp !== undefined ? { checkpoint: cp } : {}),
-    });
+    };
+    let session = new StageSession({ ...sessionOptions, ...(cp ? { checkpoint: cp } : {}) });
+    const boss = this.previewStage?.id === stage.id && !cp
+      ? stage.encounters?.find((encounter) => encounter.bossRound === 1)
+      : undefined;
+    const bossSpawn = boss ? { x: boss.x - 150, y: 380 } : undefined;
+    if (bossSpawn) {
+      const checkpoint = session.createCheckpointSnapshot({
+        playerX: bossSpawn.x,
+        playerY: bossSpawn.y,
+        checkpointX: bossSpawn.x,
+        checkpointY: bossSpawn.y,
+        nowUtcIso,
+      });
+      session = new StageSession({
+        ...sessionOptions,
+        checkpoint: {
+          ...checkpoint,
+          solvedEncounterIds: (stage.encounters ?? [])
+            .filter((encounter) => !encounter.bossRound)
+            .map((encounter) => encounter.id),
+        },
+      });
+    }
+    this.session = session;
 
     this.state = 'PLAYING';
     this.answerBusy = false;
@@ -1004,7 +1038,7 @@ export class GameController {
     this.updateHud();
     this.audio.startBgm();
 
-    const spawn = stage.spawn ?? { x: 96, y: 380 };
+    const spawn = bossSpawn ?? stage.spawn ?? { x: 96, y: 380 };
     const initData = {
       stage,
       spawnX: cp?.playerX ?? spawn.x,

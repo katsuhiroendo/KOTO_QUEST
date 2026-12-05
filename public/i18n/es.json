@@ -158,5 +158,6 @@
   "boss.stone-lion": "León de Piedra Carmesí",
   "boss.scroll-serpent": "Serpiente de Pergamino de Marfil",
   "boss.star-dragon": "Dragón de la Corona Estelar",
-  "boss.sakura-bell": "Guardián de la Campana Sakura"
+  "boss.sakura-bell": "Guardián de la Campana Sakura",
+  "preview.bossStart": "Probar combate contra el jefe"
 }

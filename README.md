@@ -20,3 +20,7 @@ npm run dev        # 開発サーバー (http://localhost:5173)
 npm run check      # lint / typecheck / unit / build 一括検証
 npm run test:e2e   # Playwright E2E テスト
 ```
+
+### ボス戦の試遊
+
+開発サーバーを `npm run dev -- --port 5174` で起動し、`http://localhost:5174/?boss=1` を開いて「ボス戦を試す」を押します。URL の数字を1〜7に変えて別のボスを選べます。通常プレイとは別の保存領域を使います。
