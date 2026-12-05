@@ -160,5 +160,18 @@
   "boss.star-dragon": "Naga Mahkota Bintang",
   "boss.sakura-bell": "Penjaga Loceng Sakura",
   "preview.bossStart": "Cuba lawan bos",
-  "boss.charge": "Bos mengecas sihir"
+  "boss.charge": "Bos mengecas sihir",
+  "gate.title": "Buka permainan ini dari JLS",
+  "gate.message": "Sila log masuk ke Japanese Learning Studio (JLS) dan buka permainan ini dari sana.",
+  "gate.open": "Buka JLS",
+  "settings.volume": "Kelantangan",
+  "ranking.title": "Wira Kata-kata",
+  "ranking.rule": "Jumlah skor terbaik setiap peringkat",
+  "ranking.stages": "{count} peringkat selesai",
+  "ranking.empty": "Tiada rekod",
+  "ranking.loading": "Memuatkan kedudukan…",
+  "ranking.offline": "Kedudukan tidak dapat dimuatkan. Anda masih boleh bermain.",
+  "ranking.myBest": "Anda: #{rank} · {score} mata",
+  "ranking.first": "Selesaikan satu peringkat untuk menyertai kedudukan.",
+  "ranking.go": "Mulakan kembara"
 }

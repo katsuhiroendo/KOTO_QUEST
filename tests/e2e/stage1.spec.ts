@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { launchFromJls } from '../jlsTicket';
 
 interface Snapshot {
   state: string;
@@ -14,6 +15,7 @@ interface Snapshot {
   solvedCount: number;
   totalEncounters: number;
   playerX: number;
+  activeBgmTrack: string;
   activeQuestion: {
     questionId: string;
     surface: string;
@@ -47,7 +49,7 @@ test.describe('KOTO QUEST Arcade-v2 Full Stage 1 E2E (KQ-ARCADE-002)', () => {
     });
 
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/');
+    const jlsRequests = await launchFromJls(page);
 
     // 1. HOME screen (Full-bleed art hero, no opaque center box)
     await expect(page.locator('#view-home')).toBeVisible();
@@ -198,6 +200,7 @@ test.describe('KOTO QUEST Arcade-v2 Full Stage 1 E2E (KQ-ARCADE-002)', () => {
     await expect(page.locator('#view-home')).toBeVisible();
     await expect(page.locator('#btn-home-continue')).toBeVisible();
     await page.click('#btn-home-continue');
+    await page.click('#btn-ranking-go');
     await expect
       .poll(async () => (await getSnap()).state, { timeout: 5000 })
       .toBe('ENCOUNTER');
@@ -384,11 +387,33 @@ test.describe('KOTO QUEST Arcade-v2 Full Stage 1 E2E (KQ-ARCADE-002)', () => {
       return dlg.scrollHeight > dlg.clientHeight + 2 || body.scrollHeight > body.clientHeight + 2;
     });
     expect(resultHasScrollbar).toBe(false);
+    // Clear screen by keyboard: "next stage" is selected, cursor keys move, Space decides
+    await expect(page.locator('#btn-result-next')).toBeFocused();
+    await expect.poll(async () => (await getSnap()).activeBgmTrack, { timeout: 4000 }).toBe('clear');
     const finalSnap = await getSnap();
     expect(finalSnap.state).toBe('RESULT');
     expect(finalSnap.solvedCount).toBe(10);
     expect(finalSnap.score).toBeGreaterThanOrEqual(1000);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/16-stage-clear.png`, fullPage: false });
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#btn-result-retry')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#btn-result-stages')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#btn-result-settings')).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(page.locator('#dialog-settings')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dialog-settings')).toBeHidden();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('#btn-result-next')).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect.poll(async () => (await getSnap()).stageId, { timeout: 5000 }).toBe('stage-1-2');
+    await expect(page.locator('#dialog-result')).toBeHidden();
+    const clearReport = jlsRequests.at(-1);
+    expect(clearReport).toMatchObject({ stages: 1, score: finalSnap.score });
 
     // Confirm every milestone triggered
     expect(capturedCombo3).toBe(true);

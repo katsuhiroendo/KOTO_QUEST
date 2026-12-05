@@ -1,4 +1,4 @@
-import { kanaFromRomaji } from './kanaReading';
+import { romajiFromKana } from './romaji';
 import { EXPANSION_CURRICULUM } from './expansionCurriculum';
 import type { EncounterPlacement, LearningItem, ScriptType, StageConfig, WorldConfig } from './types';
 
@@ -94,15 +94,15 @@ export function buildExpansion(baseItems: readonly LearningItem[]): {
 } {
   const lessonRows = EXPANSION_CURRICULUM.map((world, worldIndex) =>
     world.map((lesson, stageIndex) => lesson.split('|').map((entry, index): LearningItem => {
-      const [reading, context] = entry.split('~');
-      const [surface, romaji] = reading!.split(' ');
+      const [written, context] = entry.split('~');
+      const [surface, reading = surface!] = written!.split(' ');
       const spec = WORLD_SPECS[worldIndex]!;
       return {
         id: `lesson-${spec.start + stageIndex}-${index + 1}`,
         script: spec.script,
         surface: surface!,
-        kana: spec.script === 'kanji' ? kanaFromRomaji(romaji!) : surface!,
-        romaji: romaji!,
+        kana: spec.script === 'kanji' ? reading.replace('-', '') : surface!,
+        romaji: romajiFromKana(reading),
         aliases: [],
         promptKey: context ? 'prompt.readContext' : 'prompt.readTarget',
         meaningKey: 'pronunciation.kana',

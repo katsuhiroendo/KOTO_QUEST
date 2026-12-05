@@ -536,18 +536,18 @@ export class StageScene extends Phaser.Scene {
         .setAlpha(isGhost && !solved ? 0.55 : 0)
         .setDepth(5);
 
-      const badgeY = enc.kind === 'gate' && enc.gimmickType === 'torii' ? yPos - 94 : yPos - 56;
+      const badgeY = this.getBadgeY(enc, yPos, surface);
       const badgeBg = this.add.graphics().setDepth(15);
-      this.drawCharacterBadge(badgeBg, enc.x, badgeY, isGhost, enc.kind === 'gate');
       const badgeText = this.add
         .text(enc.x, badgeY, surface, {
           fontFamily: '"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif',
-          fontSize: '30px',
+          fontSize: this.getBadgeFontSize(surface),
           fontStyle: 'bold',
           color: '#172033',
         })
         .setOrigin(0.5)
         .setDepth(16);
+      this.drawCharacterBadge(badgeBg, enc.x, badgeY, badgeText.width, isGhost, enc.kind === 'gate');
 
       if (solved || (enc.bossRound && (customBoss || enc.id !== activeBossId))) {
         badgeBg.setVisible(false);
@@ -673,26 +673,48 @@ export class StageScene extends Phaser.Scene {
     }
   }
 
+  public getBadges(): ReadonlyArray<{ surface: string; textWidth: number; frameWidth: number }> {
+    return [...this.encounterVisuals.values()].map(({ badgeBg, badgeText }) => ({
+      surface: badgeText.text,
+      textWidth: badgeText.width,
+      frameWidth: Number(badgeBg.getData('frameWidth')),
+    }));
+  }
+
+  private getBadgeFontSize(surface: string): number {
+    return surface.length <= 2 ? 30 : surface.length <= 4 ? 25 : 21;
+  }
+
+  /** The bridge post stands right beside an enemy, so its badge moves up when it holds a word. */
+  private getBadgeY(def: EncounterPlacement, baseY: number, surface: string): number {
+    if (def.kind === 'gate' && def.gimmickType === 'torii') return baseY - 94;
+    return baseY - (def.kind === 'gate' && surface.length > 1 ? 116 : 56);
+  }
+
   private drawCharacterBadge(
     g: Phaser.GameObjects.Graphics,
     cx: number,
     cy: number,
+    textWidth: number,
     isGhost: boolean,
     isGate: boolean,
   ): void {
     g.clear();
+    const width = Math.max(54, Math.ceil(textWidth) + 26);
+    const left = cx - width / 2;
+    g.setData('frameWidth', width);
     const borderColor = isGhost ? 0x0ea5e9 : isGate ? 0xc2410c : 0x92400e;
     const accentColor = isGhost ? 0x7dd3fc : isGate ? 0xfacc15 : 0xd4a359;
     const fillColor = isGhost ? 0xf0f9ff : isGate ? 0xfffbeb : 0xfffdf5;
 
     g.fillStyle(0x0f172a, 0.3);
-    g.fillRoundedRect(cx - 26, cy - 23, 54, 52, 13);
+    g.fillRoundedRect(left + 1, cy - 23, width, 52, 13);
     g.fillStyle(fillColor, 0.98);
     g.lineStyle(3, borderColor, 1);
-    g.fillRoundedRect(cx - 27, cy - 26, 54, 52, 13);
-    g.strokeRoundedRect(cx - 27, cy - 26, 54, 52, 13);
+    g.fillRoundedRect(left, cy - 26, width, 52, 13);
+    g.strokeRoundedRect(left, cy - 26, width, 52, 13);
     g.lineStyle(1.4, accentColor, 0.9);
-    g.strokeRoundedRect(cx - 23, cy - 22, 46, 44, 9);
+    g.strokeRoundedRect(left + 4, cy - 22, width - 8, 44, 9);
   }
 
   private createAmbientParticles(): void {
@@ -948,20 +970,18 @@ export class StageScene extends Phaser.Scene {
       visual.sprite.setAlpha(0.94);
       visual.ghostAura?.setAlpha(0.6);
     }
-    const badgeY =
-      visual.def.kind === 'gate' && visual.def.gimmickType === 'torii'
-        ? visual.baseY - 94
-        : visual.baseY - 56;
+    const badgeY = this.getBadgeY(visual.def, visual.baseY, surface);
+    visual.badgeText.setText(surface).setFontSize(this.getBadgeFontSize(surface));
     this.drawCharacterBadge(
       visual.badgeBg,
-      visual.sprite.x,
+      visual.baseX,
       badgeY,
+      visual.badgeText.width,
       isGhost,
       visual.def.kind === 'gate',
     );
-    visual.badgeBg.setPosition(0, 0);
+    visual.badgeBg.setPosition(visual.sprite.x - visual.baseX, 0);
     visual.badgeText.setPosition(visual.sprite.x, badgeY);
-    visual.badgeText.setText(surface);
     this.showTargetRingsForEncounter(encounterId);
   }
 

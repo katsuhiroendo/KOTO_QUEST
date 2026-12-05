@@ -27,9 +27,9 @@
           type="button"
           class="lacquer-btn"
           id="btn-open-settings"
-          data-i18n="nav.settings"
         >
-          設定
+          <span aria-hidden="true">🔊</span>
+          <span data-i18n="nav.settings">設定</span>
         </button>
         <button
           type="button"
@@ -55,6 +55,18 @@
             <button type="button" class="btn btn--primary" id="btn-reload" data-i18n="error.reload">
               再読み込み
             </button>
+          </div>
+        </section>
+
+        <!-- JLS Launch Gate (shown when the game was not opened from JLS) -->
+        <section id="view-jls-gate" class="screen-panel" hidden>
+          <div class="washi-panel washi-panel--narrow">
+            <p class="jls-gate__brand">KOTO QUEST</p>
+            <h1 class="jls-gate__title" data-i18n="gate.title">JLSから開いてください</h1>
+            <p data-i18n="gate.message">
+              このゲームは、Japanese Learning Studio（JLS）にログインしてから開いてください。
+            </p>
+            <a class="btn btn--primary jls-gate__link" id="link-open-jls" data-i18n="gate.open">JLSを開く</a>
           </div>
         </section>
 
@@ -397,29 +409,30 @@
         <div class="dialog-body">
           <h1 id="settings-title" data-i18n="settings.title">設定</h1>
           <div class="settings-form">
-            <div class="language-strip" id="language-settings" role="group" aria-labelledby="language-settings-label">
-              <span class="language-strip__label" id="language-settings-label" data-i18n="settings.language">表示言語</span>
-            </div>
+            <h2 class="settings-subtitle" data-i18n="settings.volume">音量</h2>
             <div class="setting-row">
               <label for="range-bgm">
                 <span data-i18n="settings.bgm">BGM 音量</span>
                 <output id="val-bgm">45%</output>
               </label>
-              <input id="range-bgm" type="range" min="0" max="100" value="45" />
+              <input id="range-bgm" type="range" min="0" max="100" value="45" step="5" autofocus />
             </div>
             <div class="setting-row">
               <label for="range-sfx">
                 <span data-i18n="settings.sfx">効果音 音量</span>
                 <output id="val-sfx">75%</output>
               </label>
-              <input id="range-sfx" type="range" min="0" max="100" value="75" />
+              <input id="range-sfx" type="range" min="0" max="100" value="75" step="5" />
             </div>
             <div class="setting-row">
               <label for="range-voice">
                 <span data-i18n="settings.voice">日本語音声 音量</span>
                 <output id="val-voice">95%</output>
               </label>
-              <input id="range-voice" type="range" min="0" max="100" value="95" />
+              <input id="range-voice" type="range" min="0" max="100" value="95" step="5" />
+            </div>
+            <div class="language-strip" id="language-settings" role="group" aria-labelledby="language-settings-label">
+              <span class="language-strip__label" id="language-settings-label" data-i18n="settings.language">表示言語</span>
             </div>
             <div class="setting-row setting-row--check">
               <input id="check-reduced-motion" type="checkbox" />
@@ -436,10 +449,23 @@
             <p class="small-note" data-i18n="settings.audioNote"></p>
           </div>
           <div class="dialog-actions">
-            <button type="button" class="btn btn--primary" id="btn-settings-close" autofocus data-i18n="nav.close">
+            <button type="button" class="btn btn--primary" id="btn-settings-close" data-i18n="nav.close">
               とじる
             </button>
           </div>
+        </div>
+      </dialog>
+
+      <dialog id="dialog-ranking" class="game-dialog" aria-labelledby="ranking-title">
+        <div class="dialog-body result-body">
+          <div class="result-arcade-ribbon">TOP 3</div>
+          <h1 id="ranking-title" data-i18n="ranking.title">言葉の勇者ランキング</h1>
+          <p class="muted-text" data-i18n="ranking.rule">各ステージのベストスコアの合計</p>
+          <ol class="ranking-rows" id="ranking-rows"></ol>
+          <p class="ranking-note" id="ranking-note" role="status"></p>
+          <button type="button" class="btn btn--primary" id="btn-ranking-go" data-i18n="ranking.go">
+            冒険へ出発
+          </button>
         </div>
       </dialog>
 
@@ -485,7 +511,7 @@
             <p class="muted-text" data-i18n="result.practiced">文字の習得レベル変化</p>
             <div class="result-chars" id="result-chars" lang="ja"></div>
           </div>
-          <div class="result-words-wrap">
+          <div class="result-words-wrap" id="result-words-wrap">
             <p class="muted-text" data-i18n="result.wordsUnlocked">あ〜おで作れる言葉（タップで発音）</p>
             <div class="result-words" id="result-words"></div>
           </div>
@@ -502,6 +528,10 @@
             </button>
             <button type="button" class="btn btn--ghost" id="btn-result-home" data-i18n="nav.home">
               ホームへ
+            </button>
+            <button type="button" class="btn btn--ghost" id="btn-result-settings">
+              <span aria-hidden="true">🔊</span>
+              <span data-i18n="nav.settings">設定</span>
             </button>
           </div>
         </div>

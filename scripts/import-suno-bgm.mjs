@@ -13,6 +13,8 @@ import { resolve } from 'node:path';
 const BGM_DIR = resolve(process.cwd(), 'public/assets/audio/bgm');
 
 const TRACK_FILES = {
+  home: 'home-title.mp3',
+  clear: 'stage-clear.mp3',
   'world-1': 'world01-meadow.mp3',
   'world-2': 'world02-bamboo.mp3',
   'world-3': 'world03-katakana.mp3',

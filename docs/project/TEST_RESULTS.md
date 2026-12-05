@@ -70,3 +70,11 @@
 - `npm run package:pages` 合格：ESLint 0 errors / `tsc --noEmit` 0 errors / Vitest **5ファイル・18テスト全通過** / Vite本番ビルド 245ms / `release/koto-quest-cloudflare-pages.zip`（**4.66 MB**、全83ファイル / 上限20,000、最大ファイル `assets/phaser-*.js` 1.30 MB / 上限25 MB）。
 - Playwright E2E（`tests/e2e/bgm-and-pages.spec.ts`）合格（1/1 passed, 4.9s）：全7ワールドマップ＆全7背景パノラマの HTTP 200 配信、`#world-picker` によるワールド1〜7切替時の `.overworld-img[src]` 動的変更、および 404・Console・Page エラー **0件** を確認。
 - 画面目視QA：`test-results/visual-review/arcade-v2/world04-map-ui.png`（実りの街道）および `world07-map-ui.png`（星巡りの城）を確認し、縦書き巻物タイトル・ノード・破線ルート・背景色調の視認性に問題ないことを確認。
+
+## JLS 限定起動・TOP 3・音量設定・メニューBGM・教科書ローマ字（2026-12-05、ADR-009）
+- `npm run check` 合格：ESLint 0 errors / `tsc --noEmit` 0 errors / Vitest **8ファイル・48テスト** / Vite ビルド。
+- Playwright（Chromium）**12/12 合格**：JLS ゲート（直接アクセス・偽造・期限切れで拒否、言語、360px、再読み込みで継続・新タブで拒否）、TOP 3（表示・JLS 不通でも開始・Space で開始）、音量設定（一時停止・矢印キー・保存）、押しっぱなしキーの誤決定防止、第1面通し、ワールド2-10・4-4・5-15 の札の幅（文字幅＋20px ≦ 枠幅）と教科書ローマ字の選択肢。
+- JLS（ブランチ `p2/integrate-koto-quest`）`pnpm verify` 合格（終了コード 0、API 550・Web 293 テストほか。lint 警告3件は既存ファイル）。
+- ローカル通し確認（架空アカウント、JLS は worktree の 8794、ゲームは 4392 で `VITE_JLS_URL` 付きビルド）：教師・生徒とも JLS からゲームを開けた。生徒のベトナム語設定が引き継がれた。直接アクセスはゲート表示。生徒の記録（1面・1,234点）がゲームの画面から送られて HTTP 200 で保存され、TOP 3 に生徒名で表示された。確認後、`VITE_JLS_URL` なしで再ビルドした。
+- 未実施：本番（Cloudflare Pages・JLS 本番）での確認、実機、Suno 曲を入れた状態での確認。
+

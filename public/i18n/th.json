@@ -160,5 +160,18 @@
   "boss.star-dragon": "มังกรแห่งมงกุฎดาว",
   "boss.sakura-bell": "ผู้พิทักษ์ระฆังซากุระ",
   "preview.bossStart": "ลองสู้กับบอส",
-  "boss.charge": "บอสกำลังสะสมพลังเวท"
+  "boss.charge": "บอสกำลังสะสมพลังเวท",
+  "gate.title": "โปรดเปิดเกมจาก JLS",
+  "gate.message": "โปรดเข้าสู่ระบบ Japanese Learning Studio (JLS) แล้วเปิดเกมนี้จากที่นั่น",
+  "gate.open": "เปิด JLS",
+  "settings.volume": "ระดับเสียง",
+  "ranking.title": "อันดับผู้กล้าแห่งถ้อยคำ",
+  "ranking.rule": "ผลรวมคะแนนสูงสุดของแต่ละด่าน",
+  "ranking.stages": "ผ่านแล้ว {count} ด่าน",
+  "ranking.empty": "ยังไม่มีสถิติ",
+  "ranking.loading": "กำลังโหลดอันดับ…",
+  "ranking.offline": "โหลดอันดับไม่ได้ แต่ยังเล่นเกมได้ตามปกติ",
+  "ranking.myBest": "คุณ: อันดับ {rank} · {score} คะแนน",
+  "ranking.first": "ผ่านด่านเพื่อเข้าร่วมการจัดอันดับ",
+  "ranking.go": "ออกผจญภัย"
 }

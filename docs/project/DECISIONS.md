@@ -65,3 +65,17 @@
   2. **ゼロ404 BGMマニフェスト & Suno取り込み自動化**: `public/assets/audio/bgm/manifest.json` 登録済みファイルのみをフェッチすることで静的配信時の404コンソールエラーを完全に防止し、`npm run bgm:import`（`scripts/import-suno-bgm.mjs`）で音量正規化と自動登録を行える構成とする。
   3. **Cloudflare Pages 無料枠公開前整備**: `public/_headers`（CSP・セキュリティヘッダ・アセット別キャッシュ制御）、`public/favicon.svg`（favicon 404解消）、および `npm run package:pages`（`scripts/package-pages.mjs`：無料枠制限チェック＆Direct Upload用ZIP生成）を整備する。本番公開は Suno BGM 組み込みおよび所有者承認まで保留する。
 - **影響範囲**: `src/audio/bgmTracks.ts`, `src/audio/audioManager.ts`, `src/app/GameController.ts`, `public/assets/audio/bgm/manifest.json`, `public/_headers`, `public/favicon.svg`, `index.html`, `package.json`, `scripts/import-suno-bgm.mjs`, `scripts/package-pages.mjs`, `docs/audio/SUNO_BGM_PROMPTS.md`, `docs/release/README.md`, `tests/unit/bgmTracks.test.ts`。
+
+## ADR-009: JLS 限定起動・利用者別の保存・TOP 3 ランキング・キー操作メニュー・メニューBGM・教科書ローマ字
+- **日付**: 2026-12-05
+- **決定**:
+  1. **JLS からのみ起動**: 既存4ゲームと同じ方式にする（所有者の決定）。JLS が `aud: "koto-quest"`、24時間有効の HMAC-SHA256 チケット（`jti, uid, role, locale, aud, iat, exp`、氏名は含めない）を発行し、ゲームはブラウザで共有鍵を使って検証する。チケットと言語は URL から消し、チケットは sessionStorage に置いて再読み込み時に再検証する。新しいタブで直接開くと「JLSから開いてください」の画面になる。開発サーバー（DEV）だけは確認なしで起動する。
+     - 共有鍵は公開される JavaScript に入るため、チケットは偽造できる。本当の認可の境界ではない（4ゲームと同じ前提）。
+  2. **利用者別の保存**: IndexedDB を `koto-quest-db:<uid>` に分け、同じ端末を複数の生徒が使っても記録が混ざらないようにする。
+  3. **TOP 3 ランキング**: 「はじめる」「つづきから」の前に TOP 3 を出す。点数は、クリア済みステージそれぞれの最高点の合計（同じ面を繰り返しても増えない）。JLS の `POST /api/v1/koto-quest/ranking` に、チケットと合計を送る（点数 0 は読み取りだけ）。名前は、有効なチケットを持つ既存の利用者にだけ返す。空の順位は「記録なし」と表示し、架空の名前は出さない。JLS に届かなくてもゲームは始められる。
+  4. **キー操作のメニュー**: クリア画面は「次のステージ」（ない場合は「もう一度」）を最初から選び、矢印キーで選んでスペース／Enter で決める。開いた直後 350ms のキー入力と、押しっぱなしの連続入力は無視する（戦闘で押していたキーで誤って決定しないため）。
+  5. **音量設定**: BGM・効果音・音声の音量を設定で変えられる。プレイ中に開くと一時停止し、閉じるとそのままゲームに戻る。
+  6. **メニューBGM**: ホームとワールドマップで `home`、クリア後 1.7 秒で `clear` を流す。MP3 がなければ内蔵シンセ。ブラウザの制限で、音は最初のクリックかキー入力のあとに始まる。ページが隠れたら止める。
+  7. **教科書ローマ字**: ローマ字はかなの読みから生成し、教室の教科書のルールに合わせる（長音は oo・ee、助詞を o、形容詞はハイフン、ぢ・づは ji・zu）。詳細は `docs/spec/data-design.md`。
+  8. **敵の札**: 敵の上の文字の札は、文字の幅に合わせて横に伸ばす。3文字以上は字を少し小さくする。
+- **影響範囲**: `src/main.ts`, `src/app/{jlsGate,ranking,GameController}.ts`, `src/ui/{jlsGateView,rankingDialog,dialogKeys}.ts`, `src/audio/*`, `src/content/{romaji,expansion,expansionCurriculum}.ts`, `src/game/StageScene.ts`, `public/_headers`（connect-src に JLS）, `public/i18n/*.json`, `public/content/hiragana-stage1.json`, JLS リポジトリ（ブランチ `p2/integrate-koto-quest`）。

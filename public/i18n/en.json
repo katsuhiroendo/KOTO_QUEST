@@ -160,5 +160,18 @@
   "boss.star-dragon": "Star-Crowned Dragon",
   "boss.sakura-bell": "Sakura Bell Guardian",
   "preview.bossStart": "Try boss battle",
-  "boss.charge": "Boss charging"
+  "boss.charge": "Boss charging",
+  "gate.title": "Open this game from JLS",
+  "gate.message": "Please sign in to Japanese Learning Studio (JLS) and open this game from there.",
+  "gate.open": "Open JLS",
+  "settings.volume": "Volume",
+  "ranking.title": "Heroes of Words",
+  "ranking.rule": "Total of your best score on each stage",
+  "ranking.stages": "Stages cleared: {count}",
+  "ranking.empty": "No record",
+  "ranking.loading": "Loading the ranking…",
+  "ranking.offline": "The ranking could not be loaded. You can still play.",
+  "ranking.myBest": "You: #{rank} · {score} pts",
+  "ranking.first": "Clear a stage to join the ranking.",
+  "ranking.go": "Start the adventure"
 }

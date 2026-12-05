@@ -160,5 +160,18 @@
   "boss.star-dragon": "Naga Mahkota Bintang",
   "boss.sakura-bell": "Penjaga Lonceng Sakura",
   "preview.bossStart": "Coba lawan bos",
-  "boss.charge": "Bos mengisi energi sihir"
+  "boss.charge": "Bos mengisi energi sihir",
+  "gate.title": "Buka game ini dari JLS",
+  "gate.message": "Silakan masuk ke Japanese Learning Studio (JLS), lalu buka game ini dari sana.",
+  "gate.open": "Buka JLS",
+  "settings.volume": "Volume",
+  "ranking.title": "Pahlawan Kata",
+  "ranking.rule": "Total skor terbaik tiap level",
+  "ranking.stages": "{count} level selesai",
+  "ranking.empty": "Belum ada rekor",
+  "ranking.loading": "Memuat peringkat…",
+  "ranking.offline": "Peringkat tidak dapat dimuat. Kamu tetap bisa bermain.",
+  "ranking.myBest": "Kamu: #{rank} · {score} poin",
+  "ranking.first": "Selesaikan satu level untuk masuk peringkat.",
+  "ranking.go": "Mulai petualangan"
 }

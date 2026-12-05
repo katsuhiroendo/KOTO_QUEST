@@ -3,6 +3,7 @@
 ## 公開前前提（2026-12-05 時点）
 
 - **公開ステータス**: **保留中**（Suno BGM 組み込み完了＋所有者の明示承認後に公開）
+- **起動元**: JLS からのみ（ADR-009）。ゲームを先に公開し、URL を確かめてから JLS 側を公開する（`docs/spec/deployment.md`）。
 - **配信先**: Cloudflare Pages 無料枠（Direct Upload または GitHub 連携）
 - **セキュリティ・配信設定**:
   - `public/_headers` → ビルド時に `dist/_headers` へ出力（CSP・`X-Content-Type-Options: nosniff`・`X-Frame-Options: DENY`・`Referrer-Policy`・`Permissions-Policy`・静的アセット別キャッシュ設定）
@@ -27,6 +28,7 @@
 1. Cloudflare ダッシュボードの左メニュー **Compute → Workers & Pages** から **Create application → Pages → Upload assets（Direct Upload）** を選択する。
 2. プロジェクト名（例：`koto-quest`）を指定し、`release/koto-quest-cloudflare-pages.zip` をアップロードする。
 3. 発行された `https://<project>.pages.dev` の HTTPS URL で以下を確認する：
+   - URL を直接開くと「JLSから開いてください」が出ること、JLS から開くとホームが出ること、TOP 3 が表示されること
    - ホーム画面・7言語切替・ワールドマップ・第1面探索＆戦闘・ボス戦（`?boss=1`〜`7`）
    - DevTools ネットワーク／コンソールで CSP 違反・404 エラー・JS エラーが 0 件であること
    - 日本語音声再生・BGM 再生＆ダッキング・リロード後の保存復元

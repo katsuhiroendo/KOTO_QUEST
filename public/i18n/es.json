@@ -160,5 +160,18 @@
   "boss.star-dragon": "Dragón de la Corona Estelar",
   "boss.sakura-bell": "Guardián de la Campana Sakura",
   "preview.bossStart": "Probar combate contra el jefe",
-  "boss.charge": "El jefe carga magia"
+  "boss.charge": "El jefe carga magia",
+  "gate.title": "Abre este juego desde JLS",
+  "gate.message": "Inicia sesión en Japanese Learning Studio (JLS) y abre este juego desde allí.",
+  "gate.open": "Abrir JLS",
+  "settings.volume": "Volumen",
+  "ranking.title": "Héroes de las palabras",
+  "ranking.rule": "Suma de tu mejor puntuación en cada nivel",
+  "ranking.stages": "Niveles superados: {count}",
+  "ranking.empty": "Sin registro",
+  "ranking.loading": "Cargando la clasificación…",
+  "ranking.offline": "No se pudo cargar la clasificación. Puedes seguir jugando.",
+  "ranking.myBest": "Tú: n.º {rank} · {score} puntos",
+  "ranking.first": "Supera un nivel para entrar en la clasificación.",
+  "ranking.go": "Empezar la aventura"
 }

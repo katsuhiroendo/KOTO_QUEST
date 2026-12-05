@@ -160,5 +160,18 @@
   "boss.star-dragon": "Rồng Vương Miện Sao",
   "boss.sakura-bell": "Hộ vệ Chuông Anh Đào",
   "preview.bossStart": "Thử đấu thủ lĩnh",
-  "boss.charge": "Thủ lĩnh nạp phép"
+  "boss.charge": "Thủ lĩnh nạp phép",
+  "gate.title": "Hãy mở trò chơi từ JLS",
+  "gate.message": "Vui lòng đăng nhập Japanese Learning Studio (JLS) rồi mở trò chơi này từ đó.",
+  "gate.open": "Mở JLS",
+  "settings.volume": "Âm lượng",
+  "ranking.title": "Bảng xếp hạng anh hùng",
+  "ranking.rule": "Tổng điểm cao nhất của từng màn",
+  "ranking.stages": "Đã qua {count} màn",
+  "ranking.empty": "Chưa có kỷ lục",
+  "ranking.loading": "Đang tải bảng xếp hạng…",
+  "ranking.offline": "Không tải được bảng xếp hạng. Bạn vẫn có thể chơi.",
+  "ranking.myBest": "Bạn: hạng {rank} · {score} điểm",
+  "ranking.first": "Hãy vượt qua một màn để vào bảng xếp hạng.",
+  "ranking.go": "Bắt đầu phiêu lưu"
 }

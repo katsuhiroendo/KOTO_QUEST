@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { launchFromJls } from '../jlsTicket';
 
 interface BgmSnapshot {
   readonly activeBgmTrack: string;
@@ -44,7 +45,7 @@ test.describe('Cloudflare Pages Static Health & BGM Manifest', () => {
     }
 
     // Boot Home -> World Map -> switch across all 7 worlds verifying unique map src loads cleanly
-    await page.goto('/');
+    await launchFromJls(page);
     await expect(page.locator('#view-home')).toBeVisible();
     await page.click('#btn-home-stages');
     await expect(page.locator('#view-world-select')).toBeVisible();

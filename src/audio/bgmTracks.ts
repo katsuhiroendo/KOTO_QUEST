@@ -1,6 +1,8 @@
 import type { StageConfig } from '../content/types';
 
 export type BgmTrackId =
+  | 'home'
+  | 'clear'
   | 'world-1'
   | 'world-2'
   | 'world-3'
@@ -61,6 +63,46 @@ function transposeProfile(base: BgmSynthProfile, ratio: number, stepMs: number):
 }
 
 export const BGM_TRACKS: Readonly<Record<BgmTrackId, BgmTrackSpec>> = {
+  home: {
+    id: 'home',
+    fileUrl: './assets/audio/bgm/home-title.mp3',
+    isBoss: false,
+    labelJa: 'ホーム・ワールドマップ',
+    synth: {
+      stepMs: 460,
+      // Calm D major pentatonic over a slow koto pattern
+      melodyHz: [
+        587.33, 0, 739.99, 880.0, 0, 987.77, 880.0, 0, 739.99, 0, 659.25, 587.33, 0, 659.25, 739.99, 0,
+        880.0, 0, 987.77, 1174.66, 0, 987.77, 880.0, 0, 739.99, 880.0, 659.25, 0, 587.33, 0, 0, 0,
+      ],
+      arpHz: [
+        293.66, 440.0, 587.33, 440.0, 246.94, 369.99, 493.88, 369.99,
+        196.0, 293.66, 392.0, 293.66, 220.0, 329.63, 440.0, 329.63,
+      ],
+      bassHz: [146.83, 0, 0, 0, 123.47, 0, 0, 0, 98.0, 0, 0, 0, 110.0, 0, 0, 0],
+      percussive: false,
+    },
+  },
+  clear: {
+    id: 'clear',
+    fileUrl: './assets/audio/bgm/stage-clear.mp3',
+    isBoss: false,
+    labelJa: 'ステージクリア',
+    synth: {
+      stepMs: 270,
+      // Bright G major festival steps
+      melodyHz: [
+        783.99, 987.77, 1174.66, 987.77, 880.0, 987.77, 783.99, 0, 659.25, 783.99, 880.0, 987.77, 880.0, 0, 783.99, 0,
+        783.99, 987.77, 1174.66, 1318.51, 1174.66, 987.77, 880.0, 0, 987.77, 880.0, 783.99, 659.25, 783.99, 0, 0, 0,
+      ],
+      arpHz: [
+        392.0, 493.88, 587.33, 493.88, 392.0, 493.88, 587.33, 493.88,
+        329.63, 392.0, 493.88, 392.0, 293.66, 369.99, 440.0, 369.99,
+      ],
+      bassHz: [196.0, 0, 0, 0, 196.0, 0, 0, 0, 164.81, 0, 0, 0, 146.83, 0, 0, 0],
+      percussive: false,
+    },
+  },
   'world-1': {
     id: 'world-1',
     fileUrl: './assets/audio/bgm/world01-meadow.mp3',
@@ -73,7 +115,7 @@ export const BGM_TRACKS: Readonly<Record<BgmTrackId, BgmTrackSpec>> = {
     fileUrl: './assets/audio/bgm/world02-bamboo.mp3',
     fallbackFileUrl: './assets/audio/bgm/world01-meadow.mp3',
     isBoss: false,
-    labelJa: 'ワールド2：特殊音の竹林',
+    labelJa: 'ワールド2：雷鳴の渓谷',
     synth: transposeProfile(WORLD_SYNTH_BASE, 1.0595, 365),
   },
   'world-3': {
@@ -81,7 +123,7 @@ export const BGM_TRACKS: Readonly<Record<BgmTrackId, BgmTrackSpec>> = {
     fileUrl: './assets/audio/bgm/world03-katakana.mp3',
     fallbackFileUrl: './assets/audio/bgm/world01-meadow.mp3',
     isBoss: false,
-    labelJa: 'ワールド3：カタカナの街',
+    labelJa: 'ワールド3：折り紙の塔',
     synth: transposeProfile(WORLD_SYNTH_BASE, 1.1225, 345),
   },
   'world-4': {
@@ -89,7 +131,7 @@ export const BGM_TRACKS: Readonly<Record<BgmTrackId, BgmTrackSpec>> = {
     fileUrl: './assets/audio/bgm/world04-harvest.mp3',
     fallbackFileUrl: './assets/audio/bgm/world01-meadow.mp3',
     isBoss: false,
-    labelJa: 'ワールド4：ことばの収穫祭',
+    labelJa: 'ワールド4：実りの街道',
     synth: transposeProfile(WORLD_SYNTH_BASE, 0.9439, 360),
   },
   'world-5': {
@@ -97,7 +139,7 @@ export const BGM_TRACKS: Readonly<Record<BgmTrackId, BgmTrackSpec>> = {
     fileUrl: './assets/audio/bgm/world05-kanji.mp3',
     fallbackFileUrl: './assets/audio/bgm/world01-meadow.mp3',
     isBoss: false,
-    labelJa: 'ワールド5：赤岩の漢字山',
+    labelJa: 'ワールド5：石刻の山',
     synth: transposeProfile(WORLD_SYNTH_BASE, 0.8909, 375),
   },
   'world-6': {
@@ -105,7 +147,7 @@ export const BGM_TRACKS: Readonly<Record<BgmTrackId, BgmTrackSpec>> = {
     fileUrl: './assets/audio/bgm/world06-scrolls.mp3',
     fallbackFileUrl: './assets/audio/bgm/world01-meadow.mp3',
     isBoss: false,
-    labelJa: 'ワールド6：文脈の霊泉',
+    labelJa: 'ワールド6：文脈の水路',
     synth: transposeProfile(WORLD_SYNTH_BASE, 1.1892, 370),
   },
   'world-7': {
@@ -113,7 +155,7 @@ export const BGM_TRACKS: Readonly<Record<BgmTrackId, BgmTrackSpec>> = {
     fileUrl: './assets/audio/bgm/world07-kingdom.mp3',
     fallbackFileUrl: './assets/audio/bgm/world01-meadow.mp3',
     isBoss: false,
-    labelJa: 'ワールド7：星冠の文字王国',
+    labelJa: 'ワールド7：星巡りの城',
     synth: transposeProfile(WORLD_SYNTH_BASE, 1.2599, 340),
   },
   // 8 Distinct Boss Stage BGM Tracks (every boss stage has its own unique music!)

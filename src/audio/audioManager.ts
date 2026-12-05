@@ -67,6 +67,12 @@ export class AudioManager {
     }
   }
 
+  /** Silences everything while the tab is in the background; resumes only audio that was already unlocked. */
+  public setPageHidden(hidden: boolean): void {
+    if (!this.ctx) return;
+    void (hidden ? this.ctx.suspend() : this.ctx.resume()).catch(() => undefined);
+  }
+
   private updateBgmGain(): void {
     if (!this.ctx || !this.bgmGain) return;
     // KQ-ARCADE-002 Section 34: duck BGM to ~30% (25-40% target) during Japanese voice playback

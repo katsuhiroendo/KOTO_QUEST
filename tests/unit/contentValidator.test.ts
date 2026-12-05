@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildExpansion } from '../../src/content/expansion';
+import { romajiFromKana } from '../../src/content/romaji';
 import { buildEncounterItemQueue, createQuestion } from '../../src/learning/questionFactory';
 import { createInitialProgress } from '../../src/learning/mastery';
 import { UI_LANGUAGES, type I18nDict } from '../../src/ui/i18n';
@@ -16,6 +17,26 @@ function loadPublicJson<T>(relativePath: string): T {
   const fullPath = resolve(process.cwd(), 'public', relativePath);
   return JSON.parse(readFileSync(fullPath, 'utf-8')) as T;
 }
+
+describe('Textbook romaji', () => {
+  it.each([
+    ['けいたい', 'keetai'], ['えいご', 'eego'], ['ぜんてい', 'zentee'], ['ていこう', 'teekoo'], ['せつめい', 'setsumee'],
+    ['かんきょう', 'kankyoo'], ['ひょうき', 'hyooki'], ['ひじょう', 'hijoo'], ['こうか', 'kooka'], ['ないよう', 'naiyoo'],
+    ['きっぷ', 'kippu'], ['きって', 'kitte'], ['くっし', 'kusshi'], ['カップ', 'kappu'], ['マップ', 'mappu'], ['いっち', 'itchi'],
+    ['さむ-い', 'samu-i'], ['を', 'o'], ['ぢ', 'ji'], ['づ', 'zu'], ['しんよう', "shin'yoo"], ['コーヒー', 'koohii'],
+  ])('%s → %s', (kana, romaji) => expect(romajiFromKana(kana)).toBe(romaji));
+
+  it('keeps speech in kana while the choices use the textbook spelling', () => {
+    const base = loadPublicJson<ContentPack>('content/hiragana-stage1.json').items;
+    const items = buildExpansion(base).items;
+    const find = (surface: string) => items.find((item) => item.surface === surface);
+    expect(find('学校')).toMatchObject({ kana: 'がっこう', romaji: 'gakkoo' });
+    expect(find('先生')).toMatchObject({ kana: 'せんせい', romaji: 'sensee' });
+    expect(find('大きい')).toMatchObject({ kana: 'おおきい', romaji: 'ooki-i' });
+    expect(find('こんにちは')).toMatchObject({ kana: 'こんにちは', romaji: 'konnichiwa' });
+    for (const item of base) expect(romajiFromKana(item.kana)).toBe(item.romaji);
+  });
+});
 
 describe('ContentPack & StagePack Validator', () => {
   it('validates all 46 hiragana and the ten World 1 levels', () => {

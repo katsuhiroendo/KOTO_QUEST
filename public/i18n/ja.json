@@ -160,5 +160,18 @@
   "boss.star-dragon": "星冠の龍",
   "boss.sakura-bell": "桜鐘の守り主",
   "preview.bossStart": "ボス戦を試す",
-  "boss.charge": "ボスの魔力充填"
+  "boss.charge": "ボスの魔力充填",
+  "gate.title": "JLSから開いてください",
+  "gate.message": "このゲームは、Japanese Learning Studio（JLS）にログインしてから開いてください。",
+  "gate.open": "JLSを開く",
+  "settings.volume": "音量",
+  "ranking.title": "言葉の勇者ランキング",
+  "ranking.rule": "各ステージのベストスコアの合計",
+  "ranking.stages": "{count}面クリア",
+  "ranking.empty": "記録なし",
+  "ranking.loading": "ランキングを読み込んでいます…",
+  "ranking.offline": "ランキングを読み込めませんでした。ゲームはこのまま遊べます。",
+  "ranking.myBest": "あなたは {rank}位 · {score}点",
+  "ranking.first": "ステージをクリアすると、ランキングに参加できます。",
+  "ranking.go": "冒険へ出発"
 }

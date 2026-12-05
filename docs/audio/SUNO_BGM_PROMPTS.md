@@ -1,41 +1,148 @@
-# KOTO QUEST — Suno BGM 作曲プロンプト完全ガイド（探索 ＋ ボス戦全8曲）
+# KOTO QUEST — Suno BGM 作曲プロンプト（ホーム・クリア・探索7曲・ボス8曲）
 
-最終更新: 2026-12-05  
-対象システム: `src/audio/bgmTracks.ts` / `src/audio/audioManager.ts` / `public/assets/audio/bgm/manifest.json`
+最終更新: 2026-12-05
+対象: `src/audio/bgmTracks.ts` / `scripts/import-suno-bgm.mjs` / `public/assets/audio/bgm/`
 
-> [!IMPORTANT]
-> **共通設定（全曲共通・必須）**
-> - Suno（https://suno.com/create）で **Custom Mode ON** / **Instrumental ON（ボーカル無し）** にして生成してください（日本語の発音学習音声とぶつからないようにするため）。
-> - 生成した MP3 を `public/assets/audio/bgm/` へ指定ファイル名で保存し、`node scripts/import-suno-bgm.mjs --normalize` を実行すると、音量正規化（`-16 LUFS`・軽量128kbps）と `manifest.json` 登録が自動完了し、ゲーム内で即時再生されます。
-> - 商用公開する場合は Suno Pro / Premier プランの利用規約に沿って生成し、`docs/asset-license/ASSET_LICENSES.md` に記録してください。
+PART 1（ホーム・クリア）と PART 2（探索7曲）は未制作。PART 3（ボス8曲）は制作済みで、記録のため残している。
 
 ---
 
-## PART 1：探索ステージ BGM（基本1曲〜ワールド別最大7曲）
+## 0. このゲームの音の方針（全曲共通）
 
-まずは **`world01-meadow.mp3`** を配置すれば全通常ステージの標準BGMとして自動適用されます（World 2〜7 用を個別配置するとワールドごとに自動切替）。
+KOTO QUEST は、日本語を学ぶ人がひらがな・カタカナ・漢字を読みながら進む横スクロールの冒険です。絵は桜・神社・竹林・水路・浮島の城などの「明るい和風ファンタジー」で、怖さより、わくわく感と温かさが中心です。音楽はこれを支える脇役で、次の条件を必ず守ります。
 
-### Track W1（最優先）：ひらがなの草原（通常探索）
-- **配置先**: `public/assets/audio/bgm/world01-meadow.mp3`
+1. **歌なし。** 問題を出すたびに、日本語の発音音声が流れます。人の声（歌・コーラス・掛け声・ささやき）は聞き取りの邪魔になるので一切入れません。
+2. **声の帯域を空ける。** 発音音声と同じ中音域（およそ 300Hz〜3kHz）で、ずっと鳴り続ける太いリード（シンセのリードや大きなブラスなど）は避けます。メロディは笛・琴・鉄琴など、軽く抜ける音色にします。
+3. **何十回聞いても疲れない。** 探索曲は1ステージ数分、それを何十ステージも聞き続けます。派手な盛り上がり・急な転調・大きなシンバルの一撃・ドロップは入れません。音量はずっとほぼ一定にします。
+4. **ループさせる。** ゲームは曲の最後まで流すと頭に戻ります。フェードアウトやはっきりした終止で終わる曲は、戻るときに不自然に聞こえます。
+5. **子どもにも大人にも。** 7〜70歳くらいの学習者が対象です。暗すぎ・怖すぎ・攻撃的すぎにはしません。
+6. **作家名・作品名を書かない。** Suno は実在の作曲家名やゲーム名・作品名を受け付けません。また、権利の面でも書かないでください。雰囲気は楽器・音階・情景で伝えます。
+
+### Suno の操作
+- **Custom モードを ON**、**Instrumental を ON** にします。
+- **Style of Music** 欄に、各曲の英語プロンプトをそのまま貼ります。
+- **Exclude Styles** 欄（ある場合）に、下の「共通の除外」と、各曲の除外を貼ります。
+- **曲名（Title）** は、下のファイル名の拡張子を除いたものにすると、後で整理しやすいです。
+- 1回の生成で2曲できます。気に入るものが出るまで何度か作り直してください。2〜3回で十分なことが多いです。
+- Suno のバージョンによっては、詳細設定に「Weirdness（意外さ）」「Style Influence（スタイルへの忠実さ）」があります。あれば、**Weirdness は低め（30〜40%）**、**Style Influence は高め（70〜80%）** にすると、プロンプトどおりで穏やかな曲になりやすいです。
+
+### 共通の除外（Exclude Styles）
+```text
+vocals, singing, choir, chant, spoken word, vocal chops, humming, shouting, EDM drop, dubstep, heavy metal, distorted guitar, horror, dark ambient, aggressive, loud crash cymbals, fade out
+```
+
+### 曲を選ぶときのチェック
+- [ ] 歌・コーラス・掛け声が一瞬でも入っていない（「ハッ」などの掛け声も不可）。
+- [ ] 最初の数秒で、すでに曲の雰囲気が始まっている（長い無音や効果音のイントロがない）。
+- [ ] 終わりがフェードアウトや「ジャーン」で終わらず、頭に戻ってもつながって聞こえる。
+- [ ] 発音音声を重ねても、声がはっきり聞こえる。ゲームで「設定 → 音声」のサンプルを鳴らしながら聞くと確かめられます。
+- [ ] 途中で急に別の曲のように変わらない。
+- [ ] 2分以上ある（短すぎると、すぐ繰り返しに気づきます）。
+
+> [!NOTE]
+> 公開して利用する曲は、商用利用が許されるプランで作ってください。どのプランで、いつ作ったかを `docs/asset-license/ASSET_LICENSES.md` に記録します。プランの利用規約はまだ確認できていません。
+
+---
+
+## PART 1：ホームとクリア（2曲）
+
+### H. ホーム・ワールドマップ —「旅立ちの前の朝」
+- **ファイル名**: `home-title.mp3`
+- **流れる場面**: タイトル（ホーム）画面と、ステージを選ぶワールドマップ。ゲームを開いて最初に聞く曲です。
+- **狙い**: 朝の光の中、桜の丘から冒険の地図を広げる気持ち。「さあ、今日も少し読めるようになろう」と思える、落ち着いた期待感。テンポは遅め、主役は琴と笛。ここで長く操作しても飽きないよう、展開は控えめにします。
 - **Style of Music**:
 ```text
-Japanese fantasy RPG adventure BGM, Studio Ghibli and Okami inspired pastoral orchestral, warm koto arpeggios, airy shinobue Japanese bamboo flute lead, lush pizzicato strings, soft acoustic guitar, gentle wooden chimes, uplifting nostalgic spring breeze atmosphere, D major Yo-scale pentatonic, 108 BPM, seamless video game loop, crystal clear mix, warm spacious reverb, no vocals, instrumental
+gentle Japanese fantasy title screen theme, calm hopeful morning before a journey, slow koto arpeggios and soft shinobue bamboo flute melody, warm felt piano, light pizzicato strings, delicate glockenspiel sparkles, soft string pad, D major pentatonic with yo scale color, 84 BPM, steady relaxed pulse, no drums or only soft shaker, cozy and nostalgic, spring cherry blossoms and paper map, clean warm mix, instrumental, seamless loop, no fade out
 ```
-- **Exclude Styles**: `vocals, singing, speech, heavy distortion, harsh dubstep, dark horror, loud cymbals`
+- **除外（共通に追加）**: `taiko, epic orchestra, fast tempo, brass fanfare`
 
-### Track W2〜W7（任意拡張・ワールド別探索BGM）
-| ファイル名 | ワールド | Suno Style of Music |
-|---|---|---|
-| `world02-bamboo.mp3` | W2 特殊音の竹林 | `Japanese fantasy bamboo forest RPG BGM, crisp shakuhachi flute, nimble koto, light shamisen groove, sparkling wind chimes, brisk woodland percussion, 114 BPM, seamless game loop, instrumental, no vocals` |
-| `world03-katakana.mp3` | W3 カタカナの街 | `Upbeat neo-Japanese fantasy steampunk town RPG BGM, bright shamisen meets playful acoustic jazz piano, lively marimba, crisp snare groove, cheerful bustling market atmosphere, 120 BPM, seamless loop, instrumental` |
-| `world04-harvest.mp3` | W4 ことばの収穫祭 | `Warm autumn Japanese festival RPG exploration BGM, festive shinobue flute, golden koto chords, lively shamisen and light matsuri taiko groove, joyful nostalgic sunset mood, 116 BPM, seamless loop, instrumental` |
-| `world05-kanji.mp3` | W5 赤岩の漢字山 | `Heroic Japanese mountain fortress RPG adventure BGM, noble orchestral strings, resonant shakuhachi, firm koto bassline, steady mountain taiko pulse, inspiring ancient temple atmosphere, 110 BPM, seamless loop, instrumental` |
-| `world06-scrolls.mp3` | W6 文脈の霊泉 | `Mystical sunlit hot-spring shrine RPG BGM, crystalline harp and koto interplay, serene sho mouth organ pad, flowing bamboo flute melody, luminous watercolor atmosphere, 104 BPM, seamless loop, instrumental` |
-| `world07-kingdom.mp3` | W7 星冠の文字王国 | `Majestic celestial Japanese sky-castle RPG adventure BGM, soaring strings, shimmering koto, regal brass accents, sparkling celesta, heroic final journey determination, 124 BPM, seamless loop, instrumental` |
+### C. ステージクリア —「よくできました！」
+- **ファイル名**: `stage-clear.mp3`
+- **流れる場面**: ステージクリアの演出のあと、結果（スコア・メダル・覚えた言葉）が出ている間。ここでもループします。
+- **狙い**: 小さなお祭りのようなごほうびの音楽。学習者が結果を読む時間なので、うるさすぎず、明るくはずむ感じにします。最初の2〜4小節に、短い「やったね」というフレーズを入れます。
+- **Style of Music**:
+```text
+cheerful Japanese festival victory theme for a learning game result screen, short bright celebratory opening phrase then a light bouncy loop, playful shinobue flute and koto, cheerful shamisen plucks, small festival hand drums and wooden blocks, glockenspiel and bell sparkles, warm pizzicato strings, G major pentatonic, 112 BPM, proud happy reward feeling, gentle not loud, kid friendly, instrumental, seamless loop, no fade out
+```
+- **除外（共通に追加）**: `epic trailer, heavy taiko, brass fanfare, slow ballad`
 
 ---
 
-## PART 2：ボス戦専用 BGM（全8ボスステージ・すべて異なる専用曲！）
+## PART 2：探索ステージ（ワールドごとに1曲、全7曲）
+
+各ワールドの通常ステージで流れます。ボスステージでは PART 3 の曲に切り替わります。どの曲も **一定の明るさで、繰り返し聞いて疲れないこと** を最優先にします。ワールドが進むほど少しずつテンポと壮大さを上げ、最後のワールドで最も壮大にします。
+
+| 曲 | ファイル名 | ワールド（画面の名前） | 背景の絵 | テンポ |
+|---|---|---|---|---|
+| W1 | `world01-meadow.mp3` | ひらがなの草原 | 桜の木・山の神社・吊り橋・竹 | 100 |
+| W2 | `world02-bamboo.mp3` | 雷鳴の渓谷 | 深い竹林・霧の滝・崖の小屋 | 104 |
+| W3 | `world03-katakana.mp3` | 折り紙の塔 | 青空に浮かぶ島・五重塔・折り鶴 | 112 |
+| W4 | `world04-harvest.mp3` | 実りの街道 | 紅葉の山・棚田・すすき・夕日 | 100 |
+| W5 | `world05-kanji.mp3` | 石刻の山 | 赤い岩山・石段・石の門・温泉 | 96 |
+| W6 | `world06-scrolls.mp3` | 文脈の水路 | 水路の町・朱の太鼓橋・灯籠・柳 | 92 |
+| W7 | `world07-kingdom.mp3` | 星巡りの城 | 星空とオーロラ・雲の上の城・水晶 | 108 |
+
+※ ファイル名（bamboo・katakana など）は、ワールド名が決まる前の名残です。コードが参照しているので変えません。
+
+### W1. ひらがなの草原 —「はじめの一歩」
+- **狙い**: 最初のワールドで、多くの学習者がいちばん長く聞く曲。春のそよ風、桜、遠くの神社。やさしく前向きで、歩くテンポ。はじめて日本語を読む人を「大丈夫、楽しいよ」と迎える曲です。
+- **Style of Music**:
+```text
+warm Japanese fantasy adventure field theme for a side scrolling game, spring meadow with cherry blossoms and a distant mountain shrine, light walking pace, bright shinobue bamboo flute melody, flowing koto arpeggios, soft acoustic guitar strums, pizzicato strings, gentle wooden percussion and light hand drum, small wind chime sparkles, D major yo scale pentatonic, 100 BPM, hopeful friendly and nostalgic, steady energy all the way through, airy clean mix with space in the midrange, instrumental, seamless loop, no fade out
+```
+- **除外（共通に追加）**: `epic, heavy taiko, brass`
+
+### W2. 雷鳴の渓谷 —「霧の竹林を抜けて」
+- **狙い**: 濁音・拗音に進む、少しだけ難しくなるワールド。深い竹林と霧の滝、遠くでゴロゴロ鳴る雷。W1 より少し引き締まった、冒険が始まった感じ。ただし怖くはしません。雷は遠くの太鼓で表します。
+- **Style of Music**:
+```text
+Japanese fantasy exploration theme in a misty bamboo valley with waterfalls and distant thunder, adventurous and curious, shakuhachi flute melody with breathy tone, quick koto patterns, light shamisen plucks, soft rolling taiko far in the background like distant thunder, bamboo wood percussion, flowing water textures, E minor pentatonic with a hopeful major lift, 104 BPM, steady forward motion, brave but not scary, clear mix, instrumental, seamless loop, no fade out
+```
+- **除外（共通に追加）**: `thunder sound effects, storm noise, horror, epic brass`
+
+### W3. 折り紙の塔 —「空に浮かぶ折り鶴の島」
+- **狙い**: カタカナと長音のワールド。青空に浮かぶ島々、五重塔、紙の鶴がひらひら舞う。軽やかで楽しく、跳ねるリズム。紙が舞うような、ピチカートや鉄琴のきらきらした音を入れます。
+- **Style of Music**:
+```text
+playful Japanese fantasy sky islands theme, floating islands with pagodas and flying paper cranes, light and bouncy, staccato pizzicato strings and koto like fluttering paper, marimba and glockenspiel sparkles, cheerful shinobue flute melody, light shamisen rhythm, soft brushed snare and woodblock groove, airy harp glissandos, A major pentatonic, 112 BPM, whimsical curious and sunny, clean bright mix, instrumental, seamless loop, no fade out
+```
+- **除外（共通に追加）**: `heavy drums, synth lead, electronic, epic`
+
+### W4. 実りの街道 —「夕焼けの収穫の道」
+- **狙い**: 暮らしの言葉（食べ物・色・数・あいさつ）を読むワールド。紅葉の山、棚田、すすき、夕日。家に帰る道のような温かさと、秋祭りの気配。少し懐かしく、心がほっとする曲です。
+- **Style of Music**:
+```text
+warm nostalgic Japanese autumn countryside travel theme, golden rice terraces and red maple mountains at sunset, cozy village road, gentle shinobue flute melody, warm koto chords, relaxed shamisen, soft acoustic guitar, light festival hand drums and wooden clappers in the distance, warm cello and string pad, G major pentatonic, 100 BPM, homey grateful harvest feeling, comforting and steady, warm analog mix, instrumental, seamless loop, no fade out
+```
+- **除外（共通に追加）**: `epic, heavy taiko, sad, slow ballad`
+
+### W5. 石刻の山 —「石段をのぼる修行の道」
+- **狙い**: 基本漢字を読むワールド。赤い岩山、長い石段、石の門、湯けむり。山寺へ向かう修行のような、しっかりした足取り。W1〜W4 より少し落ち着いて重みがありますが、前向きで力強い曲です。
+- **Style of Music**:
+```text
+Japanese fantasy mountain climb theme, red rock cliffs with long stone stairs and an ancient stone gate, determined steady steps, noble shakuhachi melody, firm koto ostinato, low warm strings, soft taiko pulse on every beat kept in the background, wooden temple block accents, gentle bell tones, D dorian with Japanese pentatonic color, 96 BPM, focused patient and quietly heroic, grounded and calm, clean mix with space for voice, instrumental, seamless loop, no fade out
+```
+- **除外（共通に追加）**: `epic trailer, war drums, aggressive, brass fanfare`
+
+### W6. 文脈の水路 —「灯籠の水の町」
+- **狙い**: 文の中で漢字の読みを選ぶワールド。じっくり読んで考える問題が多いので、6曲の中で最も静かで、集中しやすい曲にします。水の町、朱の太鼓橋、灯籠、柳、ゆったり流れる水。
+- **Style of Music**:
+```text
+serene Japanese water town theme for focused reading, canals with red arched bridges, floating lanterns and willow trees, calm and clear, flowing koto and harp arpeggios like moving water, soft shakuhachi melody with long tones, sho style warm pad, gentle music box and glockenspiel, very light hand percussion, A major pentatonic with a dreamy touch, 92 BPM, peaceful thoughtful and luminous, minimal and uncluttered, instrumental, seamless loop, no fade out
+```
+- **除外（共通に追加）**: `drums kit, taiko, epic, fast tempo`
+
+### W7. 星巡りの城 —「星空の総まとめの旅」
+- **狙い**: これまでの読みを全部復習する、最後のワールド。オーロラの星空、雲の上に浮かぶ城、水晶。7曲の中で最も壮大で、ここまで来た学習者をたたえる曲。それでも探索曲なので、ずっと同じ高さの盛り上がりを保ち、最後の戦いの曲（PART 3 の星冠の龍）より一段落ち着かせます。
+- **Style of Music**:
+```text
+majestic Japanese fantasy celestial castle theme, starry night sky with aurora and floating castle above the clouds, final journey reviewing everything learned, shimmering koto and celesta like falling stars, soaring shinobue flute melody, warm full strings, soft french horn swells, light taiko pulse, harp glissandos, crystal bell textures, F major pentatonic, 108 BPM, proud hopeful and wondrous, grand but gentle and steady, spacious clean mix, instrumental, seamless loop, no fade out
+```
+- **除外（共通に追加）**: `epic trailer hits, heavy war drums, electric guitar, dark`
+
+---
+
+## PART 3：ボス戦専用 BGM（全8ボスステージ・すべて異なる専用曲！）
 
 KOTO QUEST では **8つすべてのボスステージ** で自動的に個別のボス戦BGMへ切り替わります。
 
@@ -105,21 +212,16 @@ Grand finale Japanese fantasy RPG final boss battle BGM, colossal symphonic orch
 
 ---
 
-## 導入手順（2ステップ）
+---
 
-1. Suno で生成した MP3 を `public/assets/audio/bgm/` に上記のファイル名で保存します（またはチャットにMP3を添付していただければこちらで配置・加工します）。
-2. 以下のコマンドを実行すると、全ファイルを音量正規化（`-16 LUFS`）し、`public/assets/audio/bgm/manifest.json` に自動登録します：
+## 導入の手順
+
+1. 選んだ曲を、上のファイル名で `public/assets/audio/bgm/` に保存します。チャットに MP3 を添付していただければ、こちらで配置します。
+2. 次のコマンドで音量をそろえ（-16 LUFS）、`manifest.json` に登録します。ファイルが置かれている曲だけが処理され、ない曲はゲーム内の簡易シンセ音のまま流れます。
 
 ```bash
 node scripts/import-suno-bgm.mjs --normalize
 ```
 
-### ボス戦BGMの即時試聴方法
-開発サーバー起動後、ブラウザで以下を開くだけで各ボスの専用BGMと戦闘を直接確認できます：
-- World 1 ボス（桜鐘）: `http://127.0.0.1:5173/?boss=1`
-- World 2 ボス（雷太鼓）: `http://127.0.0.1:5173/?boss=2`
-- World 3 ボス（折り羽）: `http://127.0.0.1:5173/?boss=3`
-- World 4 ボス（筆ギツネ）: `http://127.0.0.1:5173/?boss=4`
-- World 5 ボス（赤岩の獅子）: `http://127.0.0.1:5173/?boss=5`
-- World 6 ボス（水巻の白蛇）: `http://127.0.0.1:5173/?boss=6`
-- World 7 最終ボス（星冠の龍）: `http://127.0.0.1:5173/?boss=7`
+> [!WARNING]
+> `--normalize` は、フォルダにある **すべての曲** を作り直します。正規化済みのボス曲も、もう一度エンコードされて音質がわずかに落ちます。新しい曲だけを処理したいときは、先に新しい曲だけを別の場所で処理してから置いてください。

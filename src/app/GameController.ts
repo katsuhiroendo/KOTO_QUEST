@@ -5,6 +5,8 @@ import {
   resolveWorldBgmTrack,
   type BgmTrackId,
 } from '../audio/bgmTracks';
+import type { JlsSession } from './jlsGate';
+import { getTotalScore, syncRanking } from './ranking';
 import { loadGameContent, type LoadedGameContent } from '../content/loader';
 import type { EncounterPlacement, PlayMode, StageConfig, WorldConfig } from '../content/types';
 import { createPhaserGame } from '../game/createGame';
@@ -24,7 +26,7 @@ import type {
   SavedCheckpoint,
   UserSettings,
 } from '../learning/types';
-import { DEFAULT_SETTINGS, KotoStorage } from '../storage/storage';
+import { DB_NAME, DEFAULT_SETTINGS, KotoStorage } from '../storage/storage';
 import {
   advanceSpellGauge,
   createInitialSpellGaugeState,
@@ -35,7 +37,9 @@ import {
   type ArcadeCalloutTone,
   type SpellGaugeState,
 } from '../ui/arcadeState';
-import { I18nService, isUiLanguage, UI_LANGUAGES } from '../ui/i18n';
+import { enableDialogKeys } from '../ui/dialogKeys';
+import { renderRanking, type RankingState } from '../ui/rankingDialog';
+import { I18nService, isUiLanguage, UI_LANGUAGES, type UiLanguage } from '../ui/i18n';
 
 export interface DebugSnapshot {
   readonly state: GameState;
@@ -52,6 +56,7 @@ export interface DebugSnapshot {
   readonly solvedCount: number;
   readonly totalEncounters: number;
   readonly playerX: number;
+  readonly badges: ReturnType<StageScene['getBadges']>;
   readonly activeQuestion: Question | null;
 }
 
@@ -69,14 +74,32 @@ function getEl<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
+/** Lets the stage-clear fanfare finish before the result music starts. */
+const CLEAR_BGM_DELAY_MS = 1700;
+
+export interface GameOptions {
+  readonly bossWorld?: number;
+  readonly launchLanguage?: UiLanguage;
+  readonly session?: JlsSession;
+}
+
 export class GameController {
   private readonly i18n = new I18nService();
   private readonly audio = new AudioManager();
   private readonly storage: KotoStorage;
   private previewStage: StageConfig | undefined;
 
-  constructor(private readonly bossWorld?: number) {
-    this.storage = new KotoStorage(bossWorld === undefined ? undefined : 'koto-quest-boss-preview');
+  private readonly bossWorld: number | undefined;
+  private readonly launchLanguage: UiLanguage | undefined;
+  private readonly jlsTicket: string | undefined;
+
+  constructor(options: GameOptions = {}) {
+    this.bossWorld = options.bossWorld;
+    this.launchLanguage = options.launchLanguage;
+    this.jlsTicket = options.session?.ticket;
+    // Progress is kept per JLS user: on a shared device nobody plays, or ranks with, another student's record.
+    const userDb = options.session ? `${DB_NAME}:${options.session.uid}` : DB_NAME;
+    this.storage = new KotoStorage(this.bossWorld === undefined ? userDb : 'koto-quest-boss-preview');
   }
 
   private content: LoadedGameContent | null = null;
@@ -93,6 +116,7 @@ export class GameController {
 
   private attemptSerial = 0;
   private answerBusy = false;
+  private resumeAfterSettings = false;
   private selectedChoiceIndex = 0;
   private encounterEnteredAtMs = 0;
   private challengeTimerId: number | null = null;
@@ -179,6 +203,7 @@ export class GameController {
   private readonly dialogCodex = getEl<HTMLDialogElement>('dialog-codex');
   private readonly dialogResult = getEl<HTMLDialogElement>('dialog-result');
   private readonly dialogGameOver = getEl<HTMLDialogElement>('dialog-gameover');
+  private readonly dialogRanking = getEl<HTMLDialogElement>('dialog-ranking');
 
   public async boot(): Promise<void> {
     this.bindEvents();
@@ -201,8 +226,13 @@ export class GameController {
         this.settings = DEFAULT_SETTINGS;
       }
 
-      this.applySettingsToUi();
-      this.translatePage();
+      // The language chosen in JLS wins at launch and is kept as the player's setting.
+      if (this.launchLanguage) {
+        this.updateSettings({ language: this.launchLanguage });
+      } else {
+        this.applySettingsToUi();
+        this.translatePage();
+      }
       this.showHome();
     } catch (err) {
       this.showError(err instanceof Error ? err.message : String(err));
@@ -226,6 +256,7 @@ export class GameController {
         solvedCount: this.session?.getSolvedCount() ?? 0,
         totalEncounters: this.session?.getTotalEncounters() ?? 0,
         playerX: this.activeStageScene?.getPlayerPosition().x ?? 0,
+        badges: this.activeStageScene?.getBadges() ?? [],
         activeQuestion: this.session?.getActiveQuestion() ?? null,
       }),
     };
@@ -247,6 +278,12 @@ export class GameController {
     this.bindLanguageButtons();
 
     getEl<HTMLButtonElement>('btn-open-settings').addEventListener('click', () => {
+      // Opened during play: pause first, so nothing happens behind the menu.
+      this.openPause();
+      if (this.dialogPause.open) {
+        this.dialogPause.close();
+        this.resumeAfterSettings = true;
+      }
       this.openSettings();
     });
 
@@ -262,7 +299,7 @@ export class GameController {
       const stage = this.previewStage ?? stages.find(
         (entry) => this.isStageUnlocked(entry) && !this.progress.stageRecords[entry.id]?.cleared,
       ) ?? stages[0];
-      if (stage) this.startStage(stage, false);
+      if (stage) this.startAfterRanking(() => this.startStage(stage, false));
     });
 
     this.btnContinue.addEventListener('click', () => {
@@ -271,7 +308,7 @@ export class GameController {
       if (this.checkpoint) {
         const st = this.getStageById(this.checkpoint.stageId);
         if (st) {
-          this.startStage(st, true);
+          this.startAfterRanking(() => this.startStage(st, true));
         }
       }
     });
@@ -382,6 +419,9 @@ export class GameController {
       getEl<HTMLOutputElement>('val-sfx').textContent = `${pct}%`;
       this.updateSettings({ sfxVolume: pct / 100 });
     });
+    // Play a sample when a volume is set, so it can be judged by ear (the BGM is already playing).
+    getEl<HTMLInputElement>('range-sfx').addEventListener('change', () => this.audio.playMenuSelect());
+    getEl<HTMLInputElement>('range-voice').addEventListener('change', () => this.audio.speakJapanese('あおい'));
     getEl<HTMLInputElement>('range-voice').addEventListener('input', (e) => {
       const pct = Number((e.target as HTMLInputElement).value);
       getEl<HTMLOutputElement>('val-voice').textContent = `${pct}%`;
@@ -403,7 +443,11 @@ export class GameController {
     });
     this.dialogSettings.addEventListener('close', () => {
       this.dialogSettings.returnValue = '';
-      if (this.state === 'PAUSED') {
+      if (this.resumeAfterSettings) {
+        this.resumeAfterSettings = false;
+        this.resumeFromPause();
+      } else if (this.state === 'PAUSED') {
+        this.audio.stopBgm();
         this.dialogPause.showModal();
       }
     });
@@ -434,6 +478,9 @@ export class GameController {
       this.teardownGame();
       this.showWorldSelect();
     });
+    getEl<HTMLButtonElement>('btn-result-settings').addEventListener('click', () => {
+      this.openSettings();
+    });
     getEl<HTMLButtonElement>('btn-result-home').addEventListener('click', () => {
       this.dialogResult.close();
       this.exitToHome();
@@ -456,6 +503,22 @@ export class GameController {
     this.dialogGameOver.addEventListener('close', () => {
       this.dialogGameOver.returnValue = '';
     });
+
+    for (const dialog of [
+      this.dialogPause,
+      this.dialogSettings,
+      this.dialogCodex,
+      this.dialogResult,
+      this.dialogGameOver,
+      this.dialogRanking,
+    ]) {
+      enableDialogKeys(dialog);
+    }
+
+    // Browsers allow sound only after the first click or key press.
+    const unlockAudio = (): void => this.audio.unlock();
+    window.addEventListener('pointerdown', unlockAudio, { passive: true, capture: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true, capture: true });
 
     // Keyboard shortcuts (ArrowLeft/Right + Space/Enter, 1-4 choices, H hint, R replay audio, Esc pause)
     window.addEventListener('keydown', (e) => {
@@ -523,6 +586,7 @@ export class GameController {
       if (document.hidden && (this.state === 'PLAYING' || this.state === 'ENCOUNTER')) {
         this.openPause();
       }
+      this.audio.setPageHidden(document.hidden);
     });
   }
 
@@ -550,7 +614,8 @@ export class GameController {
       this.dialogSettings.open ||
       this.dialogCodex.open ||
       this.dialogResult.open ||
-      this.dialogGameOver.open
+      this.dialogGameOver.open ||
+      this.dialogRanking.open
     );
   }
 
@@ -737,7 +802,7 @@ export class GameController {
 
   private showHome(): void {
     this.stopChallengeTimer();
-    this.audio.stopBgm();
+    this.audio.startBgm('home');
     this.teardownGame();
     this.state = 'HOME';
     this.hideAllViews();
@@ -759,7 +824,7 @@ export class GameController {
 
   private showWorldSelect(): void {
     this.stopChallengeTimer();
-    this.audio.stopBgm();
+    this.audio.startBgm('home');
     this.state = 'WORLD_SELECT';
     this.hideAllViews();
     this.renderOverworldMap();
@@ -908,7 +973,30 @@ export class GameController {
       : this.i18n.t('stage.locked');
   }
 
+  /** The TOP 3 popup shown when the adventure starts; Escape goes back to the home screen. */
+  private startAfterRanking(start: () => void): void {
+    if (this.bossWorld !== undefined) {
+      start();
+      return;
+    }
+    const rows = getEl('ranking-rows');
+    const note = getEl('ranking-note');
+    const go = getEl<HTMLButtonElement>('btn-ranking-go');
+    const render = (ranking: RankingState): void => renderRanking(rows, note, ranking, this.i18n);
+    go.onclick = () => {
+      this.dialogRanking.close();
+      start();
+    };
+    render(this.jlsTicket ? 'loading' : 'offline');
+    this.dialogRanking.showModal();
+    go.focus();
+    if (this.jlsTicket) {
+      void syncRanking(this.jlsTicket, getTotalScore(this.progress)).then((ranking) => render(ranking ?? 'offline'));
+    }
+  }
+
   private openSettings(): void {
+    if (this.state === 'PAUSED') this.audio.startBgm();
     if (!this.dialogSettings.open) {
       this.dialogSettings.showModal();
     }
@@ -1834,9 +1922,21 @@ export class GameController {
       wordsWrap.appendChild(btn);
     }
 
+    getEl('result-words-wrap').hidden = wordsWrap.childElementCount === 0;
+
+    if (this.jlsTicket && this.bossWorld === undefined) {
+      void syncRanking(this.jlsTicket, getTotalScore(this.progress));
+    }
+
+    const clearedSession = this.session;
     window.setTimeout(() => {
       this.dialogResult.showModal();
+      const next = getEl<HTMLButtonElement>('btn-result-next');
+      (next.hidden ? getEl<HTMLButtonElement>('btn-result-retry') : next).focus();
     }, 600);
+    window.setTimeout(() => {
+      if (this.state === 'RESULT' && this.session === clearedSession) this.audio.startBgm('clear');
+    }, CLEAR_BGM_DELAY_MS);
   }
 
   private openPause(): void {
