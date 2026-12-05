@@ -35,7 +35,7 @@
   "mode.practice": "練習",
   "mode.practice.desc": "HPが減らない安心モード",
   "mode.challenge": "挑戦",
-  "mode.challenge.desc": "8秒制限のスピード勝負",
+  "mode.challenge.desc": "{sec}秒制限のスピード勝負",
   "hud.hp": "たいりょく",
   "hud.score": "スコア",
   "hud.combo": "コンボ",
@@ -173,5 +173,6 @@
   "ranking.offline": "ランキングを読み込めませんでした。ゲームはこのまま遊べます。",
   "ranking.myBest": "あなたは {rank}位 · {score}点",
   "ranking.first": "ステージをクリアすると、ランキングに参加できます。",
-  "ranking.go": "冒険へ出発"
+  "ranking.go": "冒険へ出発",
+  "difficulty.up": "むずかしさが Lv.{level} に上がりました！"
 }

@@ -36,7 +36,7 @@
   "mode.practice": "Latihan",
   "mode.practice.desc": "HP tidak berkurang",
   "mode.challenge": "Tantangan",
-  "mode.challenge.desc": "8 detik per soal",
+  "mode.challenge.desc": "{sec} detik per soal",
   "hud.hp": "HP",
   "hud.score": "Skor",
   "hud.combo": "Kombo",
@@ -173,5 +173,6 @@
   "ranking.offline": "Peringkat tidak dapat dimuat. Kamu tetap bisa bermain.",
   "ranking.myBest": "Kamu: #{rank} · {score} poin",
   "ranking.first": "Selesaikan satu level untuk masuk peringkat.",
-  "ranking.go": "Mulai petualangan"
+  "ranking.go": "Mulai petualangan",
+  "difficulty.up": "Tingkat kesulitan naik ke Lv.{level}!"
 }

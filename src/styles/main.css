@@ -2416,6 +2416,16 @@ dialog.game-dialog .btn:focus {
   border-color: #ffffff;
 }
 
+.result-level-up {
+  margin: 6px 0 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde68a;
+  font-weight: 800;
+  text-align: center;
+}
+
 .result-next-preview {
   margin: 0;
   padding: 5px 12px;

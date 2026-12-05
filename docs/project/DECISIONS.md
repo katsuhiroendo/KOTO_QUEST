@@ -79,3 +79,10 @@
   7. **教科書ローマ字**: ローマ字はかなの読みから生成し、教室の教科書のルールに合わせる（長音は oo・ee、助詞を o、形容詞はハイフン、ぢ・づは ji・zu）。詳細は `docs/spec/data-design.md`。
   8. **敵の札**: 敵の上の文字の札は、文字の幅に合わせて横に伸ばす。3文字以上は字を少し小さくする。
 - **影響範囲**: `src/main.ts`, `src/app/{jlsGate,ranking,GameController}.ts`, `src/ui/{jlsGateView,rankingDialog,dialogKeys}.ts`, `src/audio/*`, `src/content/{romaji,expansion,expansionCurriculum}.ts`, `src/game/StageScene.ts`, `public/_headers`（connect-src に JLS）, `public/i18n/*.json`, `public/content/hiragana-stage1.json`, JLS リポジトリ（ブランチ `p2/integrate-koto-quest`）。
+
+## ADR-010: クリア数と最近の正答率による難易度の段階的上昇
+- **日付**: 2026-12-05
+- **背景**: 所有者から「ステージをクリアするごとに難易度が徐々に上がる仕組み」の依頼。これまで難しさは面ごとに固定で、選択肢は初心者にも常に最もまぎらわしい3つだった。
+- **決定**: 難易度値 L = クリア数 × 0.1 ＋ 最近5面の正答率による調整（−1.5〜+0.5）を 0〜10 に収め、選択肢のまぎらわしさ・挑戦モードの制限時間・守護者の攻撃の速さを L に比例させる。詳細は `docs/spec/game-design.md`「難易度の段階的上昇」。
+- **理由**: 保存データを増やさずに決まり、同じ記録なら同じ難しさになる（説明・試験が容易）。正答率で上がり方を抑えるので、つまずいている学習者を置いていかない。面の構成と点数は変えないので、ランキングの公平さは保たれる。
+- **影響範囲**: `src/learning/difficulty.ts`（新規）、`src/learning/questionFactory.ts`、`src/learning/session.ts`、`src/app/GameController.ts`、`public/i18n/*.json`、`tests/unit/difficulty.test.ts`。

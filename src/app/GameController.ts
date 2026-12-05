@@ -18,7 +18,8 @@ import {
   getItemAccuracyPercent,
   getLocalDateString,
 } from '../learning/mastery';
-import { CHALLENGE_TIME_LIMIT_SEC, INITIAL_HP, StageSession } from '../learning/session';
+import { INITIAL_HP, StageSession } from '../learning/session';
+import { computeDifficulty, scaleBossAttack, type Difficulty } from '../learning/difficulty';
 import type {
   GameState,
   LearningProgress,
@@ -117,6 +118,8 @@ export class GameController {
 
   private attemptSerial = 0;
   private answerBusy = false;
+  /** The difficulty this stage was started with (ADR-010). */
+  private stageDifficulty: Difficulty = computeDifficulty({});
   private resumeAfterSettings = false;
   private selectedChoiceIndex = 0;
   private encounterEnteredAtMs = 0;
@@ -967,7 +970,9 @@ export class GameController {
       this.calloutChars.appendChild(sp);
     }
 
-    this.calloutModeDesc.textContent = this.i18n.t(`mode.${this.settings.playMode}.desc`);
+    this.calloutModeDesc.textContent = this.i18n.t(`mode.${this.settings.playMode}.desc`, {
+      sec: computeDifficulty(this.progress.stageRecords).answerTimeSec,
+    });
     const unlocked = this.isStageUnlocked(stage);
     this.btnMapEnterStage.disabled = !unlocked;
     this.btnMapEnterStage.textContent = unlocked
@@ -1086,7 +1091,9 @@ export class GameController {
     const nowUtcIso = new Date().toISOString();
     const seed = cp?.seed ?? ((Date.now() ^ 0x5f3759df) >>> 0);
 
+    this.stageDifficulty = computeDifficulty(this.progress.stageRecords);
     const sessionOptions = {
+      closeDistractors: this.stageDifficulty.closeDistractors,
       stage,
       itemMap: this.content.itemMap,
       progress: this.progress,
@@ -1155,7 +1162,8 @@ export class GameController {
 
     const spawn = bossSpawn ?? stage.spawn ?? { x: 96, y: 380 };
     const initData = {
-      stage,
+      // A guardian attacks faster as the difficulty rises.
+      stage: stage.boss ? { ...stage, boss: { ...stage.boss, ...scaleBossAttack(stage.boss, this.stageDifficulty) } } : stage,
       spawnX: cp?.playerX ?? spawn.x,
       spawnY: cp?.playerY ?? spawn.y,
       checkpointX: cp?.checkpointX ?? spawn.x,
@@ -1571,7 +1579,7 @@ export class GameController {
       return;
     }
 
-    this.challengeRemainingMs = CHALLENGE_TIME_LIMIT_SEC * 1000;
+    this.challengeRemainingMs = this.stageDifficulty.answerTimeSec * 1000;
     this.combatTimer.hidden = false;
     this.updateChallengeTimerText();
     this.resumeChallengeTimer();
@@ -1856,6 +1864,7 @@ export class GameController {
 
     const summary = this.session.buildClearSummary();
     const nowUtcIso = new Date().toISOString();
+    const levelBefore = computeDifficulty(this.progress.stageRecords).level;
     this.progress = applyStageClearToProgress(
       this.progress,
       summary.stageId,
@@ -1866,6 +1875,10 @@ export class GameController {
       nowUtcIso,
     );
     this.checkpoint = null;
+    const levelAfter = computeDifficulty(this.progress.stageRecords).level;
+    const levelUp = getEl('result-level-up');
+    levelUp.hidden = levelAfter <= levelBefore;
+    levelUp.textContent = this.i18n.t('difficulty.up', { level: levelAfter });
 
     const nextStage = this.getNextStage(this.session.stage);
     if (nextStage) this.selectedMapStageId = nextStage.id;

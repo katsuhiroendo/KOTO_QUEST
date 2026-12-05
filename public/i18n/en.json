@@ -35,7 +35,7 @@
   "mode.practice": "Practice",
   "mode.practice.desc": "No HP loss · Stress-free",
   "mode.challenge": "Challenge",
-  "mode.challenge.desc": "8s timer · Fast-paced",
+  "mode.challenge.desc": "{sec}s timer · Fast-paced",
   "hud.hp": "HP",
   "hud.score": "Score",
   "hud.combo": "Combo",
@@ -173,5 +173,6 @@
   "ranking.offline": "The ranking could not be loaded. You can still play.",
   "ranking.myBest": "You: #{rank} · {score} pts",
   "ranking.first": "Clear a stage to join the ranking.",
-  "ranking.go": "Start the adventure"
+  "ranking.go": "Start the adventure",
+  "difficulty.up": "Difficulty is now Lv.{level}!"
 }

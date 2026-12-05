@@ -36,7 +36,7 @@
   "mode.practice": "Luyện tập",
   "mode.practice.desc": "Không mất HP",
   "mode.challenge": "Thử thách",
-  "mode.challenge.desc": "8 giây mỗi câu",
+  "mode.challenge.desc": "{sec} giây mỗi câu",
   "hud.hp": "HP",
   "hud.score": "Điểm",
   "hud.combo": "Chuỗi",
@@ -173,5 +173,6 @@
   "ranking.offline": "Không tải được bảng xếp hạng. Bạn vẫn có thể chơi.",
   "ranking.myBest": "Bạn: hạng {rank} · {score} điểm",
   "ranking.first": "Hãy vượt qua một màn để vào bảng xếp hạng.",
-  "ranking.go": "Bắt đầu phiêu lưu"
+  "ranking.go": "Bắt đầu phiêu lưu",
+  "difficulty.up": "Độ khó đã lên Lv.{level}!"
 }

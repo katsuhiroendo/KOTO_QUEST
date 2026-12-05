@@ -154,6 +154,8 @@ export function createQuestion(params: {
   seed: number;
   isGhost: boolean;
   promptKeyOverride?: string;
+  /** How many wrong choices are look-alikes (1–3); 3, the default, uses the three closest. */
+  closeDistractors?: number;
 }): Question {
   const { encounterId, itemId, itemMap, seed, isGhost, promptKeyOverride } = params;
   const item = itemMap.get(itemId);
@@ -164,10 +166,9 @@ export function createQuestion(params: {
   const rng = createRng(seed);
   const accepted = getAcceptedAnswers(item);
   const usedLabels = new Set<string>([item.romaji.normalize('NFC').trim().toLowerCase()]);
-  const distractorChoices: Choice[] = [];
-
+  // Valid wrong answers, in the item's own order: most confusable first (docs/spec/game-design.md).
+  const valid: LearningItem[] = [];
   for (const dId of item.distractorIds) {
-    if (distractorChoices.length >= 3) break;
     const distractor = itemMap.get(dId);
     if (!distractor) continue;
 
@@ -183,13 +184,24 @@ export function createQuestion(params: {
     if (collides || usedLabels.has(labelNorm)) continue;
 
     usedLabels.add(labelNorm);
-    distractorChoices.push({
-      id: `choice-${encounterId}-${distractor.id}`,
-      label: distractor.romaji,
-      itemId: distractor.id,
-      isCorrect: false,
-    });
+    valid.push(distractor);
   }
+
+  // The closest `closeDistractors` come first in the list; the rest are drawn from its far half.
+  const close = Math.min(3, Math.max(0, params.closeDistractors ?? 3));
+  const picked = valid.slice(0, close);
+  // Only draw from the random generator when needed, so the default keeps earlier questions unchanged.
+  const farHalf = close < 3 ? shuffleWithRng(valid.slice(Math.max(close, Math.ceil(valid.length / 2))), rng) : [];
+  for (const distractor of [...farHalf, ...valid.slice(close)]) {
+    if (picked.length >= 3) break;
+    if (!picked.includes(distractor)) picked.push(distractor);
+  }
+  const distractorChoices: Choice[] = picked.map((distractor) => ({
+    id: `choice-${encounterId}-${distractor.id}`,
+    label: distractor.romaji,
+    itemId: distractor.id,
+    isCorrect: false,
+  }));
 
   if (distractorChoices.length < 3) {
     throw new Error(`Insufficient valid distractors for item ${item.id}`);

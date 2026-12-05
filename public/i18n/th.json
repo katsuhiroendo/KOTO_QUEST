@@ -36,7 +36,7 @@
   "mode.practice": "ฝึกซ้อม",
   "mode.practice.desc": "ไม่เสีย HP",
   "mode.challenge": "ท้าทาย",
-  "mode.challenge.desc": "8 วินาทีต่อข้อ",
+  "mode.challenge.desc": "{sec} วินาทีต่อข้อ",
   "hud.hp": "HP",
   "hud.score": "คะแนน",
   "hud.combo": "คอมโบ",
@@ -173,5 +173,6 @@
   "ranking.offline": "โหลดอันดับไม่ได้ แต่ยังเล่นเกมได้ตามปกติ",
   "ranking.myBest": "คุณ: อันดับ {rank} · {score} คะแนน",
   "ranking.first": "ผ่านด่านเพื่อเข้าร่วมการจัดอันดับ",
-  "ranking.go": "ออกผจญภัย"
+  "ranking.go": "ออกผจญภัย",
+  "difficulty.up": "ความยากเพิ่มเป็น Lv.{level} แล้ว!"
 }

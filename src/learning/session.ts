@@ -21,7 +21,6 @@ export const SCROLL_POINTS = 50;
 export const INPUT_LOCK_MS = 500;
 export const MAX_GHOSTS_PER_STAGE = 4;
 export const GHOST_MIN_GAP = 3;
-export const CHALLENGE_TIME_LIMIT_SEC = 8;
 
 export function calculateMedal(accuracyPercent: number): MedalTier {
   if (accuracyPercent >= 80) return 'gold';
@@ -35,6 +34,7 @@ export class StageSession {
   public readonly seed: number;
 
   private readonly itemMap: ReadonlyMap<string, LearningItem>;
+  private readonly closeDistractors: number;
   private readonly encounterItemQueue: string[];
   private readonly solvedEncounterIds = new Set<string>();
   private readonly collectedIds = new Set<string>();
@@ -63,7 +63,10 @@ export class StageSession {
     seed: number;
     nowUtcIso: string;
     checkpoint?: SavedCheckpoint;
+    /** Look-alike wrong choices per question (1–3, ADR-010); 3 when omitted. */
+    closeDistractors?: number;
   }) {
+    this.closeDistractors = params.closeDistractors ?? 3;
     this.stage = params.stage;
     this.itemMap = params.itemMap;
     this.playMode = params.checkpoint?.playMode ?? params.playMode;
@@ -210,6 +213,7 @@ export class StageSession {
       itemMap: this.itemMap,
       seed: questionSeed,
       isGhost,
+      closeDistractors: this.closeDistractors,
       ...(promptKeyOverride !== undefined ? { promptKeyOverride } : {}),
     });
 

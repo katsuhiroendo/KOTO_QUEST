@@ -36,7 +36,7 @@
   "mode.practice": "Práctica",
   "mode.practice.desc": "Sin perder PV",
   "mode.challenge": "Desafío",
-  "mode.challenge.desc": "8 s por pregunta",
+  "mode.challenge.desc": "{sec} s por pregunta",
   "hud.hp": "PV",
   "hud.score": "Puntos",
   "hud.combo": "Combo",
@@ -173,5 +173,6 @@
   "ranking.offline": "No se pudo cargar la clasificación. Puedes seguir jugando.",
   "ranking.myBest": "Tú: n.º {rank} · {score} puntos",
   "ranking.first": "Supera un nivel para entrar en la clasificación.",
-  "ranking.go": "Empezar la aventura"
+  "ranking.go": "Empezar la aventura",
+  "difficulty.up": "¡La dificultad sube a Lv.{level}!"
 }

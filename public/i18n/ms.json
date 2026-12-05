@@ -36,7 +36,7 @@
   "mode.practice": "Latihan",
   "mode.practice.desc": "HP tidak berkurang",
   "mode.challenge": "Cabaran",
-  "mode.challenge.desc": "8 saat setiap soalan",
+  "mode.challenge.desc": "{sec} saat setiap soalan",
   "hud.hp": "HP",
   "hud.score": "Mata",
   "hud.combo": "Kombo",
@@ -173,5 +173,6 @@
   "ranking.offline": "Kedudukan tidak dapat dimuatkan. Anda masih boleh bermain.",
   "ranking.myBest": "Anda: #{rank} · {score} mata",
   "ranking.first": "Selesaikan satu peringkat untuk menyertai kedudukan.",
-  "ranking.go": "Mulakan kembara"
+  "ranking.go": "Mulakan kembara",
+  "difficulty.up": "Tahap kesukaran kini Lv.{level}!"
 }
