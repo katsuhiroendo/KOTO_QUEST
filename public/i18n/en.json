@@ -174,5 +174,8 @@
   "ranking.myBest": "You: #{rank} · {score} pts",
   "ranking.first": "Clear a stage to join the ranking.",
   "ranking.go": "Start the adventure",
-  "difficulty.up": "Difficulty is now Lv.{level}!"
+  "difficulty.up": "Difficulty is now Lv.{level}!",
+  "nav.saveQuit": "Save & quit",
+  "save.closeTab": "Saved. You can close this tab. Choose Continue next time to pick up where you left off.",
+  "save.failed": "Could not save. Please try again."
 }

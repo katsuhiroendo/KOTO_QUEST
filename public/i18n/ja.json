@@ -174,5 +174,8 @@
   "ranking.myBest": "あなたは {rank}位 · {score}点",
   "ranking.first": "ステージをクリアすると、ランキングに参加できます。",
   "ranking.go": "冒険へ出発",
-  "difficulty.up": "むずかしさが Lv.{level} に上がりました！"
+  "difficulty.up": "むずかしさが Lv.{level} に上がりました！",
+  "nav.saveQuit": "セーブして終了",
+  "save.closeTab": "セーブしました。このタブを閉じても大丈夫です。次は「つづきから」で続きを遊べます。",
+  "save.failed": "セーブできませんでした。もう一度お試しください。"
 }

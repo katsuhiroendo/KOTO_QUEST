@@ -402,6 +402,9 @@ export class GameController {
         this.startStage(this.session.stage, false);
       }
     });
+    getEl<HTMLButtonElement>('btn-pause-save-quit').addEventListener('click', () => {
+      void this.saveAndQuit();
+    });
     getEl<HTMLButtonElement>('btn-pause-home').addEventListener('click', () => {
       this.dialogPause.close();
       this.exitToHome();
@@ -1998,18 +2001,48 @@ export class GameController {
     this.showHome();
   }
 
-  private persistCurrentCheckpoint(): void {
-    if (!this.session || !this.activeStageScene) return;
+  private snapshotCheckpoint(): SavedCheckpoint | null {
+    if (!this.session || !this.activeStageScene) return null;
     const pos = this.activeStageScene.getPlayerPosition();
-    const cp = this.session.createCheckpointSnapshot({
+    return this.session.createCheckpointSnapshot({
       playerX: pos.x,
       playerY: pos.y,
       checkpointX: pos.checkpointX,
       checkpointY: pos.checkpointY,
       nowUtcIso: new Date().toISOString(),
     });
+  }
+
+  private persistCurrentCheckpoint(): void {
+    const cp = this.snapshotCheckpoint();
+    if (!cp) return;
     this.checkpoint = cp;
     void this.storage.saveCheckpoint(cp).catch(() => undefined);
+  }
+
+  /** Saves where the player is, waits until it is stored, then closes the game (docs/spec/screen-design.md). */
+  private async saveAndQuit(): Promise<void> {
+    const button = getEl<HTMLButtonElement>('btn-pause-save-quit');
+    const cp = this.snapshotCheckpoint();
+    if (!cp || button.disabled) return;
+    button.disabled = true;
+    try {
+      await this.storage.saveCheckpoint(cp);
+    } catch {
+      button.disabled = false;
+      this.showToast(this.i18n.t('save.failed'));
+      return;
+    }
+    button.disabled = false;
+    this.checkpoint = cp;
+    this.state = 'HOME';
+    this.dialogPause.close();
+    this.showHome();
+    // A tab that JLS opened can usually be closed; when the browser refuses, say it is safe to close it.
+    window.close();
+    window.setTimeout(() => {
+      if (!window.closed) this.showToast(this.i18n.t('save.closeTab'));
+    }, 300);
   }
 
   private showToast(message: string): void {

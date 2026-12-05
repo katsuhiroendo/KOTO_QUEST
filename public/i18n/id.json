@@ -174,5 +174,8 @@
   "ranking.myBest": "Kamu: #{rank} · {score} poin",
   "ranking.first": "Selesaikan satu level untuk masuk peringkat.",
   "ranking.go": "Mulai petualangan",
-  "difficulty.up": "Tingkat kesulitan naik ke Lv.{level}!"
+  "difficulty.up": "Tingkat kesulitan naik ke Lv.{level}!",
+  "nav.saveQuit": "Simpan & keluar",
+  "save.closeTab": "Tersimpan. Tab ini boleh ditutup. Pilih Lanjutkan nanti untuk melanjutkan permainan.",
+  "save.failed": "Gagal menyimpan. Silakan coba lagi."
 }

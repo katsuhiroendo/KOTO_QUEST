@@ -174,5 +174,8 @@
   "ranking.myBest": "Bạn: hạng {rank} · {score} điểm",
   "ranking.first": "Hãy vượt qua một màn để vào bảng xếp hạng.",
   "ranking.go": "Bắt đầu phiêu lưu",
-  "difficulty.up": "Độ khó đã lên Lv.{level}!"
+  "difficulty.up": "Độ khó đã lên Lv.{level}!",
+  "nav.saveQuit": "Lưu và thoát",
+  "save.closeTab": "Đã lưu. Bạn có thể đóng tab này. Lần sau hãy chọn Tiếp tục để chơi tiếp.",
+  "save.failed": "Không lưu được. Vui lòng thử lại."
 }

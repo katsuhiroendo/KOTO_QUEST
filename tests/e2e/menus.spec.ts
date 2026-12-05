@@ -102,4 +102,35 @@ test.describe('TOP 3 popup, volume menu and menu music', () => {
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await snap(page)).state).toBe('PLAYING');
   });
+
+  test('Save & quit stores the place in the stage, and Continue resumes there', async ({ page }) => {
+    await launchFromJls(page);
+    await page.click('#btn-home-start');
+    await page.click('#btn-ranking-go');
+    await expect.poll(async () => (await snap(page)).stageId).toBe('stage-1-1');
+    await expect.poll(async () => (await snap(page)).state).toBe('PLAYING');
+    await page.waitForTimeout(500);
+    await page.keyboard.down('ArrowRight');
+    await page.waitForTimeout(700);
+    await page.keyboard.up('ArrowRight');
+    const xBefore = (await snap(page)).playerX;
+    expect(xBefore).toBeGreaterThan(120);
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dialog-pause')).toBeVisible();
+    await page.click('#btn-pause-save-quit');
+    // The test tab was not opened by a script, so the browser keeps it open: the game says it is safe to close.
+    await expect(page.locator('#view-home')).toBeVisible();
+    await expect(page.locator('#toast-banner')).toContainText('セーブしました');
+    await page.screenshot({ path: 'test-results/visual-review/save-quit.png' });
+
+    await page.reload();
+    await expect(page.locator('#btn-home-continue')).toBeVisible();
+    await page.click('#btn-home-continue');
+    await page.click('#btn-ranking-go');
+    await expect.poll(async () => (await snap(page)).stageId).toBe('stage-1-1');
+    // The hero reappears where the game was saved, not at the start of the stage.
+    await expect.poll(async () => (await snap(page)).playerX).toBeGreaterThan(0);
+    expect(Math.abs((await snap(page)).playerX - xBefore)).toBeLessThan(40);
+  });
 });

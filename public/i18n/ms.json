@@ -174,5 +174,8 @@
   "ranking.myBest": "Anda: #{rank} · {score} mata",
   "ranking.first": "Selesaikan satu peringkat untuk menyertai kedudukan.",
   "ranking.go": "Mulakan kembara",
-  "difficulty.up": "Tahap kesukaran kini Lv.{level}!"
+  "difficulty.up": "Tahap kesukaran kini Lv.{level}!",
+  "nav.saveQuit": "Simpan & keluar",
+  "save.closeTab": "Sudah disimpan. Anda boleh tutup tab ini. Pilih Sambung nanti untuk meneruskan permainan.",
+  "save.failed": "Tidak dapat disimpan. Sila cuba lagi."
 }
