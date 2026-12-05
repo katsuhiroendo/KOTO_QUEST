@@ -1316,7 +1316,7 @@ export class GameController {
     this.combatPanel.hidden = false;
 
     this.combatChar.textContent = question.surface;
-    this.combatChar.classList.toggle('combat-char--long', question.surface.length > 2);
+    this.combatChar.classList.toggle('combat-char--multiple', [...question.surface].length > 1);
     const context = getEl('combat-context');
     context.textContent = question.context ?? '';
     context.hidden = !question.context;
