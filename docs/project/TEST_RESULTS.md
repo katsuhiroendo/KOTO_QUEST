@@ -254,3 +254,13 @@
 ## 本番更新（2026-12-05、コミット 43331bd）
 - 所有者の承認後に koto-quest.pages.dev を更新（デプロイ https://18e9669b.koto-quest.pages.dev ）。配信中の JS（index-BVuzxcKg.js）がこのビルドと一致。
 - 本番に対して Playwright：`tabs.spec.ts`（2タブの待機・引き継ぎ）と `auto-goal.spec.ts`（1-1 クリア）が合格。
+
+## エンディング動画の左下の字幕が切れる修正（2026-12-06、所有者の報告）
+- 原因：`viewport-fit=cover` のため、全画面の動画がノッチ・画面の角・ホームバーの下まで広がり、左下の字幕が隠れる場面があった。
+- 修正：`.ending-overlay` に安全領域（最低12px）の余白を付け、動画をその内側に縦横比のまま収めた。
+- 検査：横向き iPhone 相当（844×390、左右47px・下21pxの安全領域を再現）で「雷鳴の渓谷」の字幕が全部見えることを確認。Vitest **71 合格**、lint・typecheck・build 合格。
+- 未確認：iPhone・iPad 実機での表示。
+
+## 本番更新（2026-12-06、コミット 36857b4）
+- 所有者の承認後に koto-quest.pages.dev を更新（デプロイ https://835b494e.koto-quest.pages.dev ）。配信中の JS（index-BsTvEjnO.js）・CSS（index-CXG-lTyT.css）がこのビルドと一致。
+- 本番に対して Playwright：`ending.spec.ts`（7-10 クリア→エンディング再生→スキップで結果）が合格。
