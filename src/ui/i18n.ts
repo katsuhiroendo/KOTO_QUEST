@@ -1,33 +1,35 @@
-export type UiLanguage = 'ja' | 'en';
+export const UI_LANGUAGES = {
+  en: 'English',
+  vi: 'Tiếng Việt',
+  th: 'ไทย',
+  ms: 'Bahasa Melayu',
+  id: 'Bahasa Indonesia',
+  es: 'Español',
+  ja: '日本語',
+} as const;
 
+export type UiLanguage = keyof typeof UI_LANGUAGES;
 export type I18nDict = Readonly<Record<string, string>>;
 
+export function isUiLanguage(value: unknown): value is UiLanguage {
+  return typeof value === 'string' && Object.hasOwn(UI_LANGUAGES, value);
+}
+
 export class I18nService {
-  private readonly dicts: Record<UiLanguage, I18nDict> = {
-    ja: {},
-    en: {},
-  };
+  private readonly dicts = new Map<UiLanguage, I18nDict>();
   private currentLang: UiLanguage = 'ja';
 
   public async load(): Promise<void> {
-    const [jaRes, enRes] = await Promise.all([
-      fetch('./i18n/ja.json', { cache: 'no-cache' }),
-      fetch('./i18n/en.json', { cache: 'no-cache' }),
-    ]);
-
-    if (!jaRes.ok || !enRes.ok) {
-      throw new Error('Failed to load i18n language packs');
-    }
-
-    this.dicts.ja = (await jaRes.json()) as I18nDict;
-    this.dicts.en = (await enRes.json()) as I18nDict;
+    await Promise.all(Object.keys(UI_LANGUAGES).filter(isUiLanguage).map(async (lang) => {
+      const response = await fetch(`./i18n/${lang}.json`, { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`Failed to load language pack: ${lang}`);
+      this.dicts.set(lang, (await response.json()) as I18nDict);
+    }));
   }
 
   public setLanguage(lang: UiLanguage): void {
     this.currentLang = lang;
-    if (typeof document !== 'undefined') {
-      document.documentElement.lang = lang;
-    }
+    if (typeof document !== 'undefined') document.documentElement.lang = lang;
   }
 
   public getLanguage(): UiLanguage {
@@ -35,7 +37,7 @@ export class I18nService {
   }
 
   public t(key: string, params?: Readonly<Record<string, string | number>>): string {
-    const raw = this.dicts[this.currentLang][key] ?? this.dicts.ja[key] ?? key;
+    const raw = this.dicts.get(this.currentLang)?.[key] ?? this.dicts.get('en')?.[key] ?? key;
     if (!params) return raw;
     return raw.replace(/\{(\w+)\}/g, (_match, name: string) => {
       const val = params[name];

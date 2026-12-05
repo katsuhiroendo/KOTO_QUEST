@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { buildEncounterItemQueue } from '../../src/learning/questionFactory';
+import { createInitialProgress } from '../../src/learning/mastery';
+import { UI_LANGUAGES, type I18nDict } from '../../src/ui/i18n';
 import type { ContentPack, StagePack } from '../../src/content/types';
 import {
   ContentValidationError,
@@ -14,12 +17,12 @@ function loadPublicJson<T>(relativePath: string): T {
 }
 
 describe('ContentPack & StagePack Validator', () => {
-  it('validates Stage 1 hiragana content and world 1 stage definitions cleanly', () => {
+  it('validates all 46 hiragana and the ten World 1 levels', () => {
     const contentPack = loadPublicJson<ContentPack>('content/hiragana-stage1.json');
     const stagePack = loadPublicJson<StagePack>('content/stages-world1.json');
 
     const itemMap = validateContentPack(contentPack);
-    expect(itemMap.size).toBe(5);
+    expect(itemMap.size).toBe(46);
     expect(() => validateStagePack(stagePack, itemMap)).not.toThrow();
 
     const stage1 = stagePack.worlds[0]?.stages[0];
@@ -32,6 +35,41 @@ describe('ContentPack & StagePack Validator', () => {
       'hiragana-e',
       'hiragana-o',
     ]);
+  });
+
+  it('builds a complete teaching queue for every stage and reviews all introduction groups', () => {
+    const itemMap = validateContentPack(loadPublicJson<ContentPack>('content/hiragana-stage1.json'));
+    const stages = loadPublicJson<StagePack>('content/stages-world1.json').worlds[0]!.stages;
+    expect(stages).toHaveLength(10);
+    expect(new Set(stages.flatMap((stage) => stage.newItemIds))).toEqual(new Set(itemMap.keys()));
+
+    for (const stage of stages) {
+      expect(stage.playable).toBe(true);
+      const queue = buildEncounterItemQueue(stage, itemMap, createInitialProgress(), 42, '2026-12-05T00:00:00Z');
+      expect(queue).toHaveLength(stage.encounters!.length);
+      expect(queue).toEqual(expect.arrayContaining([...stage.newItemIds]));
+      expect(queue.every((id) => itemMap.get(id)!.stage <= stage.stageNumber)).toBe(true);
+      if (stage.isBossStage) {
+        const rounds = stage.encounters!.filter((encounter) => encounter.bossRound);
+        expect(rounds.map((encounter) => encounter.bossRound)).toEqual([1, 2, 3, 4, 5]);
+        expect(rounds.every((encounter) => encounter.mandatory && encounter.x === rounds[0]!.x)).toBe(true);
+      }
+      if (stage.stageNumber === 10) {
+        expect(new Set(queue.map((id) => itemMap.get(id)!.stage))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]));
+      }
+    }
+  });
+
+  it('ships all seven UI dictionaries with matching interpolation parameters', () => {
+    const source = loadPublicJson<I18nDict>('i18n/en.json');
+    for (const language of Object.keys(UI_LANGUAGES)) {
+      const dictionary = loadPublicJson<I18nDict>(`i18n/${language}.json`);
+      expect(Object.keys(dictionary).sort()).toEqual(Object.keys(source).sort());
+      for (const [key, text] of Object.entries(source)) {
+        const tokens = (value: string) => [...value.matchAll(/\{\w+\}/g)].map((match) => match[0]).sort();
+        expect(tokens(dictionary[key]!), `${language}: ${key}`).toEqual(tokens(text));
+      }
+    }
   });
 
   it('rejects distractor alias collisions and insufficient distractor counts', () => {

@@ -132,9 +132,10 @@ describe('Arcade-v2 HUD & SPELL Gauge State (KQ-ARCADE-002 Section 41)', () => {
     ).toBe(true);
   });
 
-  it('selects a single primary Arcade Announcement in both JA and EN', () => {
+  it('selects one Arcade Announcement and translates its explanatory text', () => {
+    const translate = (key: string, values?: Readonly<Record<string, string | number>>) =>
+      `${key} ${values?.['romaji'] ?? ''}`;
     const ghostWin = selectAnswerAnnouncement({
-      lang: 'ja',
       isCorrect: true,
       timedOut: false,
       isGhost: true,
@@ -146,11 +147,10 @@ describe('Arcade-v2 HUD & SPELL Gauge State (KQ-ARCADE-002 Section 41)', () => {
       surface: 'あ',
       romaji: 'a',
       pointsAwarded: 100,
-    });
+    }, translate);
     expect(ghostWin.main).toBe('MEMORY RECOVERED');
 
     const combo5 = selectAnswerAnnouncement({
-      lang: 'en',
       isCorrect: true,
       timedOut: false,
       isGhost: false,
@@ -162,11 +162,10 @@ describe('Arcade-v2 HUD & SPELL Gauge State (KQ-ARCADE-002 Section 41)', () => {
       surface: 'お',
       romaji: 'o',
       pointsAwarded: 100,
-    });
+    }, translate);
     expect(combo5.main).toBe('COMBO x5!');
 
     const miss = selectAnswerAnnouncement({
-      lang: 'en',
       isCorrect: false,
       timedOut: false,
       isGhost: false,
@@ -178,8 +177,8 @@ describe('Arcade-v2 HUD & SPELL Gauge State (KQ-ARCADE-002 Section 41)', () => {
       surface: 'い',
       romaji: 'i',
       pointsAwarded: 0,
-    });
+    }, translate);
     expect(miss.main).toBe('MISS!');
-    expect(miss.sub).toContain('"i"');
+    expect(miss.sub).toBe('combat.wrong i');
   });
 });

@@ -1,3 +1,4 @@
+import { isUiLanguage } from '../ui/i18n';
 import { createInitialProgress } from '../learning/mastery';
 import type {
   AttemptRecord,
@@ -157,6 +158,7 @@ export class KotoStorage {
     const settings: UserSettings = {
       ...DEFAULT_SETTINGS,
       ...savedSettings,
+      language: isUiLanguage(savedSettings.language) ? savedSettings.language : DEFAULT_SETTINGS.language,
     };
 
     return { progress, checkpoint, settings };

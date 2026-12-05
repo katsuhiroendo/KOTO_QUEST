@@ -1,5 +1,3 @@
-import type { UiLanguage } from './i18n';
-
 export const SPELL_MAX_SEGMENTS = 5;
 
 export type HpTier = 'high' | 'mid' | 'low' | 'empty';
@@ -166,7 +164,6 @@ export function shouldShowTouchControls(params: {
  * Secondary notices (such as SPELL READY) are displayed beside the gauge to prevent stacking.
  */
 export function selectAnswerAnnouncement(params: {
-  readonly lang: UiLanguage;
   readonly isCorrect: boolean;
   readonly timedOut: boolean;
   readonly isGhost: boolean;
@@ -178,15 +175,13 @@ export function selectAnswerAnnouncement(params: {
   readonly surface: string;
   readonly romaji: string;
   readonly pointsAwarded: number;
-}): ArcadeAnnouncementPayload {
-  const ja = params.lang === 'ja';
+}, t: (key: string, values?: Readonly<Record<string, string | number>>) => string): ArcadeAnnouncementPayload {
+  const reading = `「${params.surface}」＝ ${params.romaji}`;
 
   if (!params.isCorrect) {
     return {
       main: params.timedOut ? 'TIME UP!' : 'MISS!',
-      sub: ja
-        ? `正しい読み：「${params.romaji}」・もう一度挑戦！`
-        : `Correct reading: "${params.romaji}" — Try again!`,
+      sub: t(params.timedOut ? 'combat.timeout' : 'combat.wrong', { romaji: params.romaji }),
       tone: 'miss',
       durationMs: 480,
     };
@@ -195,9 +190,7 @@ export function selectAnswerAnnouncement(params: {
   if (params.castSpecialMagic) {
     return {
       main: 'PERFECT READ!',
-      sub: ja
-        ? `奥義発動！「${params.surface}」＝ ${params.romaji} · +${params.pointsAwarded}`
-        : `ARCANE SPELL! "${params.surface}" = ${params.romaji} · +${params.pointsAwarded}`,
+      sub: `${t('arcade.special')} ${reading} · +${params.pointsAwarded}`,
       tone: 'combo',
       durationMs: 760,
     };
@@ -206,9 +199,7 @@ export function selectAnswerAnnouncement(params: {
   if (params.isGhost) {
     return {
       main: 'MEMORY RECOVERED',
-      sub: ja
-        ? `記憶を取り戻した！「${params.surface}」＝ ${params.romaji}`
-        : `Memory restored! "${params.surface}" = ${params.romaji}`,
+      sub: `${t('arcade.memoryRecovered')} ${reading}`,
       tone: 'memory',
       durationMs: 700,
     };
@@ -217,9 +208,7 @@ export function selectAnswerAnnouncement(params: {
   if (params.comboAfter === 5) {
     return {
       main: 'COMBO x5!',
-      sub: ja
-        ? `圧巻の5連続正解！+${params.pointsAwarded}`
-        : `5-Hit Mastery Streak! +${params.pointsAwarded}`,
+      sub: `${t('arcade.streak', { count: 5 })} +${params.pointsAwarded}`,
       tone: 'combo',
       durationMs: 880,
     };
@@ -228,14 +217,7 @@ export function selectAnswerAnnouncement(params: {
   if (params.comboAfter === 3) {
     return {
       main: 'COMBO x3!',
-      sub:
-        params.comboBonus > 0
-          ? ja
-            ? `CHAIN BONUS +${params.comboBonus}！`
-            : `CHAIN BONUS +${params.comboBonus}!`
-          : ja
-            ? `3連続正解！`
-            : `3-Hit Streak!`,
+      sub: `${t('arcade.streak', { count: 3 })}${params.comboBonus > 0 ? ` · +${params.comboBonus}` : ''}`,
       tone: 'combo',
       durationMs: 720,
     };

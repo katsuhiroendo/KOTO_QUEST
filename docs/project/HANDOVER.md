@@ -1,9 +1,9 @@
 # 引き継ぎ資料（HANDOVER）
 
 最終更新: 2026-12-05
-対象: Arcade-v2 `bb686d6`
+対象: Arcade-v2 から拡張したワールド1
 
-現行ブランチの記録は [Codex 開発引き継ぎ](CODEX_TAKEOVER.md) と [ベースラインレビュー](CODEX_BASELINE_REVIEW.md) を参照。Phase 2 の本格実装は第1面の受入評価まで保留中。
+Arcade-v2 の開始時点は [Codex 開発引き継ぎ](CODEX_TAKEOVER.md) と [ベースラインレビュー](CODEX_BASELINE_REVIEW.md) を参照。全10面と7言語の現状は [進捗管理](PROGRESS.md) と [試験記録](TEST_RESULTS.md) に記載。
 
 ## Phase 1 時点の引き継ぎ記録
 

@@ -175,7 +175,9 @@ export class StageSession {
 
     // Memory Ghost injection: eligible on normal enemy encounters after new items are covered
     const newItemCount = this.stage.newItemIds.length;
-    const isSurplusSlot = encounterIndex >= newItemCount && encounter.kind === 'enemy';
+    const reviewCoverageSlots = this.stage.stageNumber === 10 ? 9 : newItemCount;
+    const isSurplusSlot =
+      encounterIndex >= reviewCoverageSlots && encounter.kind === 'enemy' && !encounter.bossRound;
     if (isSurplusSlot && this.ghostsInjectedCount < MAX_GHOSTS_PER_STAGE) {
       const ghostIdx = this.reviewQueue.findIndex((g) => encounterIndex >= g.earliestSlotIndex);
       if (ghostIdx !== -1) {

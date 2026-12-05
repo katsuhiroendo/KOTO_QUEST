@@ -73,6 +73,17 @@ export function buildEncounterItemQueue(
     return 0;
   });
 
+  if (stage.stageNumber === 10 && newItems.length === 0) {
+    const reviewedStages = new Set<number>();
+    for (const id of prioritizedPool) {
+      const introductionStage = itemMap.get(id)!.stage;
+      if (reviewedStages.has(introductionStage)) continue;
+      if (queue.length === slotCount) break;
+      queue.push(id);
+      reviewedStages.add(introductionStage);
+    }
+  }
+
   let cursor = 0;
   while (queue.length < slotCount) {
     const last = queue[queue.length - 1];

@@ -429,6 +429,9 @@ export class StageScene extends Phaser.Scene {
 
     // 7. Encounters (8 Hand-Painted Word Spirits + 2 Gimmick Gates)
     const encounters = stage.encounters ?? [];
+    const activeBossId = encounters.find(
+      (enc) => enc.bossRound && !this.initData.callbacks.isEncounterSolved(enc.id),
+    )?.id;
     encounters.forEach((enc, index) => {
       const solved = this.initData.callbacks.isEncounterSolved(enc.id);
       const { surface, isGhost } = this.initData.callbacks.getSurfaceForEncounter(enc, index);
@@ -474,6 +477,11 @@ export class StageScene extends Phaser.Scene {
       if (isGhost) {
         sprite.setAlpha(0.92);
       }
+      if (enc.bossRound) {
+        sprite.setScale(spriteScale * 1.55);
+        sprite.setTint(enc.spriteType === 'ink' ? 0xb3a7ff : 0xffb4d6);
+        sprite.setVisible(enc.id === activeBossId);
+      }
       if (solved && enc.kind === 'enemy') {
         sprite.setVisible(false);
       }
@@ -499,7 +507,7 @@ export class StageScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(16);
 
-      if (solved) {
+      if (solved || (enc.bossRound && enc.id !== activeBossId)) {
         badgeBg.setVisible(false);
         badgeText.setVisible(false);
       }
@@ -839,7 +847,7 @@ export class StageScene extends Phaser.Scene {
     // Restore non-target enemy alphas & unsolved exploration badges
     for (const other of this.encounterVisuals.values()) {
       other.sprite.setDepth(6);
-      if (!other.solved) {
+      if (!other.solved && other.sprite.visible) {
         other.sprite.setAlpha(other.isGhost ? 0.92 : 1);
         other.badgeBg.setVisible(true).setAlpha(1);
         other.badgeText.setVisible(true).setAlpha(1);
@@ -1240,6 +1248,15 @@ export class StageScene extends Phaser.Scene {
               ease: 'Cubic.easeOut',
               onComplete: () => {
                 visual.sprite.setVisible(false);
+                const bossRound = visual.def.bossRound;
+                if (bossRound) {
+                  const next = [...this.encounterVisuals.values()].find(
+                    (candidate) => candidate.def.bossRound === bossRound + 1,
+                  );
+                  next?.sprite.setVisible(true).setAlpha(1);
+                  next?.badgeBg.setVisible(true).setAlpha(1);
+                  next?.badgeText.setVisible(true).setAlpha(1);
+                }
                 this.resetPlayerPose();
                 params.onComplete();
               },
@@ -1552,7 +1569,7 @@ export class StageScene extends Phaser.Scene {
     // Encounter trigger check (grounded only)
     if (onFloor) {
       for (const visual of this.encounterVisuals.values()) {
-        if (visual.solved) continue;
+        if (visual.solved || !visual.sprite.visible) continue;
         const dx = Math.abs(this.player.x - visual.def.x);
         if (dx <= ENCOUNTER_TRIGGER_DIST && this.player.x <= visual.def.x + 36) {
           this.setMovementFrozen(true);

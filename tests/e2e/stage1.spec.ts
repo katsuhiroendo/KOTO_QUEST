@@ -56,9 +56,11 @@ test.describe('KOTO QUEST Arcade-v2 Full Stage 1 E2E (KQ-ARCADE-002)', () => {
     await page.screenshot({ path: `${SCREENSHOT_DIR}/01-home.png`, fullPage: false });
 
     // Language toggle check (JA -> EN -> JA)
-    await page.click('#btn-lang-toggle');
+    await page.click('#language-menu summary');
+    await page.click('#language-quick [data-language="en"]');
     await expect(page.locator('#btn-home-start')).toHaveText('Start Adventure');
-    await page.click('#btn-lang-toggle');
+    await page.click('#language-menu summary');
+    await page.click('#language-quick [data-language="ja"]');
     await expect(page.locator('#btn-home-start')).toHaveText('冒険をはじめる');
 
     // 2. WORLD MAP screen (Unified Arcade-v2 obsidian-metal x gold x cyan skin)

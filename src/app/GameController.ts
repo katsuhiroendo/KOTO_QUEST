@@ -30,7 +30,7 @@ import {
   type ArcadeCalloutTone,
   type SpellGaugeState,
 } from '../ui/arcadeState';
-import { I18nService, type UiLanguage } from '../ui/i18n';
+import { I18nService, isUiLanguage, UI_LANGUAGES } from '../ui/i18n';
 
 export interface DebugSnapshot {
   readonly state: GameState;
@@ -225,10 +225,7 @@ export class GameController {
       }
     });
 
-    getEl<HTMLButtonElement>('btn-lang-toggle').addEventListener('click', () => {
-      const next: UiLanguage = this.settings.language === 'ja' ? 'en' : 'ja';
-      this.updateSettings({ language: next });
-    });
+    this.bindLanguageButtons();
 
     getEl<HTMLButtonElement>('btn-open-settings').addEventListener('click', () => {
       this.openSettings();
@@ -242,10 +239,11 @@ export class GameController {
     getEl<HTMLButtonElement>('btn-home-start').addEventListener('click', () => {
       this.audio.unlock();
       this.audio.playMenuSelect();
-      const stage1 = this.getStageById('stage-1-1');
-      if (stage1) {
-        this.startStage(stage1, false);
-      }
+      const stages = this.content?.stagePack.worlds[0]?.stages ?? [];
+      const stage = stages.find(
+        (entry) => this.isStageUnlocked(entry) && !this.progress.stageRecords[entry.id]?.cleared,
+      ) ?? stages[0];
+      if (stage) this.startStage(stage, false);
     });
 
     this.btnContinue.addEventListener('click', () => {
@@ -279,7 +277,7 @@ export class GameController {
     this.btnMapEnterStage.addEventListener('click', () => {
       this.audio.unlock();
       const stage = this.getStageById(this.selectedMapStageId);
-      if (stage && stage.playable) {
+      if (stage && this.isStageUnlocked(stage)) {
         this.startStage(stage, false);
       }
     });
@@ -343,10 +341,6 @@ export class GameController {
     });
 
     // Settings dialog
-    getEl<HTMLSelectElement>('select-lang').addEventListener('change', (e) => {
-      const val = (e.target as HTMLSelectElement).value as UiLanguage;
-      this.updateSettings({ language: val });
-    });
     getEl<HTMLInputElement>('range-bgm').addEventListener('input', (e) => {
       const pct = Number((e.target as HTMLInputElement).value);
       getEl<HTMLOutputElement>('val-bgm').textContent = `${pct}%`;
@@ -392,6 +386,12 @@ export class GameController {
     });
 
     // Result dialog
+    getEl<HTMLButtonElement>('btn-result-next').addEventListener('click', () => {
+      const stage = this.session && this.getNextStage(this.session.stage);
+      if (!stage || !this.isStageUnlocked(stage)) return;
+      this.dialogResult.close();
+      this.startStage(stage, false);
+    });
     getEl<HTMLButtonElement>('btn-result-retry').addEventListener('click', () => {
       this.dialogResult.close();
       if (this.session) {
@@ -429,6 +429,7 @@ export class GameController {
     // Keyboard shortcuts (ArrowLeft/Right + Space/Enter, 1-4 choices, H hint, R replay audio, Esc pause)
     window.addEventListener('keydown', (e) => {
       if (this.anyDialogOpen()) return;
+      if (e.target instanceof HTMLElement && e.target.closest('#language-menu')) return;
 
       if (e.key === 'Escape' && (this.state === 'PLAYING' || this.state === 'ENCOUNTER')) {
         e.preventDefault();
@@ -531,6 +532,62 @@ export class GameController {
     return null;
   }
 
+  private getNextStage(stage: StageConfig): StageConfig | undefined {
+    const stages = this.content?.stagePack.worlds.find(
+      (world) => world.stages.some((entry) => entry.id === stage.id),
+    )?.stages ?? [];
+    return stages[stages.findIndex((entry) => entry.id === stage.id) + 1];
+  }
+
+  private isStageUnlocked(stage: StageConfig): boolean {
+    if (!stage.playable) return false;
+    const stages = this.content?.stagePack.worlds.find(
+      (world) => world.stages.some((entry) => entry.id === stage.id),
+    )?.stages ?? [];
+    const index = stages.findIndex((entry) => entry.id === stage.id);
+    return index === 0 || Boolean(this.progress.stageRecords[stages[index - 1]?.id ?? '']?.cleared);
+  }
+
+  private bindLanguageButtons(): void {
+    const menu = getEl<HTMLDetailsElement>('language-menu');
+    for (const groupId of ['language-quick', 'language-settings']) {
+      const group = getEl(groupId);
+      for (const [lang, name] of Object.entries(UI_LANGUAGES)) {
+        if (!isUiLanguage(lang)) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'language-flag';
+        button.dataset['language'] = lang;
+        button.lang = lang;
+        button.setAttribute('aria-label', name);
+        button.title = name;
+        const flag = document.createElement('img');
+        flag.src = `./assets/flags/${lang}.svg`;
+        flag.width = 28;
+        flag.height = 19;
+        flag.alt = '';
+        button.appendChild(flag);
+        button.addEventListener('click', () => {
+          this.updateSettings({ language: lang });
+          if (groupId === 'language-quick') {
+            menu.open = false;
+            menu.querySelector('summary')?.focus();
+          }
+        });
+        group.appendChild(button);
+      }
+    }
+    menu.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    });
+  }
+
   private updateSettings(partial: Partial<UserSettings>): void {
     this.settings = { ...this.settings, ...partial };
     this.applySettingsToUi();
@@ -544,7 +601,10 @@ export class GameController {
     document.documentElement.dataset['reducedMotion'] = String(this.settings.reducedMotion);
     this.activeStageScene?.setReducedMotion(this.settings.reducedMotion);
 
-    getEl<HTMLSelectElement>('select-lang').value = this.settings.language;
+    getEl<HTMLImageElement>('language-current-flag').src = `./assets/flags/${this.settings.language}.svg`;
+    document.querySelectorAll<HTMLButtonElement>('.language-flag').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset['language'] === this.settings.language));
+    });
     const bgmPct = Math.round(this.settings.bgmVolume * 100);
     const sfxPct = Math.round(this.settings.sfxVolume * 100);
     const voicePct = Math.round(this.settings.voiceVolume * 100);
@@ -588,6 +648,10 @@ export class GameController {
         el.textContent = this.i18n.t(key);
       }
     });
+    document.querySelectorAll<HTMLElement>('[data-i18n-label]').forEach((el) => {
+      const key = el.dataset['i18nLabel'];
+      if (key) el.setAttribute('aria-label', this.i18n.t(key));
+    });
     if (this.state === 'HOME') {
       this.updateHomeProgressPill();
     }
@@ -597,10 +661,11 @@ export class GameController {
     if (this.session) {
       this.updateHud();
       const q = this.session.getActiveQuestion();
-      if (q && this.state === 'ENCOUNTER') {
+      if (q && (this.state === 'ENCOUNTER' || (this.state === 'PAUSED' && this.stateBeforePause === 'ENCOUNTER'))) {
         this.combatPrompt.textContent = this.i18n.t(q.promptKey);
+        this.btnCombatHint.textContent = this.i18n.t(this.session.isHintUsed() ? 'combat.hintUsed' : 'combat.hint');
         if (this.session.isHintUsed()) {
-          this.combatHintText.textContent = this.i18n.t(q.hintKey);
+          this.combatHintText.textContent = this.i18n.t(q.hintKey, { surface: q.surface, romaji: q.romaji });
         }
       }
     }
@@ -633,7 +698,7 @@ export class GameController {
 
   private updateHomeProgressPill(): void {
     const seen = Object.keys(this.progress.masteryByItem).length;
-    const best = this.progress.stageRecords['stage-1-1']?.bestScore ?? 0;
+    const best = Math.max(0, ...Object.values(this.progress.stageRecords).map((record) => record.bestScore));
     if (seen > 0 || best > 0) {
       this.homeProgressPill.textContent = this.i18n.t('home.masterySummary', { seen, best });
       this.homeProgressPill.hidden = false;
@@ -686,6 +751,7 @@ export class GameController {
     for (const stage of world.stages) {
       const pos = stage.mapPos ?? { x: 10 + stage.stageNumber * 8, y: 50 };
       const record = this.progress.stageRecords[stage.id];
+      const unlocked = this.isStageUnlocked(stage);
       const isSelected = stage.id === this.selectedMapStageId;
 
       const btn = document.createElement('button');
@@ -696,7 +762,7 @@ export class GameController {
       btn.style.top = `${pos.y}%`;
 
       const classes = ['map-node'];
-      if (stage.playable) classes.push('map-node--playable');
+      if (unlocked) classes.push('map-node--playable');
       else classes.push('map-node--locked');
       if (stage.isBossStage) classes.push('map-node--boss');
       if (isSelected) classes.push('map-node--selected');
@@ -704,7 +770,7 @@ export class GameController {
 
       btn.setAttribute(
         'aria-label',
-        `${this.i18n.t(stage.nameKey)} (${stage.playable ? this.i18n.t('stage.playable') : this.i18n.t('stage.locked')})`,
+        `${this.i18n.t(stage.nameKey)} (${unlocked ? this.i18n.t('stage.playable') : this.i18n.t('stage.locked')})`,
       );
       btn.setAttribute('aria-current', isSelected ? 'true' : 'false');
 
@@ -765,8 +831,9 @@ export class GameController {
     }
 
     this.calloutModeDesc.textContent = this.i18n.t(`mode.${this.settings.playMode}.desc`);
-    this.btnMapEnterStage.disabled = !stage.playable;
-    this.btnMapEnterStage.textContent = stage.playable
+    const unlocked = this.isStageUnlocked(stage);
+    this.btnMapEnterStage.disabled = !unlocked;
+    this.btnMapEnterStage.textContent = unlocked
       ? this.i18n.t('nav.playStage')
       : this.i18n.t('stage.locked');
   }
@@ -805,7 +872,7 @@ export class GameController {
 
       const pron = document.createElement('div');
       pron.className = 'codex-item__meta';
-      pron.textContent = this.i18n.t(item.meaningKey);
+      pron.textContent = this.i18n.t(item.meaningKey, { surface: item.surface, romaji: item.romaji });
 
       const stats = document.createElement('div');
       stats.className = 'codex-item__meta';
@@ -845,7 +912,8 @@ export class GameController {
   }
 
   private startStage(stage: StageConfig, useCheckpoint: boolean): void {
-    if (!this.content) return;
+    if (!this.content || !this.isStageUnlocked(stage)) return;
+    this.selectedMapStageId = stage.id;
     this.stopChallengeTimer();
     this.teardownGame();
 
@@ -963,9 +1031,7 @@ export class GameController {
         this.audio.playRoundStart();
         this.showArcadeCallout(
           'ROUND START',
-          this.settings.language === 'ja'
-            ? `STAGE 1-${stage.stageNumber} · ひらがなの草原`
-            : `STAGE 1-${stage.stageNumber} · HIRAGANA MEADOW`,
+          this.i18n.t(stage.nameKey),
           'round',
           820,
         );
@@ -1125,33 +1191,36 @@ export class GameController {
     this.combatGhostTag.hidden = !question.isGhost;
     this.combatBattleBadge.hidden = question.isGhost;
     const remaining = this.session?.getRemainingMandatoryCount() ?? 0;
-    const isBoss = this.session?.stage.isBossStage === true;
+    const bossRound = this.session?.stage.encounters?.find(
+      (encounter) => encounter.id === question.encounterId,
+    )?.bossRound;
     this.combatBattleBadge.textContent =
-      remaining === 1 ? '🔥 FINAL WORD' : isBoss ? '⚠ BOSS BATTLE' : '⚡ WORD BATTLE';
+      bossRound ? `⚠ ${this.i18n.t('combat.bossRound', { round: bossRound })}` : remaining === 1 ? '🔥 FINAL WORD' : '⚡ WORD BATTLE';
     this.combatPrompt.textContent = this.i18n.t(question.promptKey);
     this.combatFeedback.hidden = true;
     this.combatFeedback.className = 'combat-feedback';
 
     this.updateHud();
-    const ja = this.settings.language === 'ja';
     if (question.isGhost) {
       this.showArcadeCallout(
         'MEMORY BATTLE',
-        ja ? '記憶の精霊に再挑戦！' : 'Memory Spirit Rematch!',
+        this.i18n.t('arcade.memory'),
         'memory',
         520,
       );
+    } else if (bossRound === 1) {
+      this.showArcadeCallout('BOSS WARNING', this.i18n.t('arcade.boss'), 'boss', 720);
     } else if (remaining === 1) {
       this.showArcadeCallout(
         'FINAL WORD',
-        ja ? '最後の封印を打ち破れ！' : 'Break the Final Seal!',
+        this.i18n.t('arcade.final'),
         'boss',
         580,
       );
     } else if ((this.session?.getSolvedCount() ?? 0) === 0) {
       this.showArcadeCallout(
         'WORD BATTLE',
-        ja ? '読みを見極めて技を放て！' : 'Read the Character & Strike!',
+        this.i18n.t('arcade.battle'),
         'battle',
         460,
       );
@@ -1160,7 +1229,7 @@ export class GameController {
     const hintActive = this.session?.isHintUsed() ?? false;
     this.combatHintText.hidden = !hintActive;
     if (hintActive) {
-      this.combatHintText.textContent = this.i18n.t(question.hintKey);
+      this.combatHintText.textContent = this.i18n.t(question.hintKey, { surface: question.surface, romaji: question.romaji });
     }
     this.btnCombatHint.disabled = hintActive;
     this.btnCombatHint.textContent = hintActive
@@ -1234,7 +1303,7 @@ export class GameController {
     const q = this.session.getActiveQuestion();
     if (!q) return;
     if (this.session.activateHint()) {
-      this.combatHintText.textContent = this.i18n.t(q.hintKey);
+      this.combatHintText.textContent = this.i18n.t(q.hintKey, { surface: q.surface, romaji: q.romaji });
       this.combatHintText.hidden = false;
       this.btnCombatHint.disabled = true;
       this.btnCombatHint.textContent = this.i18n.t('combat.hintUsed');
@@ -1372,7 +1441,6 @@ export class GameController {
     });
 
     const announcement = selectAnswerAnnouncement({
-      lang: this.settings.language,
       isCorrect: result.isCorrect,
       timedOut: result.timedOut,
       isGhost: question.isGhost,
@@ -1384,7 +1452,7 @@ export class GameController {
       surface: result.surface,
       romaji: result.correctRomaji,
       pointsAwarded: result.pointsAwarded,
-    });
+    }, (key, values) => this.i18n.t(key, values));
 
     if (result.isCorrect) {
       const encounter = this.session.stage.encounters?.find((e) => e.id === question.encounterId);
@@ -1524,7 +1592,7 @@ export class GameController {
     this.audio.playStageClear();
     this.showArcadeCallout(
       'STAGE CLEAR!',
-      this.settings.language === 'ja' ? 'すべての封印を解放した！' : 'All Character Seals Restored!',
+      this.i18n.t('arcade.clear'),
       'clear',
       1100,
     );
@@ -1541,6 +1609,13 @@ export class GameController {
       nowUtcIso,
     );
     this.checkpoint = null;
+
+    const nextStage = this.getNextStage(this.session.stage);
+    if (nextStage) this.selectedMapStageId = nextStage.id;
+    getEl<HTMLButtonElement>('btn-result-next').hidden = !nextStage || !this.isStageUnlocked(nextStage);
+    getEl('result-next-preview').textContent = nextStage
+      ? this.i18n.t('result.nextPreview', { stage: this.i18n.t(nextStage.nameKey) })
+      : this.i18n.t('result.worldComplete');
 
     const stageRecord = this.progress.stageRecords[summary.stageId];
     if (stageRecord) {
@@ -1585,6 +1660,8 @@ export class GameController {
     const wordsWrap = getEl<HTMLElement>('result-words');
     wordsWrap.innerHTML = '';
     for (const word of this.content?.contentPack.words ?? []) {
+      if (!word.itemIds.every((id) => Boolean(this.progress.masteryByItem[id]))) continue;
+      if (!word.itemIds.some((id) => summary.practicedItemIds.includes(id))) continue;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'result-word-btn';

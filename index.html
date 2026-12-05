@@ -13,14 +13,15 @@
     <div id="app" class="app-shell">
       <!-- Minimal Floating Utility Corner (Synced with Arcade HUD) -->
       <header class="floating-util" id="floating-util" aria-label="Quick utilities">
-        <button
-          type="button"
-          class="lacquer-btn"
-          id="btn-lang-toggle"
-          aria-label="Switch language JA/EN"
-        >
-          JA / EN
-        </button>
+        <details class="language-menu" id="language-menu">
+          <summary class="lacquer-btn language-menu__trigger">
+            <img id="language-current-flag" src="./assets/flags/ja.svg" width="26" height="17" alt="" />
+            <span data-i18n="settings.language">表示言語</span>
+          </summary>
+          <div id="language-quick" class="language-strip" role="group" aria-labelledby="language-quick-label">
+            <span class="language-strip__label" id="language-quick-label" data-i18n="settings.language">表示言語</span>
+          </div>
+        </details>
         <button
           type="button"
           class="lacquer-btn"
@@ -71,7 +72,7 @@
             <div class="home-emblem">
               <div class="home-arcade-topline">
                 <span class="home-crest-seal" aria-hidden="true">言</span>
-                <span class="home-world-tag">JAPANESE ARCADE FANTASY · STAGE 1</span>
+                <span class="home-world-tag">JAPANESE ARCADE FANTASY · WORLD 1</span>
               </div>
               <h1 class="home-title">
                 <span class="home-title__en">KOTO QUEST</span>
@@ -295,10 +296,10 @@
             </p>
             <div class="touch-controls" id="touch-controls">
               <div class="touch-dpad">
-                <button type="button" class="touch-btn" id="btn-touch-left" aria-label="Move Left">
+                <button type="button" class="touch-btn" id="btn-touch-left" aria-label="Move Left" data-i18n-label="hud.controls.left">
                   ◀
                 </button>
-                <button type="button" class="touch-btn" id="btn-touch-right" aria-label="Move Right">
+                <button type="button" class="touch-btn" id="btn-touch-right" aria-label="Move Right" data-i18n-label="hud.controls.right">
                   ▶
                 </button>
               </div>
@@ -306,7 +307,7 @@
                 type="button"
                 class="touch-btn touch-btn--jump"
                 id="btn-touch-jump"
-                aria-label="Jump"
+                aria-label="Jump" data-i18n-label="hud.controls.jump"
               >
                 ▲ <span data-i18n="hud.controls.jump">ジャンプ</span>
               </button>
@@ -381,12 +382,8 @@
         <div class="dialog-body">
           <h1 id="settings-title" data-i18n="settings.title">設定</h1>
           <div class="settings-form">
-            <div class="setting-row">
-              <label for="select-lang" data-i18n="settings.language">表示言語</label>
-              <select id="select-lang" class="select-input">
-                <option value="ja">日本語</option>
-                <option value="en">English</option>
-              </select>
+            <div class="language-strip" id="language-settings" role="group" aria-labelledby="language-settings-label">
+              <span class="language-strip__label" id="language-settings-label" data-i18n="settings.language">表示言語</span>
             </div>
             <div class="setting-row">
               <label for="range-bgm">
@@ -477,11 +474,12 @@
             <p class="muted-text" data-i18n="result.wordsUnlocked">あ〜おで作れる言葉（タップで発音）</p>
             <div class="result-words" id="result-words"></div>
           </div>
-          <p class="result-next-preview" data-i18n="result.nextPreview">
-            つぎの冒険：1-2 風のかきくけこ（か・き・く・け・こ）
-          </p>
+          <p class="result-next-preview" id="result-next-preview"></p>
           <div class="dialog-actions">
-            <button type="button" class="btn btn--primary" id="btn-result-retry" autofocus data-i18n="nav.retry">
+            <button type="button" class="btn btn--primary" id="btn-result-next" data-i18n="nav.next" hidden>
+              次のステージ
+            </button>
+            <button type="button" class="btn btn--primary" id="btn-result-retry" data-i18n="nav.retry">
               もう一度挑戦
             </button>
             <button type="button" class="btn btn--secondary" id="btn-result-stages" data-i18n="nav.stages">

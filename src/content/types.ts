@@ -76,6 +76,7 @@ export interface EncounterPlacement {
   readonly y: number;
   readonly mandatory: boolean;
   readonly bridge?: BridgeDef;
+  readonly bossRound?: number;
 }
 
 export interface CollectiblePlacement {

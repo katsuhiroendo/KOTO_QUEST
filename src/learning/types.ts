@@ -1,3 +1,4 @@
+import type { UiLanguage } from '../ui/i18n';
 import type { PlayMode } from '../content/types';
 
 export type GameState =
@@ -140,7 +141,7 @@ export interface SavedCheckpoint {
 }
 
 export interface UserSettings {
-  readonly language: 'ja' | 'en';
+  readonly language: UiLanguage;
   readonly bgmVolume: number; // 0..1
   readonly sfxVolume: number; // 0..1
   readonly voiceVolume: number; // 0..1
